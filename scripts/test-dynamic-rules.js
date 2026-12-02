@@ -38,6 +38,11 @@ const ctx = { norm, translations, translationsCI };
 const applyDynamicRule = loadDynamicRules();
 
 const cases = [
+  ["Here are 756,260 public repositories matching this topic", "Публичные репозитории по этой теме: 756,260"],
+  ["Here is 1 public repository matching this topic", "Публичные репозитории по этой теме: 1"],
+  ["21 stars in github/sample-repo", "21 звезда в github/sample-repo"],
+  ["22 issues in github/sample-repo", "22 задачи в github/sample-repo"],
+  ["25 pull requests in github/sample-repo", "25 запросов на слияние в github/sample-repo"],
   ["2/3 complete", "Выполнено 2 из 3"],
   ["Read · Est. 1m", "Читать · примерно 1 минута"],
   ["Read · Est. 2m", "Читать · примерно 2 минуты"],
@@ -70,6 +75,16 @@ const cases = [
   ["Jan. 31 — Feb. 2, 2026", "31 января — 2 февраля 2026"],
   ["Sept. 2026", "сентябрь 2026"],
   ["Contribution activity in 2026", "Активность за 2026 год"],
+  ["Commits on Dec 2, 2026", "Коммиты за 2 декабря 2026"],
+  ["on Nov 16, 2026", "16 ноября 2026"],
+  ["Feb 14, 2026", "14 февраля 2026"],
+  ["02 Dec 21:48", "2 декабря, 21:48"],
+  ["merged 1 commit into", "объединил(а) 1 коммит в"],
+  ["merged 22 commits into", "объединил(а) 22 коммита в"],
+  ["+ 1 release", "Ещё 1 релиз"],
+  ["+ 9 releases", "Ещё 9 релизов"],
+  ["1,595 changes: 798 additions & 797 deletions", "Изменений: 1,595, добавлено 798, удалено 797"],
+  ["Lines changed: 1 addition & 2 deletions", "Изменения строк: добавлено 1, удалено 2"],
   ["1 day", "1 день"],
   ["2 days", "2 дня"],
   ["5 days", "5 дней"],

@@ -76,7 +76,7 @@ function containsAnyDigit(s) {
 function containsDisallowedDigit(s) {
   const withoutAllowedTokens = String(s || "")
     .replace(/\{N\}/g, "")
-    .replace(/\b(?:3M|ARM64|SLSA3|EC2)\b/gi, "");
+    .replace(/\b(?:3M|ARM64|SLSA3|EC2|x64|x86)\b/gi, "");
   return containsAnyDigit(withoutAllowedTokens);
 }
 

@@ -8,6 +8,10 @@ const vm = require("vm");
 const assert = require("node:assert/strict");
 const { routes, findProtectedRoute, createProtectionFixture } = require("../tests/e2e/content-protection.cjs");
 const { testBackgroundAudit } = require("../tests/e2e/background-audit.cjs");
+const { repositoryBrowseFixtureForPath, testRepositoryBrowse } = require("../tests/e2e/repository-browse.cjs");
+const { repositoryToolsFixtureForPath, repositoryToolsRoutes } = require("../tests/e2e/repository-tools.cjs");
+const { testPublicSurfaces } = require("../tests/e2e/public-surfaces.cjs");
+const { discoveryFixtureForPath, testDiscoveryUi } = require("../tests/e2e/discovery-ui.cjs");
 
 const rootDir = path.resolve(__dirname, "..");
 const extensionPath = path.resolve(process.env.OCTORU_EXTENSION_DIR || rootDir);
@@ -228,6 +232,12 @@ function settingsFixtureHtml() {
 }
 
 function fixtureForPath(pathname) {
+  const repositoryBrowseFixture = repositoryBrowseFixtureForPath(pathname);
+  if (repositoryBrowseFixture) return repositoryBrowseFixture;
+  const discoveryFixture = discoveryFixtureForPath(pathname);
+  if (discoveryFixture) return discoveryFixture;
+  const repositoryToolsFixture = repositoryToolsFixtureForPath(pathname);
+  if (repositoryToolsFixture) return repositoryToolsFixture;
   const protectedRoute = findProtectedRoute(pathname);
   if (protectedRoute) return createProtectionFixture(protectedRoute);
   if (pathname === "/settings/personal-access-tokens/new") {
@@ -308,13 +318,17 @@ async function collectPageState(page) {
   });
 }
 
-async function expectTranslated(page, selector, expected) {
+async function expectTranslated(page, selector, expected, attribute) {
   await page.waitForFunction(
-    ({ selector, expected }) => document.querySelector(selector)?.textContent?.trim() === expected,
-    { selector, expected },
+    ({ selector, expected, attribute }) => {
+      const node = document.querySelector(selector);
+      return (attribute ? node?.getAttribute(attribute) : node?.textContent?.trim()) === expected;
+    },
+    { selector, expected, attribute },
     { timeout: 10000 }
   ).catch(async (error) => {
-    const actual = await page.locator(selector).first().textContent({ timeout: 1000 }).catch(() => null);
+    const node = page.locator(selector).first();
+    const actual = await (attribute ? node.getAttribute(attribute, { timeout: 1000 }) : node.textContent({ timeout: 1000 })).catch(() => null);
     throw new Error(`[${page.url()}] ${selector}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`, { cause: error });
   });
 }
@@ -521,6 +535,16 @@ async function runSmoke() {
     await expectTranslated(page, "#access-description", `${ownerRepositories} ${publicRepositories}`);
     await expectTranslated(page, "#owner-repositories", ownerRepositories);
     await expectTranslated(page, "#public-repositories", publicRepositories);
+    await testPublicSurfaces(context);
+    await testDiscoveryUi(page, baseUrl, expectTranslated);
+    await testRepositoryBrowse(page, baseUrl, expectTranslated);
+
+    for (const { path, expect } of repositoryToolsRoutes) {
+      await page.goto(baseUrl + path, { waitUntil: "domcontentloaded" });
+      for (const [selector, expected, attribute] of expect) {
+        await expectTranslated(page, selector, expected, attribute);
+      }
+    }
 
     for (const [route, heading] of routes) {
       await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
