@@ -14,7 +14,7 @@
   }
 
   function classifyCoverageSection(path) {
-    if (/^\/[^/]+\/[^/]+\/issues(?:\/|$)/i.test(path)) return "issues";
+    if (/^\/[^/]+\/[^/]+\/(?:issues|labels|milestones)(?:\/|$)/i.test(path)) return "issues";
     if (/^\/[^/]+\/[^/]+\/pulls?(?:\/|$)/i.test(path)) return "pr";
     if (
       /^\/[^/]+\/[^/]+\/settings(?:\/|$)/i.test(path) ||

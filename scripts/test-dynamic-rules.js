@@ -38,6 +38,10 @@ const ctx = { norm, translations, translationsCI };
 const applyDynamicRule = loadDynamicRules();
 
 const cases = [
+  ["Welcome to the Demo.Project-2 wiki!", "Добро пожаловать в вики Demo.Project-2!"],
+  ["Welcome to the another_repo wiki", "Добро пожаловать в вики another_repo"],
+  ["Opened by 7biker7-jpg", "Открыто пользователем 7biker7-jpg"],
+  ["· Opened by Deploy-Bot[bot] · Updated", "· Открыто пользователем Deploy-Bot[bot] · Обновлено"],
   ["Here are 756,260 public repositories matching this topic", "Публичные репозитории по этой теме: 756,260"],
   ["Here is 1 public repository matching this topic", "Публичные репозитории по этой теме: 1"],
   ["21 stars in github/sample-repo", "21 звезда в github/sample-repo"],
@@ -53,6 +57,15 @@ const cases = [
   ["Read · Est. 2m", "Читать · примерно 2 минуты"],
   ["Read · Est. 6m", "Читать · примерно 6 минут"],
   ["No contributions on February 13th", "Нет вкладов 13 февраля"],
+  ["To continue protecting tags, please migrate to a tag ruleset by August 30th", "Чтобы и дальше защищать теги, перейдите на набор правил для тегов до 30 августа"],
+  ["To continue protecting tags, please migrate to a tag ruleset by September 1st", "Чтобы и дальше защищать теги, перейдите на набор правил для тегов до 1 сентября"],
+  ["1 year", "1 год"],
+  ["2 years", "2 года"],
+  ["5 years", "5 лет"],
+  ["Created 36 commits in 1 repository", "Создано 36 коммитов в 1 репозитории"],
+  ["Created 1 commit in 3 repositories", "Создан 1 коммит в 3 репозиториях"],
+  ["Opened 6 other pull requests in 1 repository", "Открыто 6 других запросов на слияние в 1 репозитории"],
+  ["Opened 1 other pull request in 1 repository", "Открыт 1 другой запрос на слияние в 1 репозитории"],
   ["1 contribution on February 13th", "1 вклад 13 февраля"],
   ["2 contributions on February 13th", "2 вклада 13 февраля"],
   ["5 contributions on February 13th", "5 вкладов 13 февраля"],
@@ -177,6 +190,7 @@ for (const [input, expected] of cases) {
 
 const unmatched = [
   "No contributions on Smarch 13th",
+  "To continue protecting tags, please migrate to a tag ruleset by Unknown 30th",
   "Code 2026",
   "Code 1 - May 5, 2026",
   "2,1 commits",

@@ -103,7 +103,12 @@ function readQualityBaseline(filePath) {
     }
     normalized[type] = raw;
   }
-  return { maxSuspicious: normalized };
+  const allowedLongExactKeys = baseline.allowedLongExactKeys ?? [];
+  if (!Array.isArray(allowedLongExactKeys) || allowedLongExactKeys.some((key) =>
+    typeof key !== "string" || looksSuspicious(key) !== "long")) {
+    fail(`${baselinePathArg}: allowedLongExactKeys must contain exact long UI strings`);
+  }
+  return { maxSuspicious: normalized, allowedLongExactKeys: new Set(allowedLongExactKeys) };
 }
 
 const dict = readJsonObject(dictPath, dictPathArg);
@@ -117,7 +122,8 @@ for (const [key, value] of Object.entries(dict)) {
   if (!kk || !vv) continue;
 
   const section = toSection(kk);
-  const suspicious = looksSuspicious(kk);
+  const kind = looksSuspicious(kk);
+  const suspicious = kind === "long" && baseline?.allowedLongExactKeys.has(kk) ? "" : kind;
   rows.push({ key: kk, value: vv, section, suspicious });
 }
 

@@ -46,6 +46,24 @@ test("normalization keeps technical tokens opaque and restores punctuation", () 
   assert.equal(engine.analyzeText("https://example.com").translation, null);
 });
 
+test("settings paragraphs translate only when every sentence is recognized", () => {
+  let section = "settings";
+  const engine = globalThis.OctoRUContent.createTranslationEngine({
+    defaults: {
+      "[settings] Choose a policy": "Выберите политику",
+      "[settings] Apply it now!": "Примените её сейчас!",
+      "Save changes": "Сохраните изменения"
+    },
+    detectCoverageSection: () => section
+  });
+  engine.configure({});
+  assert.equal(engine.analyzeText("  Choose a policy. Apply it now! Save changes.  ").translation,
+    "  Выберите политику. Примените её сейчас! Сохраните изменения.  ");
+  assert.equal(engine.analyzeText("Choose a policy. Add your own explanation.").translation, null);
+  section = "repo_home";
+  assert.equal(engine.analyzeText("Choose a policy. Apply it now! Save changes.").translation, null);
+});
+
 test("full punctuation keys take priority and stem translations do not repeat the original suffix", () => {
   let section = "issues";
   const engine = globalThis.OctoRUContent.createTranslationEngine({

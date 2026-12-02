@@ -15,6 +15,26 @@ const { testRepositoryActionTooltips } = require("../tests/e2e/repo-action-toolt
 const { testGlobalQuickControls } = require("../tests/e2e/global-quick-controls.cjs");
 const { repoSidebarFixtureForPath, testRepoSidebarControls } = require("../tests/e2e/repo-sidebar-controls.cjs");
 const { testWatchStarControls } = require("../tests/e2e/watch-star-controls.cjs");
+const { testRepositorySettingsPermissions } = require("../tests/e2e/repository-settings-permissions.cjs");
+const { testRepositorySettingsDetails } = require("../tests/e2e/repository-settings-details.cjs");
+const { testRepositorySettingsModeration } = require("../tests/e2e/repository-settings-moderation.cjs");
+const { testRepositoryCopilotReview } = require("../tests/e2e/repository-copilot-review.cjs");
+const { testRepositoryCopilotSettings } = require("../tests/e2e/repository-copilot-settings.cjs");
+const { testRepositoryActionsSettings } = require("../tests/e2e/repository-actions-settings.cjs");
+const { testRepositorySettingsPlanningPages } = require("../tests/e2e/repository-settings-planning-pages.cjs");
+const { testRepositoryAdvancedSecurity } = require("../tests/e2e/repository-advanced-security.cjs");
+const { testRepositorySecretsSettings } = require("../tests/e2e/repository-secrets-settings.cjs");
+const { testRepositoryDependencyGraph } = require("../tests/e2e/repository-dependency-graph.cjs");
+const { testRepositoryNetworkAndForks } = require("../tests/e2e/repository-forks.cjs");
+const { testRepositoryActionsMetrics } = require("../tests/e2e/repository-actions-metrics.cjs");
+const { testRepositoryInsights } = require("../tests/e2e/repository-insights.cjs");
+const { testRepositorySecuritySurfaces } = require("../tests/e2e/repository-security-surfaces.cjs");
+const { testRepositoryIssueViews } = require("../tests/e2e/repository-issue-views.cjs");
+const { testRepositoryIssuesList } = require("../tests/e2e/repository-issues-list.cjs");
+const { testProfileActivity } = require("../tests/e2e/profile-activity.cjs");
+const { testReleaseAndAchievements } = require("../tests/e2e/release-achievements.cjs");
+const { testNotificationsInbox } = require("../tests/e2e/notifications-inbox.cjs");
+const { testDashboardLocale } = require("../tests/e2e/dashboard-locale.cjs");
 const { discoveryFixtureForPath, testDiscoveryUi } = require("../tests/e2e/discovery-ui.cjs");
 
 const rootDir = path.resolve(__dirname, "..");
@@ -546,6 +566,17 @@ async function runSmoke() {
     await testGlobalQuickControls(context, expectTranslated);
     await testRepoSidebarControls(page, baseUrl, expectTranslated);
     await testWatchStarControls(context, expectTranslated);
+    for (const test of [
+      testRepositorySettingsPermissions, testRepositorySettingsDetails, testRepositorySettingsModeration,
+      testRepositoryCopilotReview, testRepositoryCopilotSettings, testRepositoryActionsSettings,
+      testRepositorySettingsPlanningPages, testRepositoryAdvancedSecurity, testRepositorySecretsSettings,
+      testRepositoryDependencyGraph, testRepositoryNetworkAndForks, testRepositoryActionsMetrics,
+      testRepositoryInsights, testRepositorySecuritySurfaces, testRepositoryIssueViews,
+      testRepositoryIssuesList, testProfileActivity, testReleaseAndAchievements,
+      testNotificationsInbox, testDashboardLocale
+    ]) {
+      await test(context, expectTranslated);
+    }
     await testDiscoveryUi(page, baseUrl, expectTranslated);
     await testRepositoryBrowse(page, baseUrl, expectTranslated);
 
