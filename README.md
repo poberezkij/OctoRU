@@ -27,11 +27,11 @@ OctoRU — бесплатное расширение для браузера н�
 
 ## Звезда
 
-> **OctoRU пригодился?**
->
-> **[⭐ Поставить звезду на GitHub](https://github.com/poberezkij/OctoRU)**
->
-> Войди в аккаунт GitHub и нажми **Star** или **Звезда** вверху страницы.
+**OctoRU пригодился?**
+
+[<img src="docs/images/star-octoru.png" alt="Поставить звезду на GitHub" width="320">](https://github.com/poberezkij/OctoRU)
+
+Войди в аккаунт GitHub и нажми **Star** или **Звезда** вверху страницы.
 
 ## 💬 Нужна помощь?
 
