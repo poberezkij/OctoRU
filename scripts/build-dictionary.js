@@ -12,6 +12,7 @@ const cwd = process.cwd();
 const basePath = basePathArg === "__empty__" ? null : path.resolve(cwd, basePathArg);
 const overlaysDir = path.resolve(cwd, overlaysDirArg);
 const outPath = path.resolve(cwd, outPathArg);
+const check = process.argv.includes("--check");
 
 function fail(msg) {
   console.error(`ERROR: ${msg}`);
@@ -45,7 +46,7 @@ function readJsonObject(filePath, label) {
     fail(`${label} must be a JSON object`);
   }
 
-  const out = {};
+  const out = Object.create(null);
   for (const [k, v] of Object.entries(parsed)) {
     if (typeof k !== "string" || typeof v !== "string") continue;
     const kk = k.trim();
@@ -56,7 +57,7 @@ function readJsonObject(filePath, label) {
   return out;
 }
 
-const merged = basePath ? readJsonObject(basePath, basePathArg) : {};
+const merged = basePath ? readJsonObject(basePath, basePathArg) : Object.create(null);
 let overlayCount = 0;
 let changedKeys = 0;
 
@@ -79,7 +80,11 @@ if (fs.existsSync(overlaysDir)) {
 
 const payload = `${JSON.stringify(merged, null, 2)}\n`;
 try {
-  fs.writeFileSync(outPath, payload, "utf8");
+  if (check) {
+    if (fs.readFileSync(outPath, "utf8") !== payload) fail(`${outPathArg} is stale. Run npm run dict:build.`);
+  } else {
+    fs.writeFileSync(outPath, payload, "utf8");
+  }
 } catch (e) {
   fail(`Failed to write output: ${e.message || String(e)}`);
 }
@@ -89,4 +94,4 @@ info(`Overlay directory: ${overlaysDirArg} (${overlayCount} file(s))`);
 info(`Output: ${outPathArg}`);
 info(`Total keys: ${Object.keys(merged).length}`);
 info(`Overlay changed keys: ${changedKeys}`);
-info("OK: bundled dictionary rebuilt");
+info(check ? "OK: bundled dictionary matches its sources" : "OK: bundled dictionary rebuilt");

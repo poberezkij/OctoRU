@@ -40,40 +40,20 @@
 - README/Markdown и комментарии пользователей
 - Большинство технических терминов, где перевод может навредить
 
-## ⚙️ Установка (локально)
-1. Откройте `chrome://extensions/`
-2. Включите «Режим разработчика»
-3. Нажмите «Загрузить распакованное расширение»
-4. Выберите папку проекта
+## ⚙️ Установка
+
+1. Скачайте ZIP из [релизов OctoRU](https://github.com/poberezkij/OctoRU/releases) и извлеките его.
+2. Откройте `chrome://extensions/` и включите «Режим разработчика».
+3. Нажмите «Загрузить распакованное расширение» и выберите папку с `manifest.json`.
+
+Для существующей установки см. [обновление до V3](docs/MIGRATION_V3.md).
 
 ## 🧩 Настройки
-В расширении доступны:
-- включение/выключение перевода
-- строгий режим `UI-only`
-- перевод атрибутов (`title`, `aria-label`, `placeholder`)
-- инструменты аудита перевода и покрытия (для расширенного режима)
+Popup показывает состояние перевода, активный режим защиты, версию словаря и сводку покрытия. В настройках можно настроить перевод текста и атрибутов, импортировать персональные переводы и сохранить резервную копию. Расширенный режим открывает отчёты, автоматический аудит и диагностику.
 
 ## 🏗️ Для разработчиков
-Ключевые команды:
-- `npm run dict:build` — сборка словаря из `dict-sections`
-- `npm run default:check` — проверка, что встроенный fallback сгенерирован из `dict-sections/05-bootstrap.json`
-- `npm run dict:check` — сборка + валидация + strict lint
-- `npm run coverage:gate` — проверка 100% покрытия эталонных экранов GitHub
-- `npm run dict:lint:quality` — quality-проверка словаря с ratchet-baseline для suspicious-ключей
-- `npm run dev:check` — полный локальный check словаря и рантайма
-- `npm run release:check` — release-check c e2e smoke
-- `npm run release:prepare -- <версия>` — bump версии + checks + zip одной командой
 
-Структура проекта:
-- `content.js` — рантайм-перевод на странице
-- `content-dynamic-rules.js` — динамические правила
-- `background.js` — состояние, storage, служебные команды
-- `options.*`, `popup.*` — UI расширения
-- `dict-sections/*.json` — исходники словаря
-- `dict-sections/05-bootstrap.json` — единый источник встроенного fallback-словаря
-- `bundled-dictionary.json` — собранный словарь
-- `release-files.json` — точный allowlist файлов релизного ZIP
-- `dictionary-quality-baseline.json` — лимиты качества словаря, которые нужно постепенно снижать
+Словарь собирается из `dict-sections/`. Команда `npm run dev:check` запускает локальные проверки, а `npm run release:check` проверяет расширение из релизного ZIP в Chromium. [Инструкции разработчика](docs/DEVELOPMENT.md) · [Архитектура](docs/ARCHITECTURE.md) · [Правила словаря](docs/DICTIONARY_RULES.md)
 
 ## 💖 Поддержка проекта
 Если расширение экономит вам время, можно поддержать развитие:
@@ -100,4 +80,5 @@
 - Лицензия: `LICENSE`
 - Безопасность: `SECURITY.md`
 - Правила контрибьюта: `CONTRIBUTING.md`
+- [История изменений](CHANGELOG.md)
 - История релизов: [GitHub Releases](https://github.com/poberezkij/OctoRU/releases)

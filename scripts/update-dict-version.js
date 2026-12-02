@@ -67,8 +67,17 @@ function hasValidCurrentMeta(meta) {
 }
 
 const existingMeta = readExistingMeta();
+if (process.argv.includes("--check")) {
+  if (!hasValidCurrentMeta(existingMeta) ||
+      !fs.existsSync(changelogPath) ||
+      !fs.readFileSync(changelogPath, "utf8").includes(`version=${existingMeta.version} keys=${keys} hash=${hash}`)) {
+    fail("Dictionary metadata or changelog is stale. Run npm run dict:build.");
+  }
+  console.log(`OK: dictionary metadata and changelog match (${existingMeta.version})`);
+  process.exit(0);
+}
 let meta = existingMeta;
-let changed = force || !hasValidCurrentMeta(existingMeta);
+const changed = force || !hasValidCurrentMeta(existingMeta);
 
 if (changed) {
   const builtAt = new Date().toISOString();

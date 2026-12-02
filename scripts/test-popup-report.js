@@ -29,4 +29,12 @@ assert(parsedUrl.pathname === "/poberezkij/OctoRU/issues/new", "The report must 
 assert(parsedUrl.searchParams.get("title") === issue.issueTitle, "The issue URL must contain the title");
 assert(parsedUrl.searchParams.get("body") === issue.issueBody, "The issue URL must contain the body");
 
-console.log("Popup report tests passed: 10");
+const gist = buildUntranslatedIssue("Settings", "https://gist.github.com/owner/example?view=all#file", "browser");
+assert(gist.reportText.endsWith("https://gist.github.com/owner/example"), "Reports must omit URL query and fragment");
+const external = buildUntranslatedIssue("Settings", "https://example.invalid/private", "browser");
+assert(external.reportText.endsWith("https://github.com/"), "Reports must omit unsupported source URLs");
+const long = buildUntranslatedIssue("😀".repeat(900), "https://github.com/", "browser");
+assert(Array.from(long.issueTitle.split(": ")[1]).length === 60, "Titles must cap complete characters");
+assert(Array.from(long.reportText.split("\n")[1]).length === 480, "Reports must cap the selected text");
+
+console.log("Popup report tests passed: 14");
