@@ -4,5 +4,8 @@
   "Authorized GitHub Apps": "Авторизованные GitHub Apps",
   "Developer settings": "Настройки разработчика",
   "OAuth app": "OAuth-приложение",
-  "Personal access tokens": "Персональные токены доступа"
+  "Personal access tokens": "Персональные токены доступа",
+  "This applies to all current and future repositories you own": "Это относится ко всем вашим текущим и будущим репозиториям",
+  "Also includes public repositories (read-only)": "Публичные репозитории также включены и доступны только для чтения",
+  "This applies to all current and future repositories you own. Also includes public repositories (read-only)": "Это относится ко всем вашим текущим и будущим репозиториям. Публичные репозитории также включены и доступны только для чтения"
 }

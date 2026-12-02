@@ -41,3 +41,4 @@
 - 2026-08-24T08:02:52.127Z version=2026-08-24-2926-978a367f47eb keys=2926 hash=978a367f47eb source=bundled-dictionary.json
 - 2026-08-24T08:06:57.553Z version=2026-08-24-2923-96cb1109e209 keys=2923 hash=96cb1109e209 source=bundled-dictionary.json
 - 2026-08-24T08:07:29.049Z version=2026-08-24-2924-213c9209dc79 keys=2924 hash=213c9209dc79 source=bundled-dictionary.json
+- 2026-12-02T19:34:19.519Z version=2026-12-02-2927-2014b88ac934 keys=2927 hash=2014b88ac934 source=bundled-dictionary.json
