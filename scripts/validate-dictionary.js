@@ -49,8 +49,8 @@ function containsEmail(s) {
 function containsExplicitUserMention(s) {
   const matches = s.match(/@[A-Za-z0-9_.-]{2,}/g) || [];
   for (const token of matches) {
-    const lowered = token.toLowerCase();
-    if (lowered === "@mention" || lowered === "@mentions" || lowered === "@mentioning" || lowered === "@username") continue;
+    const lowered = token.replace(/\.$/, "").toLowerCase();
+    if (lowered === "@mention" || lowered === "@mentions" || lowered === "@mentioned" || lowered === "@mentioning" || lowered === "@username") continue;
     return true;
   }
   return false;

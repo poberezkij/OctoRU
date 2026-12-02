@@ -116,6 +116,18 @@
       if (translated) return translated + " в " + m[3];
     }
 
+    m = t.match(/^Pin ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+) to your profile$/i);
+    if (m) return "Закрепить " + m[1] + " в профиле";
+
+    m = t.match(/^Unpin ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+) from your profile$/i);
+    if (m) return "Открепить " + m[1] + " от профиля";
+
+    m = t.match(/^(Star|Unstar) ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)$/i);
+    if (m) return (m[1].toLowerCase() === "star" ? "Поставить звезду репозиторию " : "Убрать звезду у ") + m[2];
+
+    m = t.match(/^You own ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+) and are not a member of any organizations$/i);
+    if (m) return "Вы владеете " + m[1] + " и не состоите ни в одной организации";
+
     m = t.match(/^(\d+)\s*\/\s*(\d+)\s+complete$/i);
     if (m) return `Выполнено ${m[1]} из ${m[2]}`;
 
@@ -214,7 +226,7 @@
       if (count) return "объединил(а) " + count + " в";
     }
 
-    m = t.match(/^\+\s+(\d[\d,]*)\s+releases?$/i);
+    m = t.match(/^\+\s*(\d[\d,]*)\s+releases?$/i);
     if (m) {
       const count = formatCount(m[1], ["релиз", "релиза", "релизов"]);
       if (count) return "Ещё " + count;

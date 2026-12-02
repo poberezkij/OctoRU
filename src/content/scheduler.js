@@ -3,9 +3,11 @@
 
   const MAX_PENDING_ROOTS = 4096;
   const FLUSH_BUDGET_MS = 12;
+  const TOOLTIP_REFERENCE_ATTRIBUTES = new Set(["aria-labelledby", "aria-describedby"]);
   const CONTEXT_ATTRIBUTES = [
     "class", "role", "href", "translate", "contenteditable", "data-no-translate",
-    "data-testid", "itemprop", "aria-live", "type", "name", "data-view-component", "data-hovercard-type"
+    "data-testid", "itemprop", "aria-live", "type", "name", "data-view-component", "data-hovercard-type",
+    "for", "data-component", ...TOOLTIP_REFERENCE_ATTRIBUTES
   ];
 
   function createDomScheduler({ getSettings, getBody, protection, dom, relativeTime }) {
@@ -79,6 +81,13 @@
           }
         } else if (!dom.isOwnAttribute(change.target, change.attributeName)) {
           enqueue(change.target);
+          if (TOOLTIP_REFERENCE_ATTRIBUTES.has(change.attributeName)) {
+            // A trigger and its tooltip can live in separate subtrees.
+            const ids = `${change.oldValue || ""} ${change.target.getAttribute(change.attributeName) || ""}`.trim();
+            for (const id of ids.split(/\s+/)) {
+              if (id) enqueue(document.getElementById(id));
+            }
+          }
         }
       }
       if (removeRelativeTime) relativeTime.disconnectRemoved();
@@ -95,6 +104,7 @@
         childList: true,
         subtree: true,
         attributes: true,
+        attributeOldValue: true,
         attributeFilter: [...dom.translatableAttributes, ...CONTEXT_ATTRIBUTES],
         characterData: true
       });

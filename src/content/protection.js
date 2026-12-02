@@ -3,13 +3,18 @@
 
   const repositoryHome = /^\/[^/]+\/[^/]+\/?$/i;
   const repositoryCode = /^\/[^/]+\/[^/]+(?:\/tree\/.+)?\/?$/i;
-  const repositoryStat = "[class*='insightStats__'] > [class*='insightItem__'] > :is([class*='socialStat__'], a:is([href$='/stargazers'], [href$='/watchers'], [href$='/forks']))";
+  const repositorySidebar = ":is(.Layout-sidebar, [class*='borderGrid__'], [class*='sidebarSection__'], [data-testid='repository-sidebar'], [data-testid='repo-sidebar'])";
+  const sidebarCounterLink = ":is(" + repositorySidebar + ", [class*='insightStats__']) a:is([href$='/stargazers'], [href$='/watchers'], [href$='/forks'])";
+  const repositoryStat = "[class*='insightStats__'] [class*='socialStat__']";
   const refCounterLink = "a[data-component='Button']:is([href$='/branches'], [href$='/tags'])";
   const commitHistoryLink = "a[data-component='LinkButton'][href*='/commits/']";
-  const repositoryCounters = [refCounterLink, commitHistoryLink, repositoryStat];
+  const repositoryCounters = [refCounterLink, commitHistoryLink, sidebarCounterLink, repositoryStat];
   const repositoryCounterSelector = repositoryCounters.join(",");
   const publicProfile = /^\/[^/]+\/?$/i;
   const profileCounter = ".h-card a:is([href$='?tab=followers'], [href$='?tab=following'])";
+  const primerTooltip = "tool-tip[for][data-view-component='true'], [data-component='Tooltip']";
+  const quickControlTrigger = "a[href], button, summary, [role='button']";
+  const repositoryActions = "[data-testid='repo-header-actions'], .pagehead-actions";
 
   function createUiProtection(getSettings) {
     const { norm, parseRepoSlugFromHref, RESERVED_GITHUB_PATH_PREFIXES } = root.OctoRUContent;
@@ -34,6 +39,7 @@
       "[translate='no' i]",
       "pre",
       "code",
+      "kbd",
       ".blob-code",
       ".blob-wrapper",
       ".react-directory-filename-cell",
@@ -101,6 +107,7 @@
       ".js-issue-title",
       ".ref-selector-button-text-container",
       "[aria-labelledby^='ref-picker-'] [role='menuitemradio'] [class*='HighlightedText__']",
+      "[data-component='SelectPanel'] [role='option'][data-id^='list-']",
       ".styled-input-content[aria-hidden='true']",
       ".repository-content .Box .markdown-body",
       "textarea",
@@ -151,7 +158,6 @@
       "[data-view-component='true'][role='button']"
     ];
 
-    const repositoryOverview = ":is([class*='sidebarSection__'], .Layout-sidebar .BorderGrid)";
     const packagePublishingHelp = "a[href^='https://docs.github.com/'][href*='publishing-a-package']";
     const packageEmptyState = ":is(div, p):has(> " + packagePublishingHelp + ", > p > " + packagePublishingHelp + "):not(:has(a:not(" + packagePublishingHelp + ")))";
 
@@ -207,13 +213,24 @@
         selectors: [
           ...repositoryCounters,
           "thead[class*='OverviewHeaderRow__']",
-          "[class*='FileResultsList__'] input[role='combobox']",
+          ":is([class*='FileResultsList__'], [class*='FilesSearchBox__']) input",
+          "a[data-telemetry-action='repo.overview.open_file_search']",
+          "a[data-hotkey='t'][href*='/find/']",
+          repositorySidebar + " a:is([href='#readme' i], [href='#license' i], [href='#contributing' i], [href='#security' i], [href$='-ov-file' i]:is([href^='#readme-' i], [href^='#license-' i], [href^='#contributing-' i], [href^='#security-' i]))",
+          repositorySidebar + " a[href$='/activity']",
+          "[class*='insightLinks__'] a[href$='/activity']",
+          repositorySidebar + " a[href$='/releases']",
+          "[class*='moreLink__'] > a[href$='/releases']",
+          repositorySidebar + " a[href*='/releases/tag/'] :is([data-component='Label'], .Label)",
+          repositorySidebar + " [class*='emptyState__']",
+          repositorySidebar + " " + packageEmptyState,
           "[data-testid='repo-header-actions'] a[data-testid='notifications-sign-in-button']",
           "[data-testid='repo-header-actions'] a[data-testid='fork-button']",
           "[data-component='AnchoredOverlay']:has([class*='CloneContainer__'])",
           "[class*='insightStats__'] h3[data-component='Heading']",
-          "[class*='moreLink__'] > a[href$='/releases']",
           "[data-testid='latest-commit'] button[data-testid='checks-status-badge-icon'] + [data-component='Tooltip']",
+          "button[data-testid='latest-commit-details-toggle'] + [data-component='Tooltip']",
+          "button[data-telemetry-action='repo.overview.open_more_actions_menu'] + [data-component='Tooltip']",
           `:has(> ${commitHistoryLink}) > [data-component='Tooltip'][role='tooltip']`
         ]
       },
@@ -225,11 +242,6 @@
           ".git-clone-help .Box-body",
           ".git-clone-help .Box-title",
           ".git-clone-help .mb-0",
-          "a[data-telemetry-action='repo.overview.open_file_search']",
-          "a[data-hotkey='t'][href*='/find/']",
-          repositoryOverview + " a:is([href^='#readme-'], [href^='#license-' i], [href^='#contributing-'], [href^='#security-'])[href$='-ov-file']",
-          ":is([class*='insightLinks__'], .Layout-sidebar .BorderGrid) a[href$='/activity']",
-          repositoryOverview + " " + packageEmptyState,
           ".height-full.border.rounded-2.p-4",
           ".height-full.border.rounded-2.p-4 .h4",
           ".height-full.border.rounded-2.p-4 .color-fg-muted"
@@ -420,11 +432,33 @@
       return strictUiSelectorCache;
     }
 
+    function isQuickControlTrigger(trigger) {
+      return !!trigger?.matches(quickControlTrigger) && !isBlacklistedElement(trigger) &&
+        (!!trigger.closest(".AppHeader, .js-header-wrapper") ||
+          (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)));
+    }
+
+    function isAnchoredQuickControlTooltip(el) {
+      const tooltip = el.closest(primerTooltip);
+      if (!tooltip) return false;
+      if (tooltip.localName === "tool-tip") {
+        return isQuickControlTrigger(document.getElementById(tooltip.getAttribute("for")));
+      }
+      // Primer can put the accessible label on a child when a tooltip includes a shortcut.
+      const id = tooltip.id || tooltip.querySelector(":scope > [id]")?.id;
+      if (isQuickControlTrigger(tooltip.previousElementSibling)) return true;
+      if (!id) return false;
+      const reference = CSS.escape(id);
+      return Array.from(document.querySelectorAll(
+        `[aria-labelledby~="${reference}"], [aria-describedby~="${reference}"]`
+      )).some(isQuickControlTrigger);
+    }
+
     function isAllowedUiContext(el) {
       if (!el?.closest) return false;
       if (getSettings().strictUiOnlyMode === false) return true;
       if (allowedUiContextCache.has(el)) return allowedUiContextCache.get(el);
-      const result = !!el.closest(getActiveStrictUiSelectors());
+      const result = !!el.closest(getActiveStrictUiSelectors()) || isAnchoredQuickControlTooltip(el);
       allowedUiContextCache.set(el, result);
       return result;
     }
@@ -436,7 +470,7 @@
 
     function repositoryStatCount(raw, el) {
       if (!/^(?:branch(?:es)?|tags?|commits?|stargazers?|stars?|watch(?:ers?|ing)|forks?|followers?|following)$/i.test(norm(raw))) return null;
-      return norm(repositoryStatContainer(el)?.querySelector("strong, .text-bold")?.textContent) || null;
+      return norm(repositoryStatContainer(el)?.querySelector("strong, .text-bold, .Counter")?.textContent) || null;
     }
 
     function normalizeRepoIdentityText(raw) {
@@ -619,7 +653,8 @@
     }
 
     function hasAllowedDescendant(el) {
-      return !!el.querySelector(getActiveStrictUiSelectors());
+      return !!el.querySelector(getActiveStrictUiSelectors()) ||
+        Array.from(el.querySelectorAll(primerTooltip)).some(isAnchoredQuickControlTooltip);
     }
 
     return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount };
