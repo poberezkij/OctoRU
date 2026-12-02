@@ -6,6 +6,6 @@ contact_links:
   - name: Проверить существующие задачи
     url: https://github.com/poberezkij/OctoRU/issues
     about: Найдите похожий отчёт перед созданием новой задачи.
-  - name: Вопрос по безопасности
+  - name: Сообщить об уязвимости приватно
     url: https://github.com/poberezkij/OctoRU/security/policy
-    about: Не публикуйте уязвимости в открытых Issues.
+    about: В политике безопасности есть ссылка на приватную форму GitHub.

@@ -1,6 +1,7 @@
 name: Пропущенный перевод
 description: Сообщить об английской надписи в интерфейсе GitHub
 title: "[Нет перевода] "
+labels: [translation]
 body:
   - type: textarea
     id: source-text

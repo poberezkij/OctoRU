@@ -1,6 +1,7 @@
 name: Совместимость с браузером
 description: Сообщить о проблеме установки или работы OctoRU в конкретном браузере
 title: "[Совместимость] "
+labels: [browser-compatibility]
 body:
   - type: input
     id: browser
