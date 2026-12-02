@@ -2,7 +2,7 @@
 
 OctoRU — бесплатное расширение для браузера на компьютере. Оно переводит кнопки, меню и подсказки GitHub на русский. Код, описания проектов и комментарии остаются в оригинале.
 
-[<img src="docs/images/download-button.png" alt="Скачать OctoRU — ZIP последней стабильной версии" width="316">](https://github.com/poberezkij/OctoRU/releases/latest/download/OctoRU.zip)
+[<img src="docs/images/download-octoru.png" alt="Скачать OctoRU — ZIP последней стабильной версии" width="320">](https://github.com/poberezkij/OctoRU/releases/latest/download/OctoRU.zip)
 
 - [🔧 Как установить](#установка)
 - [✅ Как проверить](#проверка-перевода)
