@@ -11,6 +11,10 @@ const { testBackgroundAudit } = require("../tests/e2e/background-audit.cjs");
 const { repositoryBrowseFixtureForPath, testRepositoryBrowse } = require("../tests/e2e/repository-browse.cjs");
 const { repositoryToolsFixtureForPath, repositoryToolsRoutes } = require("../tests/e2e/repository-tools.cjs");
 const { testPublicSurfaces } = require("../tests/e2e/public-surfaces.cjs");
+const { testRepositoryActionTooltips } = require("../tests/e2e/repo-action-tooltips.cjs");
+const { testGlobalQuickControls } = require("../tests/e2e/global-quick-controls.cjs");
+const { repoSidebarFixtureForPath, testRepoSidebarControls } = require("../tests/e2e/repo-sidebar-controls.cjs");
+const { testWatchStarControls } = require("../tests/e2e/watch-star-controls.cjs");
 const { discoveryFixtureForPath, testDiscoveryUi } = require("../tests/e2e/discovery-ui.cjs");
 
 const rootDir = path.resolve(__dirname, "..");
@@ -232,6 +236,8 @@ function settingsFixtureHtml() {
 }
 
 function fixtureForPath(pathname) {
+  const sidebarFixture = repoSidebarFixtureForPath(pathname);
+  if (sidebarFixture) return sidebarFixture;
   const repositoryBrowseFixture = repositoryBrowseFixtureForPath(pathname);
   if (repositoryBrowseFixture) return repositoryBrowseFixture;
   const discoveryFixture = discoveryFixtureForPath(pathname);
@@ -536,6 +542,10 @@ async function runSmoke() {
     await expectTranslated(page, "#owner-repositories", ownerRepositories);
     await expectTranslated(page, "#public-repositories", publicRepositories);
     await testPublicSurfaces(context);
+    await testRepositoryActionTooltips(context, expectTranslated);
+    await testGlobalQuickControls(context, expectTranslated);
+    await testRepoSidebarControls(page, baseUrl, expectTranslated);
+    await testWatchStarControls(context, expectTranslated);
     await testDiscoveryUi(page, baseUrl, expectTranslated);
     await testRepositoryBrowse(page, baseUrl, expectTranslated);
 

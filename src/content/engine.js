@@ -21,7 +21,10 @@
     if (/^[0-9a-f]{7,64}$/i.test(t)) return true;
     if (/^(?:https?|ssh|git):\/\/\S+$/i.test(t)) return true;
     if (/^(?:gh[pousr]_|github_pat_)\S+$/i.test(t)) return true;
-    if (/[\\/]/.test(t) && /\.(md|txt|js|ts|py|go|rs|java|cpp|c|h|yml|yaml|json)$/i.test(t)) return true;
+    if (/[\\/]/.test(t) && /\.(md|txt|js|ts|py|go|rs|java|cpp|c|h|yml|yaml|json)$/i.test(t)) {
+      // Star tooltips can end in a repository name such as owner/project.js.
+      return !/^(?:Un)?Star [A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/i.test(t);
+    }
 
     return false;
   }

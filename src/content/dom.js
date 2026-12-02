@@ -5,6 +5,7 @@
     "aria-label", "title", "placeholder", "value", "data-confirm", "data-confirm-text"
   ];
   const refPickerFooterText = "[aria-labelledby^='ref-picker-'] [class*='ViewAllRefsActionText__']";
+  const headerSearchPrompt = ".AppHeader :is(qbsearch-input, .AppHeader-search-whenRegular, .AppHeader-globalSearch)";
 
   function createDomTranslator({ getSettings, engine, protection, collector, relativeTime }) {
     const { norm } = root.OctoRUContent;
@@ -27,8 +28,16 @@
       if (protection.isRepositoryIdentityText(raw, el)) return null;
 
       const prefix = count ? count + " " : "";
-      const { base, translation } = engine.analyzeText(prefix ? prefix + norm(raw) : raw);
+      let { base, translation } = engine.analyzeText(prefix ? prefix + norm(raw) : raw);
       if (!base) return null;
+      if (source === "text" && norm(raw).toLowerCase() === "type") {
+        const prompt = el.closest("button, [role='button'], [data-target='qbsearch-input.inputButtonText']");
+        if (prompt?.closest(headerSearchPrompt) &&
+          Array.from(prompt.querySelectorAll("kbd")).some((key) => norm(key.textContent) === "/")) {
+          const action = engine.lookupTranslation("[header_search] Type");
+          if (action) translation = raw.replace(base, () => action);
+        }
+      }
       if (translation) {
         if (!isUi && !protection.canTranslateOutsideUi(base, el)) return null;
         if (prefix) {

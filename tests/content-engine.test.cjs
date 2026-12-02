@@ -110,3 +110,18 @@ test("new grammatical counters preserve distinct user and route templates", () =
   assert.equal(engine.analyzeText("2026 Commits").translation, "Всего коммитов: 2026");
   assert.equal(engine.analyzeText("22 Tags").translation, "Количество меток Git: 22");
 });
+
+test("star tooltips accept a repository name ending like a filename", () => {
+  const sandbox = { window: {} };
+  const rules = path.resolve(__dirname, "../content-dynamic-rules.js");
+  vm.runInNewContext(fs.readFileSync(rules, "utf8"), sandbox, { filename: rules });
+  const engine = globalThis.OctoRUContent.createTranslationEngine({
+    defaults: { "docs/Example File.js": "Не должно переводиться" },
+    dynamicRules: sandbox.window.ghruApplyDynamicRules,
+    detectCoverageSection: () => "repo_home"
+  });
+  engine.configure({});
+  assert.equal(engine.analyzeText("Unstar My-Org/Project.js").translation, "Убрать звезду у My-Org/Project.js");
+  assert.equal(engine.analyzeText("My-Org/Project.js").translation, null);
+  assert.equal(engine.analyzeText("docs/Example File.js").translation, null);
+});
