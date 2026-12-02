@@ -2,8 +2,12 @@
   "use strict";
 
   const repositoryHome = /^\/[^/]+\/[^/]+\/?$/i;
-  const repositoryStat = "[class*='insightStats__'] > [class*='insightItem__'] > :is([class*='socialStat__'], a[data-component='Link'][href$='/forks'])";
+  const repositoryCode = /^\/[^/]+\/[^/]+(?:\/tree\/.+)?\/?$/i;
+  const repositoryStat = "[class*='insightStats__'] > [class*='insightItem__'] > :is([class*='socialStat__'], a:is([href$='/stargazers'], [href$='/watchers'], [href$='/forks']))";
+  const refCounterLink = "a[data-component='Button']:is([href$='/branches'], [href$='/tags'])";
   const commitHistoryLink = "a[data-component='LinkButton'][href*='/commits/']";
+  const repositoryCounters = [refCounterLink, commitHistoryLink, repositoryStat];
+  const repositoryCounterSelector = repositoryCounters.join(",");
 
   function createUiProtection(getSettings) {
     const { norm, parseRepoSlugFromHref, RESERVED_GITHUB_PATH_PREFIXES } = root.OctoRUContent;
@@ -30,11 +34,15 @@
       "code",
       ".blob-code",
       ".blob-wrapper",
+      ".react-directory-filename-cell",
+      ".js-navigation-item .js-navigation-open:is([href*='/blob/'], [href*='/tree/'])",
       ".js-diff-progressive-container",
       ".js-file",
       ".diff-table",
       "[data-testid='diff-line']",
       "[data-testid='commit-message']",
+      "[data-testid='latest-commit-html']",
+      ".react-directory-commit-message",
       ".markdown-body",
       ".timeline-comment",
       ".TimelineItem-body",
@@ -113,6 +121,10 @@
       "[data-view-component='true'][role='button']"
     ];
 
+    const repositoryOverview = ":is([class*='sidebarSection__'], .Layout-sidebar .BorderGrid)";
+    const packagePublishingHelp = "a[href^='https://docs.github.com/'][href*='publishing-a-package']";
+    const packageEmptyState = ":is(div, p):has(> " + packagePublishingHelp + ", > p > " + packagePublishingHelp + "):not(:has(a:not(" + packagePublishingHelp + ")))";
+
     const STRICT_UI_ROUTE_SELECTORS = [
       {
         test: /^\/[^/]+\/[^/]+\/(issues|pulls)(?:\/|$)/i,
@@ -120,6 +132,7 @@
           ".gh-header-meta",
           ".gh-header-actions",
           ".gh-header-show",
+          "a[data-component='Button']:is([href$='/issues/new'], [href$='/issues/new/choose'], [href*='/issues/new?'], [href^='/login?return_to='][href$='/issues'])",
           ".table-list-header",
           ".blankslate",
           ".blankslate-heading",
@@ -129,16 +142,26 @@
         ]
       },
       {
+        test: repositoryCode,
+        selectors: [
+          ...repositoryCounters,
+          "[data-testid='latest-commit'] button[data-testid='checks-status-badge-icon'] + [data-component='Tooltip']",
+          `:has(> ${commitHistoryLink}) > [data-component='Tooltip'][role='tooltip']`
+        ]
+      },
+      {
         test: repositoryHome,
         selectors: [
-          commitHistoryLink,
-          `:has(> ${commitHistoryLink}) > [data-component='Tooltip'][role='tooltip']`,
-          repositoryStat,
           ".git-clone-help",
           ".git-clone-help .Box-header",
           ".git-clone-help .Box-body",
           ".git-clone-help .Box-title",
           ".git-clone-help .mb-0",
+          "a[data-telemetry-action='repo.overview.open_file_search']",
+          "a[data-hotkey='t'][href*='/find/']",
+          repositoryOverview + " a:is([href^='#readme-'], [href^='#license-' i], [href^='#contributing-'], [href^='#security-'])[href$='-ov-file']",
+          ":is([class*='insightLinks__'], .Layout-sidebar .BorderGrid) a[href$='/activity']",
+          repositoryOverview + " " + packageEmptyState,
           ".height-full.border.rounded-2.p-4",
           ".height-full.border.rounded-2.p-4 .h4",
           ".height-full.border.rounded-2.p-4 .color-fg-muted"
@@ -206,11 +229,11 @@
     }
 
     function repositoryStatContainer(el) {
-      return repositoryHome.test(location.pathname) ? el?.closest?.(repositoryStat) : null;
+      return repositoryCode.test(location.pathname) ? el?.closest?.(repositoryCounterSelector) : null;
     }
 
     function repositoryStatCount(raw, el) {
-      if (!/^(?:stars?|watching|forks?)$/i.test(norm(raw))) return null;
+      if (!/^(?:branch(?:es)?|tags?|commits?|stargazers?|stars?|watch(?:ers?|ing)|forks?)$/i.test(norm(raw))) return null;
       return norm(repositoryStatContainer(el)?.querySelector("strong")?.textContent) || null;
     }
 

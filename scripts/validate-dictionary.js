@@ -128,6 +128,7 @@ const veryLongKeys = [];
 const lowercaseMap = new Map();
 const lowercaseConflicts = [];
 const ALLOWED_LOWERCASE_CONFLICT_KEYS = {
+  "[repo_home] license": new Set(["[repo_home] LICENSE", "[repo_home] License"]),
   files: new Set(["Files", "files"]),
   forks: new Set(["Forks", "forks"]),
   readme: new Set(["README", "Readme"]),

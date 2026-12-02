@@ -117,7 +117,7 @@ window.GHRU_DEFAULT_TRANSLATIONS = {
   "Profile": "Профиль",
   "Projects": "Проекты",
   "Pull requests": "Запросы на слияние",
-  "Readme": "README",
+  "Readme": "Открыть README",
   "README": "README",
   "Releases": "Релизы",
   "Report repository": "Пожаловаться на репозиторий",

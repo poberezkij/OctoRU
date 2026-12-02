@@ -54,6 +54,15 @@ function repoFixtureHtml() {
     <div class="UnderlineNav" role="navigation" aria-label="Repository">
       <a id="code-tab" href="/poberezkij/OctoRU">Code</a>
       <a id="actions-tab" href="/poberezkij/OctoRU/actions">Actions</a>
+      <a id="security-quality-tab" data-tab-item="security-and-quality" href="/poberezkij/OctoRU/security"><span data-content="Security and quality">Security and quality</span></a>
+    </div>
+    <div>
+      <a id="repo-branches" data-component="Button" href="/poberezkij/OctoRU/branches">
+        <span data-component="buttonContent"><span data-component="text"><span><strong>9 </strong>Branches</span></span></span>
+      </a>
+      <a id="repo-tags" data-component="Button" href="/poberezkij/OctoRU/tags">
+        <span data-component="buttonContent"><span data-component="text"><span><strong>11 </strong>Tags</span></span></span>
+      </a>
     </div>
     <div>
       <a id="repo-commits" data-component="LinkButton" href="/poberezkij/OctoRU/commits/main/">
@@ -68,6 +77,12 @@ function repoFixtureHtml() {
         <a id="repo-forks" data-component="Link" href="/poberezkij/OctoRU/forks"><span><strong>1.2k</strong></span><span> forks</span></a>
       </div>
     </div>
+    <div data-testid="latest-commit">
+      <h3 data-testid="latest-commit-html"><a id="authored-commit-message" href="/poberezkij/OctoRU/commit/6f9181c">Pending</a></h3>
+      <button type="button" data-component="IconButton" data-testid="checks-status-badge-icon" aria-labelledby="commit-status-tooltip"><svg class="octicon octicon-dot-fill"></svg></button>
+      <span id="commit-status-tooltip" data-component="Tooltip" popover="auto">pending</span>
+    </div>
+    <span id="unrelated-tooltip" role="tooltip">pending</span>
     <button id="ref-picker-repos-header-ref-selector">
       <span class="ref-selector-button-text-container">Save</span>
     </button>
@@ -92,6 +107,29 @@ function repoFixtureHtml() {
       </div>
     </template>
 
+    <a id="go-to-file" data-hotkey="t" href="/poberezkij/OctoRU/find/main">Go to file</a>
+    <div class="sidebarSection__fixture">
+      <div><a id="sidebar-readme" data-component="Link" data-muted="true" href="#readme-ov-file"><span>Readme</span></a></div>
+      <div><a id="sidebar-license" data-component="Link" data-muted="true" href="#License-1-ov-file"><span>License</span></a></div>
+      <div><a id="sidebar-contributing" data-component="Link" data-muted="true" href="#contributing-ov-file"><span>Contributing</span></a></div>
+      <div><a id="sidebar-security" data-component="Link" data-muted="true" href="#security-ov-file"><span>Security policy</span></a></div>
+      <div class="insightLinks__fixture">
+        <div><a id="sidebar-activity" data-component="Link" data-muted="true" href="/poberezkij/OctoRU/activity"><span>Activity</span></a></div>
+      </div>
+      <div>
+        <p id="no-packages">No packages published</p>
+        <p><a id="publish-package" href="https://docs.github.com/en/packages/learn-github-packages/publishing-a-package">Publish your first package</a></p>
+      </div>
+      <a id="package-name" href="/users/poberezkij/packages/container/package/Contributing">Contributing</a>
+    </div>
+    <div class="react-directory-filename-cell">
+      <a id="readme-filename" href="/poberezkij/OctoRU/blob/main/Readme">Readme</a>
+      <a id="license-filename" href="/poberezkij/OctoRU/blob/main/LICENSE">LICENSE</a>
+    </div>
+    <nav aria-label="Repository files">
+      <a id="readme-tab" href="#">README</a>
+      <a id="license-tab" href="#">License</a>
+    </nav>
     <article id="readme" class="markdown-body">
       <h1>Sign in</h1>
       <p>Save Pull requests Issues Code</p>
@@ -131,8 +169,16 @@ function issuesFixtureHtml() {
       <button id="closed-filter">Closed</button>
       <button id="label-filter">Label</button>
       <button id="milestone-filter">Milestone</button>
-      <button id="new-issue">New issue</button>
     </div>
+    <a id="new-issue" data-component="Button" type="button" href="/login?return_to=https://github.com/poberezkij/OctoRU/issues">
+      <span data-component="buttonContent"><span data-component="text">New issue</span></span>
+    </a>
+    <a id="new-issue-signed-in" data-component="Button" type="button" href="/poberezkij/OctoRU/issues/new/choose">
+      <span data-component="buttonContent"><span data-component="text">New issue</span></span>
+    </a>
+    <article class="markdown-body">
+      <a id="authored-new-issue" data-component="Button" href="/poberezkij/OctoRU/issues/new">New issue</a>
+    </article>
     <p id="empty-hint" role="status">Try adjusting your search filters.</p>
     <p id="contribution-date" role="status">1 contribution on February 13th</p>
     <p id="big-file-warning" role="alert">Yowza, that's a big file. Try again with a file smaller than 25MB</p>
@@ -335,6 +381,18 @@ async function runSmoke() {
     ]);
     await expectTranslated(page, "#repo-commits", "21 коммит");
     await expectTranslated(page, "#repo-commits-tooltip", "21 коммит");
+    await expectTranslated(page, "#commit-status-tooltip", "Ожидается");
+    await page.locator("#commit-status-tooltip").evaluate((tooltip) => { tooltip.textContent = "success"; });
+    await expectTranslated(page, "#commit-status-tooltip", "Успешно");
+    assert.equal(await page.locator("#authored-commit-message").innerText(), "Pending");
+    assert.equal(await page.locator("#unrelated-tooltip").innerText(), "pending");
+    await expectTranslated(page, "#repo-branches", "9 веток");
+    await expectTranslated(page, "#repo-tags", "11 тегов");
+    assert.equal(await page.locator("#repo-branches strong").textContent(), "9 ");
+    await page.locator("#repo-branches strong").evaluate((node) => { node.firstChild.nodeValue = "21 "; });
+    await expectTranslated(page, "#repo-branches", "21 ветка");
+    await page.locator("#repo-branches").evaluate((node) => document.querySelector("#readme").append(node));
+    await expectTranslated(page, "#repo-branches", "21 Branches");
     await expectTranslated(page, "#repo-stars", "2 звезды");
     await expectTranslated(page, "#repo-watchers", "11 наблюдателей");
     await expectTranslated(page, "#repo-forks", "1.2k форков");
@@ -342,6 +400,21 @@ async function runSmoke() {
     await expectTranslated(page, "#repo-stars", "11 звёзд");
     await page.locator(".insightStats__fixture").evaluate((node) => document.querySelector("#readme").append(node));
     await expectTranslated(page, "#repo-stars", "11 stars");
+
+    await expectTranslated(page, "#security-quality-tab", "Безопасность и качество");
+    await expectTranslated(page, "#go-to-file", "Перейти к файлу");
+    await expectTranslated(page, "#sidebar-readme", "Открыть README");
+    await expectTranslated(page, "#sidebar-license", "Лицензия");
+    await expectTranslated(page, "#sidebar-contributing", "Вклад в проект");
+    await expectTranslated(page, "#sidebar-security", "Политика безопасности");
+    await expectTranslated(page, "#sidebar-activity", "Активность");
+    await expectTranslated(page, "#no-packages", "Пакеты не опубликованы");
+    await expectTranslated(page, "#publish-package", "Опубликовать первый пакет");
+    await expectTranslated(page, "#license-tab", "Лицензия");
+    assert.equal(await page.locator("#readme-tab").textContent(), "README");
+    assert.equal(await page.locator("#readme-filename").textContent(), "Readme");
+    assert.equal(await page.locator("#license-filename").textContent(), "LICENSE");
+    assert.equal(await page.locator("#package-name").textContent(), "Contributing");
 
     const trigger = page.locator("#ref-picker-repos-header-ref-selector");
     assert.equal((await trigger.textContent()).trim(), "Save");
@@ -415,6 +488,8 @@ async function runSmoke() {
       ["picture size warning", actual.pictureSizeWarning, "Загрузите изображение размером меньше 10,000×10,000"],
       ["issue title", actual.issueTitle, "Sign in Save Issues"]
     ]);
+    assert.equal(await page.locator("#new-issue-signed-in").innerText(), t("New issue"));
+    assert.equal(await page.locator("#authored-new-issue").innerText(), "New issue");
 
     await page.goto(`${baseUrl}/settings/profile`, { waitUntil: "domcontentloaded", timeout: 45000 });
     await expectTranslated(page, "#settings-heading", t("Settings"));
