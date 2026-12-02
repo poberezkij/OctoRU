@@ -23,12 +23,24 @@ OctoRU — бесплатное расширение для браузера н�
 
 ## Звезда
 
-Понравилось? ⭐ Зайди в свой аккаунт GitHub и нажми **Star** вверху [страницы OctoRU](https://github.com/poberezkij/OctoRU). С OctoRU кнопка может называться **Звезда**. После нажатия появится отметка, что звезда поставлена.
-
-Спасибо! Так автор узнает, что расширение пригодилось. Проект поддерживает [один независимый разработчик](https://github.com/poberezkij).
+> **OctoRU пригодился?**
+>
+> **[⭐ Поставить звезду на GitHub](https://github.com/poberezkij/OctoRU)**
+>
+> Войди в аккаунт GitHub и нажми **Star** или **Звезда** вверху страницы.
 
 ## 💬 Нужна помощь?
 
-[Сообщить об ошибке или предложить перевод](https://github.com/poberezkij/OctoRU/issues/new/choose) · [Частые вопросы](docs/FAQ.md) · [Как обновить OctoRU](docs/MIGRATION_V3.md)
+- [Сообщить об ошибке или предложить перевод](https://github.com/poberezkij/OctoRU/issues/new/choose)
+- [Частые вопросы](docs/FAQ.md)
+- [Как обновить OctoRU](docs/MIGRATION_V3.md)
 
-[Приватность](docs/PRIVACY.md) · [Участие в проекте](CONTRIBUTING.md) · [История изменений](CHANGELOG.md) · [Лицензия MIT](LICENSE) · [Атрибуция](NOTICE.md)
+### О проекте
+
+OctoRU поддерживает [один независимый разработчик](https://github.com/poberezkij). Спасибо за звёзды и отзывы!
+
+- [Приватность](docs/PRIVACY.md)
+- [Участие в проекте](CONTRIBUTING.md)
+- [История изменений](CHANGELOG.md)
+- [Лицензия MIT](LICENSE)
+- [Атрибуция](NOTICE.md)
