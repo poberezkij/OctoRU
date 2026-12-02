@@ -35,7 +35,8 @@ OctoRU — бесплатное расширение для браузера н�
 
 ## 💬 Нужна помощь?
 
-- [Сообщить об ошибке или предложить перевод](https://github.com/poberezkij/OctoRU/issues/new/choose)
+[<img src="docs/images/feedback-octoru.png" alt="Сообщить об ошибке или предложить перевод на GitHub" width="320">](https://github.com/poberezkij/OctoRU/issues/new/choose)
+
 - [Частые вопросы](docs/FAQ.md)
 - [Как обновить OctoRU](docs/MIGRATION_V3.md)
 
