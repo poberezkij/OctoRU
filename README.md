@@ -4,8 +4,10 @@ OctoRU — бесплатное расширение для браузера н�
 
 [<img src="docs/images/download-octoru.png" alt="Скачать OctoRU — ZIP последней стабильной версии" width="320">](https://github.com/poberezkij/OctoRU/releases/latest/download/OctoRU.zip)
 
-- [🔧 Как установить](#установка)
-- [✅ Как проверить](#проверка-перевода)
+[<img src="docs/images/install-octoru.png" alt="Как установить OctoRU" width="320">](#установка)
+
+[<img src="docs/images/check-octoru.png" alt="Как проверить перевод" width="320">](#проверка-перевода)
+
 - [⭐ Как поставить звезду](#звезда)
 
 ## Установка
