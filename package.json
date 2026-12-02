@@ -1,6 +1,6 @@
 {
   "name": "octoru-github-na-russkom",
-  "version": "2.1.7",
+  "version": "2.1.8",
   "private": true,
   "engines": {
     "node": ">=20"
