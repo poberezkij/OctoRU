@@ -3,6 +3,9 @@
 
   const repositoryHome = /^\/[^/]+\/[^/]+\/?$/i;
   const repositoryCode = /^\/[^/]+\/[^/]+(?:\/tree\/.+)?\/?$/i;
+  const actionsMetricsRoute = /^\/[^/]+\/[^/]+\/actions\/metrics\/(?:usage|performance)(?:\/|$)/i;
+  const repositoryIssueList = /^\/[^/]+\/[^/]+\/issues\/?$/i;
+  const issueResultsCount = "[data-testid='results-count']";
   const repositorySidebar = ":is(.Layout-sidebar, [class*='borderGrid__'], [class*='sidebarSection__'], [data-testid='repository-sidebar'], [data-testid='repo-sidebar'])";
   const sidebarCounterLink = ":is(" + repositorySidebar + ", [class*='insightStats__']) a:is([href$='/stargazers'], [href$='/watchers'], [href$='/forks'])";
   const repositoryStat = "[class*='insightStats__'] [class*='socialStat__']";
@@ -12,9 +15,17 @@
   const repositoryCounterSelector = repositoryCounters.join(",");
   const publicProfile = /^\/[^/]+\/?$/i;
   const profileCounter = ".h-card a:is([href$='?tab=followers'], [href$='?tab=following'])";
+  const profileTimeline = ".contribution-activity-listing";
   const primerTooltip = "tool-tip[for][data-view-component='true'], [data-component='Tooltip']";
   const quickControlTrigger = "a[href], button, summary, [role='button']";
+  const globalNavigation = ".AppHeader, .js-header-wrapper, header[data-telemetry-action='global.header.region']";
+  const quickSearchResult = "[data-testid='quick-search-suggestion']";
+  const quickSearchCopilotLink = ":is([href='/copilot'], :has(a[href='/copilot']))";
+  const quickSearchSuggestionName = "[class*='suggestionName__']";
   const repositoryActions = "[data-testid='repo-header-actions'], .pagehead-actions";
+  const insightsRoute = /^\/[^/]+\/[^/]+\/(?:pulse|graphs|community|network|forks)(?:\/|$)/i;
+  const pulseRoute = /^\/[^/]+\/[^/]+\/pulse(?:\/|$)/i;
+  const pulseCounters = "[class*='summaryBox__'], [class*='conversationListHeading__']";
 
   function createUiProtection(getSettings) {
     const { norm, parseRepoSlugFromHref, RESERVED_GITHUB_PATH_PREFIXES } = root.OctoRUContent;
@@ -52,6 +63,8 @@
       "[data-testid='latest-commit-html']",
       ".react-directory-commit-message",
       "[data-testid='issue-title']",
+      "[data-testid='issue-listitem-title-link']",
+      "[data-testid='author-filter-link']",
       "[class*='markdownTitle__']",
       "a[data-component='BranchName']",
       ".commit-ref > a",
@@ -75,7 +88,8 @@
       "#wiki-wrapper .gh-header h1",
       ".markdown-body",
       ".timeline-comment",
-      ".TimelineItem-body",
+      `.TimelineItem-body:not(${profileTimeline} .TimelineItem-body)`,
+      `${profileTimeline} a:is(.markdown-title, [data-hovercard-type='pull_request'], [data-hovercard-type='issue'])`,
       ".TimelineItem .comment",
       ".js-timeline-item",
       ".js-comment-container",
@@ -109,6 +123,8 @@
       "[aria-labelledby^='ref-picker-'] [role='menuitemradio'] [class*='HighlightedText__']",
       "[data-component='SelectPanel'] [role='option'][data-id^='list-']",
       ".styled-input-content[aria-hidden='true']",
+      "[data-testid='quick-search-input-overlay']",
+      `${quickSearchResult}:not(${quickSearchCopilotLink}) ${quickSearchSuggestionName}`,
       ".repository-content .Box .markdown-body",
       "textarea",
       "[contenteditable]:not([contenteditable='false' i])"
@@ -153,8 +169,9 @@
       ".ActionList",
       ".SelectMenu",
       ".HeaderMenu",
-      ".AppHeader",
-      ".js-header-wrapper",
+      globalNavigation,
+      `${quickSearchResult} [class*='actionLabel__']`,
+      `${quickSearchResult}${quickSearchCopilotLink} ${quickSearchSuggestionName}`,
       "[data-view-component='true'][role='button']"
     ];
 
@@ -206,6 +223,17 @@
           ".js-diff-entry-loader .js-skip-tagsearch",
           ".file-header .file-info > .sr-only",
           "#partial-discussion-sidebar .participation .discussion-sidebar-heading"
+        ]
+      },
+      {
+        test: repositoryIssueList,
+        selectors: [
+          "div:has(> span > relative-time[data-testid='issue-activity-timestamp'])",
+          "[data-testid='updated-at']",
+          "[data-component='Blankslate.Description']",
+          "a[href*='searching-issues-and-pull-requests'], a[href*='filtering-and-searching-issues-and-pull-requests']",
+          "[data-component='SelectPanel'] input[role='combobox']",
+          issueResultsCount
         ]
       },
       {
@@ -294,6 +322,29 @@
         ]
       },
       {
+        test: actionsMetricsRoute,
+        selectors: [
+          ":is(main, [role='main'], [data-component='PageLayout.Content'], .Layout-main) p",
+          "[data-component='Text']:has(relative-time)",
+          ".Box, [data-component='Card'], [class*='MetricCard'], [class*='metricCard'], [class*='summaryCard']",
+          "table th, table td, [role='columnheader'], [role='cell']",
+          "[data-component='PageHeader.Description']",
+          "input[placeholder='Search or filter'], [class*='QueryBuilder']"
+        ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/security(?:\/|$)/i,
+        selectors: [
+          ".Box-row",
+          ":is(main, [role='main']) p",
+          ".text-center.color-fg-muted",
+          "a.Link--secondary[href^='https://github.com/orgs/community']",
+          "[data-component='NavList']",
+          "[data-component='Flash']",
+          "[data-component='AnchoredOverlay'] :is(input, [role='tab'])"
+        ]
+      },
+      {
         test: /^\/[^/]+\/[^/]+\/security\/advisories(?:\/|$)/i,
         selectors: [
           "#advisories .Subhead-description",
@@ -302,9 +353,23 @@
         ]
       },
       {
-        test: /^\/[^/]+\/[^/]+\/(?:pulse|graphs|network)(?:\/|$)/i,
+        test: insightsRoute,
         selectors: [
           "[data-component='PageHeader.Description']",
+          "[class*='ChartCardDescriptionText__']",
+          "[class*='ChartCardTitleHeading__']",
+          "svg :is(.highcharts-axis-title, .highcharts-axis-labels text, .highcharts-legend-item text)",
+          ".highcharts-tooltip",
+          ".community-checklist",
+          "[class*='summaryBox__']",
+          "[class*='conversationListHeading__']",
+          "a.markdown-title + p.color-fg-muted",
+          "p.info",
+          "a[data-insights-navigation='true']:is([href$='/network/members'], [href$='/forks'])",
+          "span[data-view-component='true']:has(> relative-time)",
+          "table th",
+          "[role='columnheader']",
+          "[class*='ChartCard'] :is([class*='Subtitle'], [class*='Summary'], [class*='Count'])",
           "[data-component='ProgressBar.Item'][role='progressbar']",
           ".Box-row .position-absolute[data-component='Link']",
           ".Box-row > .col-12 > .mt-2",
@@ -313,6 +378,10 @@
           ".graph-loading p",
           "#dependents .table-list-filters .states > a[href*='dependent_type=']"
         ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/network\/updates\/?$/i,
+        selectors: [".Box-header", ":is(p, div.color-fg-muted):has(> a[href*='dependabot'])"]
       },
       {
         test: /^\/[^/]+\/[^/]+\/activity\/?$/i,
@@ -335,10 +404,47 @@
         ]
       },
       {
+        test: /^\/[^/]+\/[^/]+\/(?:issues\/views|milestones)(?:\/|$)/i,
+        selectors: [
+          "[data-component='Blankslate']",
+          "[data-testid='open-milestone-tab'], [data-testid='closed-milestone-tab']",
+          "a[href$='/milestones/new'], a[href*='/issues/views/new']"
+        ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/labels\/?$/i,
+        selectors: [
+          "[class*='labelRowDescriptionItemDescription__']",
+          "a:is([href$='/labels?archived=false'], [href$='/labels?archived=true'])"
+        ]
+      },
+      {
         test: /^\/[^/]+\/[^/]+\/wiki(?:\/|$)/i,
         selectors: [
           "#wiki-wrapper .gh-header-meta a[href$='/_history']",
           "#wiki-clone-url"
+        ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/settings(?:\/|$)/i,
+        selectors: [
+          ":is(main, [role='main']) p",
+          ".Box-row",
+          ".Box-header",
+          ".form-checkbox",
+          ".Subhead-description",
+          ".Subhead + p",
+          ".blankslate-description",
+          "[data-component='Blankslate.Description']",
+          "[data-component='Blankslate.Action']",
+          "[data-component='Flash']",
+          ":is(main, [role='main']) :is(input[type='search'], [role='search'])",
+          "[data-component='FormControl.Caption']",
+          "[data-component='ActionList.Item'][role='menuitemradio']",
+          "[data-component='ActionList.Description']",
+          "[data-component='ToggleSwitch']",
+          "[class*='ToggleSwitch-StatusLabel']",
+          "[data-component='Label']"
         ]
       },
       {
@@ -349,6 +455,12 @@
           "#user-profile-frame",
           ".menu",
           ".Box-header"
+        ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/settings\/secrets\/(?:actions|agents|codespaces|dependabot)(?:\/|$)/i,
+        selectors: [
+          "a[data-component='Button']:is([href*='/settings/secrets/'], [href$='/settings/environments'])"
         ]
       },
       {
@@ -398,6 +510,7 @@
         test: publicProfile,
         selectors: [
           profileCounter,
+          `${profileTimeline} :is(h4, time, .Label, .color-fg-muted)`,
           ".js-yearly-contributions a[href^='#year-link-']",
           ".js-calendar-graph a[href^='https://docs.github.com/']",
           "a.js-year-link",
@@ -412,7 +525,14 @@
     function isBlacklistedElement(el, fresh = false) {
       if (!el) return true;
       if (!fresh && blacklistedElementCache.has(el)) return blacklistedElementCache.get(el);
-      const result = !!el.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY);
+      const result = !!el.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) ||
+        (isRepositoryIssueListPage() && !!el.closest("[data-component='SelectPanel'] [role='option'][data-id^='LA_'] [data-component='ActionList.Item.Label'], [data-component='SelectPanel'] [role='option']:is([data-id^='U_'], [data-id^='PVT_'], [data-id^='MI_'])")) ||
+        (/^\/[^/]+\/[^/]+\/labels\/?$/i.test(location.pathname) &&
+          !!el.closest("[class*='labelRowTitleLink__'], [class*='labelRowToken__'], [data-listview-item-title-container='true']")) ||
+        (/^\/[^/]+\/[^/]+\/settings\/installations\/?$/i.test(location.pathname) &&
+          !!el.closest(".Box-row :is(h3, h4, strong, a[href^='/apps/'], .color-fg-muted a[href])")) ||
+        (isActionsMetricsPage() &&
+          !!el.closest("tbody :is(th, td:first-child), [role='row'] > :is([role='rowheader'], [role='cell']:first-child)"));
       blacklistedElementCache.set(el, result);
       return result;
     }
@@ -434,7 +554,7 @@
 
     function isQuickControlTrigger(trigger) {
       return !!trigger?.matches(quickControlTrigger) && !isBlacklistedElement(trigger) &&
-        (!!trigger.closest(".AppHeader, .js-header-wrapper") ||
+        (!!trigger.closest(globalNavigation) ||
           (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)));
     }
 
@@ -444,14 +564,15 @@
       if (tooltip.localName === "tool-tip") {
         return isQuickControlTrigger(document.getElementById(tooltip.getAttribute("for")));
       }
-      // Primer can put the accessible label on a child when a tooltip includes a shortcut.
-      const id = tooltip.id || tooltip.querySelector(":scope > [id]")?.id;
       if (isQuickControlTrigger(tooltip.previousElementSibling)) return true;
-      if (!id) return false;
-      const reference = CSS.escape(id);
-      return Array.from(document.querySelectorAll(
-        `[aria-labelledby~="${reference}"], [aria-describedby~="${reference}"]`
-      )).some(isQuickControlTrigger);
+      // Primer can attach the accessible label to a nested child when a tooltip includes a shortcut.
+      const ids = [tooltip.id, ...Array.from(tooltip.querySelectorAll("[id]"), (child) => child.id)].filter(Boolean);
+      return ids.some((id) => {
+        const reference = CSS.escape(id);
+        return Array.from(document.querySelectorAll(
+          `[aria-labelledby~="${reference}"], [aria-describedby~="${reference}"]`
+        )).some(isQuickControlTrigger);
+      });
     }
 
     function isAllowedUiContext(el) {
@@ -464,11 +585,24 @@
     }
 
     function repositoryStatContainer(el) {
+      if (isRepositoryIssueListPage()) return el?.closest?.(issueResultsCount) || null;
+      if (pulseRoute.test(location.pathname)) return el?.closest?.(pulseCounters) || null;
       if (repositoryCode.test(location.pathname)) return el?.closest?.(repositoryCounterSelector) || null;
       return publicProfile.test(location.pathname) ? el?.closest?.(profileCounter) : null;
     }
 
-    function repositoryStatCount(raw, el) {
+    function repositoryStatCount(raw, el, node) {
+      if (isRepositoryIssueListPage() && /^results?$/i.test(norm(raw))) {
+        return norm(el.closest(issueResultsCount)?.textContent).match(/^[\d,.]+/)?.[0] || null;
+      }
+      if (pulseRoute.test(location.pathname) && el.closest(pulseCounters) &&
+        /^(?:additions?|deletions?|releases? published(?: by)?|pull requests? (?:merged|opened)(?: by)?|issues? (?:closed|opened)(?: by)?|person|people)$/i.test(norm(raw))) {
+        let counter = node?.previousSibling || (el.matches("strong") ? el.previousSibling : null);
+        while (counter && (counter.nodeType === Node.COMMENT_NODE || (counter.nodeType === Node.TEXT_NODE && !norm(counter.nodeValue)))) {
+          counter = counter.previousSibling;
+        }
+        return counter?.nodeName === "STRONG" ? norm(counter.textContent).replace(/\s+/g, "") : null;
+      }
       if (!/^(?:branch(?:es)?|tags?|commits?|stargazers?|stars?|watch(?:ers?|ing)|forks?|followers?|following)$/i.test(norm(raw))) return null;
       return norm(repositoryStatContainer(el)?.querySelector("strong, .text-bold, .Counter")?.textContent) || null;
     }
@@ -657,7 +791,15 @@
         Array.from(el.querySelectorAll(primerTooltip)).some(isAnchoredQuickControlTooltip);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount };
+    function isActionsMetricsPage() {
+      return actionsMetricsRoute.test(location.pathname);
+    }
+
+    function isRepositoryIssueListPage() {
+      return repositoryIssueList.test(location.pathname);
+    }
+
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage };
   }
 
   const content = root.OctoRUContent ||= {};

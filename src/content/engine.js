@@ -13,10 +13,11 @@
   function isLikelyTechnicalText(text) {
     const t = norm(text);
     if (!t) return true;
-    if (/[\u0410-\u042f\u0430-\u044f\u0401\u0451]/.test(t)) return true;
+    if (/[\u0410-\u042f\u0430-\u044f\u0401\u0451]/.test(t) && !/^Weekly from \d.+ to \d.+$/i.test(t)) return true;
 
     const lower = t.toLowerCase();
-    if (lower.startsWith("git ") || lower.startsWith("npm ") || lower.startsWith("docker ") || lower.startsWith("yarn ")) return true;
+    if (lower.startsWith("git ") && !/^git lfs usage in archives is billed at the same rate as usage with the client\.?$/.test(lower)) return true;
+    if (lower.startsWith("npm ") || lower.startsWith("docker ") || lower.startsWith("yarn ")) return true;
     if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(t)) return true;
     if (/^[0-9a-f]{7,64}$/i.test(t)) return true;
     if (/^(?:https?|ssh|git):\/\/\S+$/i.test(t)) return true;
@@ -192,7 +193,19 @@
         const templated = lookupTemplateTranslation(candidate);
         if (templated) return templated;
       }
-      return null;
+      if (section !== "settings" && !/^We noticed you haven't used Dependabot in a while,/.test(key)) return null;
+
+      // Settings help can arrive as one text node. Only replace it when every sentence is recognized.
+      const sentences = key.split(/(?<=[.!?])\s+/);
+      if (sentences.length < 2) return null;
+      const localized = sentences.map((sentence) => {
+        const base = sentence.replace(/[.!?]+$/, "");
+        const punct = sentence.slice(base.length);
+        if (!base) return punct;
+        const translation = lookupExact(sentence, section) || resolveTranslation(base, section);
+        return translation && (punct ? translation.replace(/[.!?]+$/, "") + punct : translation);
+      });
+      return localized.every(Boolean) ? localized.join(" ") : null;
     }
 
     function analyzeText(raw) {

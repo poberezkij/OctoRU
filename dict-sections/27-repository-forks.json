@@ -1,0 +1,22 @@
+{
+  "Network graph": "График сети",
+  "Timeline of the most recent commits to this repository and its network ordered by most recently pushed to and updated daily": "График последних коммитов в репозитории и его форках. Порядок определяется временем последней отправки изменений, данные обновляются ежедневно",
+  "The network graph is also available as a data table": "Данные графика сети также доступны в виде таблицы",
+  "Switch to tree view": "Показать дерево форков",
+  "Switch to list view": "Показать список форков",
+  "Repository type": "Тип репозитория",
+  "Most starred": "Больше всего звёзд",
+  "Defaults Saved": "Настройки сохранены",
+  "Save defaults": "Сохранить настройки по умолчанию",
+  "Filter by period": "Фильтр по периоду",
+  "Any repository that has not been created or updated during this period will be excluded": "В список попадут только репозитории, созданные или обновлённые за этот период",
+  "Filter by repository type": "Фильтр по типу репозитория",
+  "Inactive": "Неактивен",
+  "Repositories with push activity": "Репозитории, в которые отправляли изменения",
+  "Repositories with no push activity": "Репозитории без отправок изменений",
+  "Forks of other forks": "Форки других форков",
+  "Archived repositories": "Архивные репозитории",
+  "Repositories with at least {N} star": "Репозитории со звёздами (не меньше {N})",
+  "Repositories with at least {N} stars": "Репозитории со звёздами (не меньше {N})",
+  "Open issues": "Открытые задачи"
+}

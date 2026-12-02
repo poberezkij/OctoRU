@@ -1,0 +1,20 @@
+{
+  "[issues] Filter authors": "Найти авторов",
+  "[issues] Filter projects": "Найти проекты",
+  "[issues] Filter milestones": "Найти вехи",
+  "[issues] Filter assignees": "Найти исполнителей",
+  "[issues] Filter types": "Найти типы задач",
+  "[issues] Recent": "Недавние",
+  "[issues] No assignees": "Без исполнителей",
+  "[issues] Issues with no type": "Задачи без указанного типа",
+  "[issues] Learn more about searching and filtering issues and pull requests": "Подробнее о поиске и фильтрации задач и запросов на слияние",
+  "[issues] by": "автор:",
+  "[issues] was closed": "· закрыта",
+  "[issues] opened": "· открыта",
+  "[issue_type] Task": "Задача",
+  "[issue_type] A specific piece of work": "Отдельная задача или этап работы",
+  "[issue_type] Bug": "Ошибка",
+  "[issue_type] An unexpected problem or behavior": "Неожиданная проблема или поведение",
+  "[issue_type] Feature": "Функция",
+  "[issue_type] A request, idea, or new functionality": "Идея, предложение или новая возможность"
+}

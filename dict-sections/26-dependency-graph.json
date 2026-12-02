@@ -1,0 +1,12 @@
+{
+  "[other] Dependency graph is disabled": "Граф зависимостей отключён",
+  "[other] Track this repository's": "Отслеживайте",
+  "[other] dependencies and sub-dependencies": "прямые и транзитивные зависимости этого репозитория",
+  "[other] Enable the dependency graph": "Включить граф зависимостей",
+  "[other] The owner of this repository has not enabled the dependency graph. Once enabled, you can": "Владелец этого репозитория пока не включил граф зависимостей. После включения вы сможете",
+  "[other] track this repository's dependencies": "отслеживать зависимости этого репозитория",
+  "[other] Learn more about how we use your data": "Подробнее об использовании ваших данных",
+  "[other] Recent update jobs": "Недавние запуски обновлений",
+  "[other] automatically keep your application up-to-date by periodically updating dependencies to their latest versions": "периодически обновляют зависимости до последних версий, поддерживая приложение в актуальном состоянии",
+  "[other] can also help keep dependencies updated": "также помогают поддерживать актуальность зависимостей"
+}

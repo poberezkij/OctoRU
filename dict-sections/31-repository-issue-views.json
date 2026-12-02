@@ -1,0 +1,20 @@
+{
+  "[issues] New view": "Новое представление",
+  "[issues] Private": "Личные",
+  "[issues] Shared": "Общие",
+  "[issues] No private views yet": "Личных представлений пока нет",
+  "[issues] Create a private view": "Создайте личное представление",
+  "[issues] to track your work": "для отслеживания своей работы",
+  "[issues] No shared views yet": "Общих представлений пока нет",
+  "[issues] Create a shared view": "Создайте общее представление",
+  "[issues] for everyone in this repository": "для всех участников репозитория",
+  "[issues] New milestone": "Новая веха",
+  "[issues] You haven't created any Milestones": "Вех пока нет",
+  "[issues] Use Milestones to create collections of Issues and Pull Requests for a particular release or project": "Объединяйте задачи и запросы на слияние в вехи для конкретного релиза или проекта",
+  "[issues] Create a milestone": "Создать веху",
+  "[issues] Active": "Активные",
+  "[issues] Archived": "Архивные",
+  "Pull requests that update a dependency file": "Запросы на слияние, обновляющие файл зависимостей",
+  "Pull requests that update GitHub Actions code": "Запросы на слияние, обновляющие код GitHub Actions",
+  "Pull requests that update javascript code": "Запросы на слияние, обновляющие код JavaScript"
+}

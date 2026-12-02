@@ -27,6 +27,20 @@
   const CHARACTERS = ["символ", "символа", "символов"];
   const ACCOUNTS = ["аккаунт", "аккаунта", "аккаунтов"];
   const COUNT_LABELS = [
+    [/^authors?$/i, ["автор", "автора", "авторов"]],
+    [/^files?$/i, ["файл", "файла", "файлов"]],
+    [/^clones?$/i, ["клонирование", "клонирования", "клонирований"]],
+    [/^views?$/i, ["просмотр", "просмотра", "просмотров"]],
+    [/^unique visitors?$/i, ["уникальный посетитель", "уникальных посетителя", "уникальных посетителей"]],
+    [/^unique cloners?$/i, ["пользователь", "пользователя", "пользователей"]],
+    [/^(?:person|people)$/i, ["участник", "участника", "участников"]],
+    [/^additions?$/i, ["добавленная строка", "добавленные строки", "добавленных строк"]],
+    [/^deletions?$/i, ["удалённая строка", "удалённые строки", "удалённых строк"]],
+    [/^releases? published(?: by)?$/i, ["опубликованный релиз", "опубликованных релиза", "опубликованных релизов"]],
+    [/^pull requests? merged(?: by)?$/i, ["объединённый запрос на слияние", "объединённых запроса на слияние", "объединённых запросов на слияние"]],
+    [/^pull requests? opened(?: by)?$/i, ["открытый запрос на слияние", "открытых запроса на слияние", "открытых запросов на слияние"]],
+    [/^issues? closed(?: by)?$/i, ["закрытая задача", "закрытые задачи", "закрытых задач"]],
+    [/^issues? opened(?: by)?$/i, ["открытая задача", "открытые задачи", "открытых задач"]],
     [/^stargazers?$/i, STARS],
     [/^suggestions?$/i, ["предложение", "предложения", "предложений"]],
     [/^followers?$/i, ["подписчик", "подписчика", "подписчиков"]],
@@ -106,6 +120,12 @@
 
     let m;
 
+    m = t.match(/^Weekly from (\d.+) to (\d.+)$/i);
+    if (m) return `По неделям с ${m[1]} по ${m[2]}`;
+
+    m = t.match(/^Welcome to the ([A-Za-z0-9_.-]+) wiki(!?)$/i);
+    if (m) return `Добро пожаловать в вики ${m[1]}${m[2]}`;
+
     m = t.match(/^Here (?:are|is)\s+(\d+(?:,\d{3})*)\s+public repositor(?:y|ies) matching this topic$/i);
     if (m) return "Публичные репозитории по этой теме: " + m[1];
 
@@ -136,6 +156,20 @@
 
     m = t.match(/^([A-Za-z0-9_.-]{2,})\s+had no activity during this period\.?$/i);
     if (m) return m[1] + ": за этот период не было активности";
+
+    m = t.match(/^Created (\d[\d,]*) commits? in (\d[\d,]*) repositor(?:y|ies)$/i);
+    if (m) {
+      const commits = formatCount(m[1], ["коммит", "коммита", "коммитов"]);
+      const repositories = formatCount(m[2], ["репозитории", "репозиториях", "репозиториях"]);
+      if (commits && repositories) return `${commits.endsWith(" коммит") ? "Создан" : "Создано"} ${commits} в ${repositories}`;
+    }
+
+    m = t.match(/^Opened (\d[\d,]*) other pull requests? in (\d[\d,]*) repositor(?:y|ies)$/i);
+    if (m) {
+      const requests = formatCount(m[1], ["другой запрос на слияние", "других запроса на слияние", "других запросов на слияние"]);
+      const repositories = formatCount(m[2], ["репозитории", "репозиториях", "репозиториях"]);
+      if (requests && repositories) return `${requests.endsWith(" другой запрос на слияние") ? "Открыт" : "Открыто"} ${requests} в ${repositories}`;
+    }
 
     m = t.match(/^([A-Za-z0-9_.-]{2,})\s+has no activity yet for this period\.?$/i);
     if (m) return m[1] + ": пока нет активности за этот период";
@@ -214,6 +248,12 @@
       if (month) return (m[1] ? "Коммиты за " : "") + Number(m[3]) + " " + month + (m[4] ? " " + m[4] : "");
     }
 
+    m = t.match(/^To continue protecting tags, please migrate to a tag ruleset by ([A-Za-z]{3,9}) (0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?$/i);
+    if (m) {
+      const month = monthToRuGenitive(m[1]);
+      if (month) return `Чтобы и дальше защищать теги, перейдите на набор правил для тегов до ${Number(m[2])} ${month}`;
+    }
+
     m = t.match(/^(0?[1-9]|[12]\d|3[01])\s+([A-Za-z]{3,9})\s+([01]?\d:\d{2}|2[0-3]:\d{2})$/i);
     if (m) {
       const month = monthToRuGenitive(m[2]);
@@ -254,7 +294,7 @@
         const fallbackWords = previousFallbacks && [...forms, ...previousFallbacks];
         if (template && !fallbackWords.some((word) => template === "{N} " + word)) return null;
         const count = formatCount(m[1], forms);
-        if (count) return count;
+        if (count) return / by$/i.test(m[2]) ? `${count} ·` : count;
       }
     }
 
@@ -302,6 +342,9 @@
 
     m = t.match(/^(\d+)\s+months?$/i);
     if (m) return formatCount(m[1], ["месяц", "месяца", "месяцев"]);
+
+    m = t.match(/^(\d+)\s+years?$/i);
+    if (m) return formatCount(m[1], ["год", "года", "лет"]);
 
     m = t.match(/^In\s+(\d+)\s+minutes?$/i);
     if (m) return "Через " + formatCount(m[1], ["минуту", "минуты", "минут"]);

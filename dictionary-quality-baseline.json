@@ -5,5 +5,10 @@
     "owner_repo": 0,
     "token": 0,
     "long": 26
-  }
+  },
+  "allowedLongExactKeys": [
+    "[settings] You can configure Copilot cloud agent for other users with access to this repository, but you won't be able to assign tasks to Copilot because you don't have a Copilot Pro, Copilot Pro+, Copilot Business or Copilot Enterprise license",
+    "[settings] Allowing GitHub Actions workflows to run without approval may allow unreviewed code written by Copilot to gain write access to your repository or access your GitHub Actions secrets",
+    "[settings] Improve security by including unique identifiers in the subject claim, ensuring that trust policies cannot be assumed by a different repository or organization with the same name"
+  ]
 }
