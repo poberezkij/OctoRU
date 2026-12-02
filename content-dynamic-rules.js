@@ -106,6 +106,16 @@
 
     let m;
 
+    m = t.match(/^Here (?:are|is)\s+(\d+(?:,\d{3})*)\s+public repositor(?:y|ies) matching this topic$/i);
+    if (m) return "Публичные репозитории по этой теме: " + m[1];
+
+    m = t.match(/^(\d[0-9.,]*[km]?)\s+(stars?|forks?|issues?|pull requests?)\s+in\s+([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)$/i);
+    if (m) {
+      const label = COUNT_LABELS.find(([pattern]) => pattern.test(m[2]));
+      const translated = label && formatCount(m[1], label[1]);
+      if (translated) return translated + " в " + m[3];
+    }
+
     m = t.match(/^(\d+)\s*\/\s*(\d+)\s+complete$/i);
     if (m) return `Выполнено ${m[1]} из ${m[2]}`;
 
@@ -185,6 +195,36 @@
 
     m = t.match(/^Contribution activity in\s+(\d{4})$/i);
     if (m) return "Активность за " + m[1] + " год";
+
+    m = t.match(/^(?:(Commits on)\s+|on\s+)?([A-Za-z]{3,9})\.?\s+(0?[1-9]|[12]\d|3[01])(?:,\s*(\d{4}))?$/i);
+    if (m) {
+      const month = monthToRuGenitive(m[2]);
+      if (month) return (m[1] ? "Коммиты за " : "") + Number(m[3]) + " " + month + (m[4] ? " " + m[4] : "");
+    }
+
+    m = t.match(/^(0?[1-9]|[12]\d|3[01])\s+([A-Za-z]{3,9})\s+([01]?\d:\d{2}|2[0-3]:\d{2})$/i);
+    if (m) {
+      const month = monthToRuGenitive(m[2]);
+      if (month) return Number(m[1]) + " " + month + ", " + m[3];
+    }
+
+    m = t.match(/^merged\s+(\d[\d,]*)\s+commits?\s+into$/i);
+    if (m) {
+      const count = formatCount(m[1], ["коммит", "коммита", "коммитов"]);
+      if (count) return "объединил(а) " + count + " в";
+    }
+
+    m = t.match(/^\+\s+(\d[\d,]*)\s+releases?$/i);
+    if (m) {
+      const count = formatCount(m[1], ["релиз", "релиза", "релизов"]);
+      if (count) return "Ещё " + count;
+    }
+
+    m = t.match(/^(\d[\d,]*)\s+changes?:\s+(\d[\d,]*)\s+additions?\s+&\s+(\d[\d,]*)\s+deletions?$/i);
+    if (m) return "Изменений: " + m[1] + ", добавлено " + m[2] + ", удалено " + m[3];
+
+    m = t.match(/^Lines changed:\s+(\d[\d,]*)\s+additions?\s+&\s+(\d[\d,]*)\s+deletions?$/i);
+    if (m) return "Изменения строк: добавлено " + m[1] + ", удалено " + m[2];
 
     m = t.match(/^(\d[\d.,]*[kKmM]?)\s+characters? remaining$/i);
     if (m) {

@@ -24,5 +24,15 @@
   "Security log": "Журнал безопасности",
   "Password and authentication": "Пароль и аутентификация",
   "Sessions": "Сеансы",
-  "SSH and GPG keys": "SSH- и GPG-ключи"
+  "SSH and GPG keys": "SSH- и GPG-ключи",
+  "View information about security vulnerabilities from this repository's maintainers.": "Сведения об уязвимостях, опубликованные сопровождающими репозитория.",
+  "Filter advisories: severity:critical, ecosystem:npm": "Фильтр рекомендаций: severity:critical, ecosystem:npm",
+  "Critical": "Критическая",
+  "High": "Высокая",
+  "Moderate": "Средняя",
+  "Low": "Низкая",
+  "Severity: critical": "Серьёзность: критическая",
+  "Severity: high": "Серьёзность: высокая",
+  "Severity: moderate": "Серьёзность: средняя",
+  "Severity: low": "Серьёзность: низкая"
 }

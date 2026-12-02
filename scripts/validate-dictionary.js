@@ -76,7 +76,7 @@ function containsAnyDigit(s) {
 function containsDisallowedDigit(s) {
   const withoutAllowedTokens = String(s || "")
     .replace(/\{N\}/g, "")
-    .replace(/\b(?:3M|ARM64|SLSA3|EC2)\b/gi, "");
+    .replace(/\b(?:3M|ARM64|SLSA3|EC2|x64|x86)\b/gi, "");
   return containsAnyDigit(withoutAllowedTokens);
 }
 
@@ -128,6 +128,7 @@ const veryLongKeys = [];
 const lowercaseMap = new Map();
 const lowercaseConflicts = [];
 const ALLOWED_LOWERCASE_CONFLICT_KEYS = {
+  "[repo_home] license": new Set(["[repo_home] LICENSE", "[repo_home] License"]),
   files: new Set(["Files", "files"]),
   forks: new Set(["Forks", "forks"]),
   readme: new Set(["README", "Readme"]),
