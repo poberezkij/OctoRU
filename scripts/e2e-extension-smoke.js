@@ -55,6 +55,29 @@ function repoFixtureHtml() {
       <a id="code-tab" href="/poberezkij/OctoRU">Code</a>
       <a id="actions-tab" href="/poberezkij/OctoRU/actions">Actions</a>
     </div>
+    <button id="ref-picker-repos-header-ref-selector">
+      <span class="ref-selector-button-text-container">Save</span>
+    </button>
+    <template id="ref-picker-fixture">
+      <div role="dialog" aria-label="Select a branch">
+        <div aria-labelledby="ref-picker-repos-header-ref-selector">
+          <h2>Switch branches/tags</h2>
+          <input aria-label="Filter branches" placeholder="Find or create a branch..." type="text" value="Save">
+          <ul role="menu">
+            <li role="menuitemradio">
+              <span class="HighlightedText__fixture">Save</span>
+              <span id="ref-default">default</span>
+            </li>
+            <li role="menuitemradio">
+              <span class="HighlightedText__fixture"><mark>fix</mark>/save-button</span>
+            </li>
+          </ul>
+          <a href="/poberezkij/OctoRU/branches">
+            <div class="ViewAllRefsActionText__fixture">View all <!-- -->branches</div>
+          </a>
+        </div>
+      </div>
+    </template>
 
     <article id="readme" class="markdown-body">
       <h1>Sign in</h1>
@@ -296,6 +319,35 @@ async function runSmoke() {
       ["timeline comment", actual.comment, "Sign in Save Issues"],
       ["code block", actual.codeBlock, "Sign in Save Issues"]
     ]);
+
+    const trigger = page.locator("#ref-picker-repos-header-ref-selector");
+    assert.equal((await trigger.textContent()).trim(), "Save");
+    await page.evaluate(() => {
+      const template = document.querySelector("#ref-picker-fixture");
+      document.querySelector("main").append(template.content.cloneNode(true));
+    });
+    await expectTranslated(page, "[role='dialog'] h2", "Выбор ветки или тега");
+    await expectTranslated(page, "[role='dialog'] a", "Посмотреть все ветки");
+    await expectTranslated(page, "#ref-default", "По умолчанию");
+    const picker = page.getByRole("dialog", { name: "Выбрать ветку" });
+    const filter = picker.getByRole("textbox", { name: "Фильтр веток" });
+    assert.equal(await filter.getAttribute("placeholder"), "Найти или создать ветку...");
+    assert.equal(await filter.inputValue(), "Save");
+    assert.deepEqual(await picker.locator("[class*='HighlightedText__']").allTextContents(), ["Save", "fix/save-button"]);
+    await page.evaluate(() => {
+      const dialog = document.querySelector("[role='dialog']");
+      dialog.setAttribute("aria-label", "Select a tag");
+      dialog.querySelector("input").setAttribute("aria-label", "Filter tags");
+      dialog.querySelector("input").setAttribute("placeholder", "Search");
+      dialog.querySelector("[class*='ViewAllRefsActionText__']")
+        .replaceChildren(document.createTextNode("View all "), document.createTextNode("tags"));
+    });
+    await expectTranslated(page, "[role='dialog'] a", "Посмотреть все теги");
+    assert.equal(
+      await page.getByRole("dialog", { name: "Выбрать тег" })
+        .getByRole("textbox", { name: "Фильтр тегов" }).getAttribute("placeholder"),
+      "Поиск"
+    );
 
     await page.evaluate(() => {
       const wrapper = document.createElement("div");

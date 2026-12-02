@@ -60,7 +60,8 @@ const emptyBaseline = {
 runCase(
   "slash false-positive allowlist",
   {
-    "For license-based products, the price/unit is a prorated portion of the monthly price": "Translation"
+    "For license-based products, the price/unit is a prorated portion of the monthly price": "Translation",
+    "Switch branches/tags": "Выбор ветки или тега"
   },
   emptyBaseline,
   0,
@@ -70,11 +71,12 @@ runCase(
 runCase(
   "owner/repo blocks",
   {
-    "owner/repo": "Translation"
+    "owner/repo": "Translation",
+    "branches/tags": "Translation"
   },
   emptyBaseline,
   1,
-  "owner_repo: 1/0"
+  "owner_repo: 2/0"
 );
 
 runCase(
