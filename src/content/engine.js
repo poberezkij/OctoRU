@@ -74,11 +74,12 @@
       }
     }
 
-    function applyDynamicRules(key) {
-      return dynamicRules?.(key, { norm, translations, translationsCI }) || null;
+    function applyDynamicRules(key, section) {
+      const getCountTemplate = (template) => lookupExact(template, section);
+      return dynamicRules?.(key, { norm, translations, translationsCI, getCountTemplate }) || null;
     }
 
-    function buildTemplateLookupKey(raw) {
+    function buildTemplateLookupKey(raw, recognizeYears = true) {
       const values = {
         numbers: [],
         years: [],
@@ -101,10 +102,12 @@
         values.ownerUsernames.push(username);
         return "{USERNAME}, Owner (USERNAME)";
       });
-      t = t.replace(/\b(19|20)\d{2}\b/g, (m) => {
-        values.years.push(m);
-        return "{YEAR}";
-      });
+      if (recognizeYears) {
+        t = t.replace(/\b(19|20)\d{2}\b/g, (m) => {
+          values.years.push(m);
+          return "{YEAR}";
+        });
+      }
       t = t.replace(/\b\d+\b/g, (m) => {
         values.numbers.push(m);
         return "{N}";
@@ -115,21 +118,31 @@
 
     function fillTemplateTranslation(templateTranslated, values) {
       if (!templateTranslated) return null;
-      let iN = 0;
-      let iY = 0;
-      let iU = 0;
-      let iWU = 0;
-      let iOU = 0;
-      return templateTranslated
-        .replace(/\{USERNAME\}/g, () => values.ownerUsernames[iOU++] ?? "{USERNAME}")
-        .replace(/\{YEAR\}/g, () => values.years[iY++] ?? "{YEAR}")
-        .replace(/\{N\}/g, () => values.numbers[iN++] ?? "{N}")
-        .replace(/@USERNAME/g, () => values.usernames[iU++] ?? "@USERNAME")
-        .replace(/\(USERNAME\)/g, () => values.wrappedUsernames[iWU++] ?? "(USERNAME)");
+      const tokens = {
+        "{USERNAME}": { items: values.ownerUsernames, index: 0 },
+        "{YEAR}": { items: values.years, index: 0 },
+        "{N}": { items: values.numbers, index: 0 },
+        "@USERNAME": { items: values.usernames, index: 0 },
+        "(USERNAME)": { items: values.wrappedUsernames, index: 0 }
+      };
+      let complete = true;
+      const result = templateTranslated.replace(/\{(?:USERNAME|YEAR|N)\}|@USERNAME|\(USERNAME\)/g, (token) => {
+        const match = tokens[token];
+        const value = match.items[match.index++];
+        if (value === undefined) complete = false;
+        return value ?? token;
+      });
+      return complete ? result : null;
     }
 
     function lookupTemplateTranslation(key) {
-      const { template, values } = buildTemplateLookupKey(key);
+      const candidate = buildTemplateLookupKey(key);
+      const translated = translateTemplateCandidate(key, candidate);
+      if (translated || !candidate.values.years.length) return translated;
+      return translateTemplateCandidate(key, buildTemplateLookupKey(key, false));
+    }
+
+    function translateTemplateCandidate(key, { template, values }) {
       if (!template || template === key) return null;
       const tplTranslated = translations.get(template) || translationsCI.get(template.toLowerCase()) || null;
       if (!tplTranslated) return null;
@@ -159,15 +172,20 @@
       return value;
     }
 
-    function resolveTranslation(key, section) {
-      const candidates = buildContextLookupCandidates(key, section);
-      for (const candidate of candidates) {
+    function lookupExact(key, section) {
+      for (const candidate of buildContextLookupCandidates(key, section)) {
         const exact = translations.get(candidate) || translationsCI.get(candidate.toLowerCase()) || null;
         if (exact) return exact;
       }
-      const dynamic = applyDynamicRules(key);
+      return null;
+    }
+
+    function resolveTranslation(key, section) {
+      const exact = lookupExact(key, section);
+      if (exact) return exact;
+      const dynamic = applyDynamicRules(key, section);
       if (dynamic) return dynamic;
-      for (const candidate of candidates) {
+      for (const candidate of buildContextLookupCandidates(key, section)) {
         const templated = lookupTemplateTranslation(candidate);
         if (templated) return templated;
       }
@@ -185,8 +203,15 @@
       const m = core.match(/^([\s\S]*?)([.:\u2026!?]+)?$/);
       const base = norm(m?.[1] ?? core);
       const punct = (m?.[2] ?? "");
+      if (punct) {
+        const full = norm(core);
+        const exact = lookupExact(full, detectCoverageSection());
+        if (exact) return { base: full, translation: `${leading}${exact}${trailing}` };
+      }
       const translated = lookupTranslation(base);
-      return { base, translation: translated ? `${leading}${translated}${punct}${trailing}` : null };
+      if (!translated) return { base, translation: null };
+      const rendered = punct ? translated.replace(/[.:\u2026!?]+$/, "") + punct : translated;
+      return { base, translation: `${leading}${rendered}${trailing}` };
     }
 
     return { configure, analyzeText, lookupTranslation };

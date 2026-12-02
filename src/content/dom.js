@@ -21,15 +21,22 @@
       return !!change && el.getAttribute(attr) === change.translated;
     }
 
-    function translateCandidate(raw, el, source) {
+    function translateCandidate(raw, el, source, count = null) {
       const isUi = protection.isAllowedUiContext(el);
       if (!isUi && !getSettings().collectUntranslated) return null;
       if (protection.isRepositoryIdentityText(raw, el)) return null;
 
-      const { base, translation } = engine.analyzeText(raw);
+      const prefix = count ? count + " " : "";
+      const { base, translation } = engine.analyzeText(prefix ? prefix + norm(raw) : raw);
       if (!base) return null;
       if (translation) {
         if (!isUi && !protection.canTranslateOutsideUi(base, el)) return null;
+        if (prefix) {
+          // Keep the number in its original element and only replace the adjacent label.
+          if (!translation.startsWith(prefix)) return null;
+          collector.trackCoverageCandidate(base, el, true);
+          return raw.replace(norm(raw), translation.slice(prefix.length));
+        }
         collector.trackCoverageCandidate(base, el, true);
         // GitHub renders "View all " and "branches"/"tags" as separate text nodes here.
         if (source === "text" && /^(branches|tags)$/i.test(base) && el.closest(refPickerFooterText)) {
@@ -52,20 +59,25 @@
         revertText(node);
         return;
       }
-      if (isOwnText(node)) {
-        const raw = textChanges.get(node).original;
+      const previous = textChanges.get(node);
+      const isTranslated = previous?.translated === node.nodeValue;
+      if (isTranslated && !previous.count) {
+        const raw = previous.original;
         if (protection.isRepositoryIdentityText(raw, el) ||
           (!protection.isAllowedUiContext(el) && !translateCandidate(raw, el, "text"))) {
           revertText(node);
         }
         return;
       }
-      textChanges.delete(node);
-      const original = node.nodeValue;
-      const translated = translateCandidate(original, el, "text");
-      if (translated == null || translated === original) return;
-      textChanges.set(node, { original, translated });
-      node.nodeValue = translated;
+      const original = isTranslated ? previous.original : node.nodeValue;
+      const count = protection.repositoryStatCount(original, el);
+      const translated = translateCandidate(original, el, "text", count);
+      if (translated == null || translated === original) {
+        revertText(node);
+        return;
+      }
+      textChanges.set(node, { original, translated, count });
+      if (node.nodeValue !== translated) node.nodeValue = translated;
     }
 
     function canWriteAttribute(el, attr) {

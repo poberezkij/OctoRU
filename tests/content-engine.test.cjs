@@ -1,7 +1,10 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { test } = require("node:test");
+const vm = require("node:vm");
 require("../src/content/engine.js");
 
 test("translation lookup applies route, dictionary, dynamic and template precedence", () => {
@@ -41,4 +44,69 @@ test("normalization keeps technical tokens opaque and restores punctuation", () 
   assert.equal(engine.analyzeText("git clone").translation, null);
   assert.equal(engine.analyzeText("alice/repo").translation, null);
   assert.equal(engine.analyzeText("https://example.com").translation, null);
+});
+
+test("full punctuation keys take priority and stem translations do not repeat the original suffix", () => {
+  let section = "issues";
+  const engine = globalThis.OctoRUContent.createTranslationEngine({
+    defaults: {
+      "Save changes": "Сохранить изменения.",
+      "Save changes?": "Сохранить эти изменения?",
+      "[issues] Save changes?": "Сохранить изменения задачи?",
+      "Retry": "Повторить…",
+      "https://example.com?": "Не должно переводиться"
+    },
+    detectCoverageSection: () => section
+  });
+  engine.configure({});
+  assert.equal(engine.analyzeText("  SAVE CHANGES? ").translation, "  Сохранить изменения задачи? ");
+  section = "settings";
+  assert.equal(engine.analyzeText("Save changes?").translation, "Сохранить эти изменения?");
+  assert.equal(engine.analyzeText("Save changes.").translation, "Сохранить изменения.");
+  assert.equal(engine.analyzeText("Save changes!").translation, "Сохранить изменения!");
+  assert.equal(engine.analyzeText("Retry…").translation, "Повторить…");
+  assert.equal(engine.analyzeText("https://example.com?").translation, null);
+});
+
+test("template matching distinguishes display counts from years and preserves identifiers", () => {
+  const engine = globalThis.OctoRUContent.createTranslationEngine({
+    defaults: {
+      "Page {N}": "Страница {N}",
+      "Updated in {YEAR}": "Обновлено в {YEAR} году",
+      "{USERNAME}, Owner (USERNAME)": "{USERNAME}, владелец (USERNAME)",
+      "Review requested from @USERNAME": "Запрошена проверка у @USERNAME",
+      "Slot {N}": "Место {N} из {N}"
+    },
+    detectCoverageSection: () => "other"
+  });
+  engine.configure({});
+  assert.equal(engine.analyzeText("Page 2026").translation, "Страница 2026");
+  assert.equal(engine.analyzeText("Updated in 2026").translation, "Обновлено в 2026 году");
+  assert.equal(engine.analyzeText("team-2026, Owner (Ada-91)").translation, "team-2026, владелец (Ada-91)");
+  assert.equal(engine.analyzeText("Review requested from @qa-2026").translation, "Запрошена проверка у @qa-2026");
+  assert.equal(engine.analyzeText("Slot 5").translation, null);
+});
+
+test("new grammatical counters preserve distinct user and route templates", () => {
+  const sandbox = { window: {} };
+  const rules = path.resolve(__dirname, "../content-dynamic-rules.js");
+  vm.runInNewContext(fs.readFileSync(rules, "utf8"), sandbox, { filename: rules });
+  const engine = globalThis.OctoRUContent.createTranslationEngine({
+    defaults: { "{N} Commits": "{N} коммитов", "{N} tags": "{N} тегов", "{N} labels": "{N} меток" },
+    dynamicRules: sandbox.window.ghruApplyDynamicRules,
+    detectCoverageSection: () => "repo_home"
+  });
+  engine.configure({});
+  assert.equal(engine.analyzeText("21 Commits").translation, "21 коммит");
+  assert.equal(engine.analyzeText("22 Tags").translation, "22 тега");
+  assert.equal(engine.analyzeText("1 Labels").translation, "1 метка");
+  engine.configure({ customTranslations: {
+    "21 Commits": "Пользовательский текст",
+    "{N} Commits": "Всего коммитов: {N}",
+    "[repo_home] {N} tags": "Количество меток Git: {N}"
+  } });
+  assert.equal(engine.analyzeText("21 Commits").translation, "Пользовательский текст");
+  assert.equal(engine.analyzeText("22 Commits").translation, "Всего коммитов: 22");
+  assert.equal(engine.analyzeText("2026 Commits").translation, "Всего коммитов: 2026");
+  assert.equal(engine.analyzeText("22 Tags").translation, "Количество меток Git: 22");
 });

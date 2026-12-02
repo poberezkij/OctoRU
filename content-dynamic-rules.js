@@ -10,16 +10,50 @@
     return many;
   }
 
-  function parseCount(raw) {
-    const t = String(raw).trim();
-    const cleaned = t.replace(/,/g, "");
-    const m = cleaned.match(/^(\d+(?:\.\d+)?)([kKmM])?$/);
-    if (!m) return { raw: t, n: NaN };
-    let num = parseFloat(m[1]);
-    const suffix = m[2] ? m[2].toLowerCase() : "";
-    if (suffix === "k") num *= 1000;
-    if (suffix === "m") num *= 1000000;
-    return { raw: t, n: Number.isFinite(num) ? Math.round(num) : NaN };
+  function countWord(raw, one, few, many) {
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?[km]?$/i.test(raw)) return null;
+    // A compact count is approximate. Its suffix stays visible, followed by the genitive plural.
+    if (/[km]$/i.test(raw)) return many;
+    const exact = raw.replace(/,/g, "");
+    if (exact.includes(".")) return few;
+    // Inflection only needs the last two integer digits, even for counts beyond Number.MAX_SAFE_INTEGER.
+    return ruPlural(Number(exact.slice(-2)), one, few, many);
+  }
+
+  const CONTRIBUTIONS = ["вклад", "вклада", "вкладов"];
+  const STARS = ["звезда", "звезды", "звёзд"];
+  const WATCHERS = ["наблюдатель", "наблюдателя", "наблюдателей"];
+  const REPOSITORIES = ["репозиторий", "репозитория", "репозиториев"];
+  const CHARACTERS = ["символ", "символа", "символов"];
+  const ACCOUNTS = ["аккаунт", "аккаунта", "аккаунтов"];
+  const COUNT_LABELS = [
+    [/^stargazers?$/i, STARS],
+    [/^suggestions?$/i, ["предложение", "предложения", "предложений"]],
+    [/^followers?$/i, ["подписчик", "подписчика", "подписчиков"]],
+    [/^following$/i, ["подписка", "подписки", "подписок"]],
+    [/^results?$/i, ["результат", "результата", "результатов"]],
+    [/^repositor(?:y|ies)$/i, REPOSITORIES, ["репозиторий", "репозиториев"]],
+    [/^commits?$/i, ["коммит", "коммита", "коммитов"], ["коммит", "коммитов"]],
+    [/^branch(?:es)?$/i, ["ветка", "ветки", "веток"], ["ветка", "веток"]],
+    [/^tags?$/i, ["тег", "тега", "тегов"], ["тег", "тегов"]],
+    [/^stars?$/i, STARS, ["звёзд"]],
+    [/^forks?$/i, ["форк", "форка", "форков"], ["форков"]],
+    [/^watch(?:ers?|ing)$/i, WATCHERS, ["наблюдателей", "отслеживаний", "отслеживают"]],
+    [/^issues?$/i, ["задача", "задачи", "задач"], ["issues", "задач"]],
+    [/^pull requests?$/i, ["запрос на слияние", "запроса на слияние", "запросов на слияние"],
+      ["пул-реквестов", "запросов на слияние"]],
+    [/^contributors?$/i, ["участник", "участника", "участников"], []],
+    [/^collaborators?$/i, ["соавтор", "соавтора", "соавторов"], ["соавторов"]],
+    [/^labels?$/i, ["метка", "метки", "меток"], ["меток"]],
+    [/^branch protection rules?$/i, ["правило защиты веток", "правила защиты веток", "правил защиты веток"],
+      ["правил защиты веток"]],
+    [/^starred repositor(?:y|ies)$/i, REPOSITORIES.map((form) => form + " в избранном"), ["репозиториев в избранном"]],
+    [/^starred topics?$/i, ["тема в избранном", "темы в избранном", "тем в избранном"], ["тем в избранном"]]
+  ];
+
+  function formatCount(raw, forms) {
+    const noun = countWord(raw, ...forms);
+    return noun ? raw + " " + noun : null;
   }
 
   function monthToRuGenitive(monthRaw) {
@@ -54,17 +88,18 @@
   }
 
   function translateMonthToken(monthRaw, translations, translationsCI) {
-    return (
-      translations.get(monthRaw) ||
-      translationsCI.get(monthRaw.toLowerCase()) ||
-      monthRaw
-    );
+    const genitive = monthToRuGenitive(monthRaw);
+    if (!genitive) return null;
+    const nominatives = {
+      января: "январь", февраля: "февраль", марта: "март", апреля: "апрель", мая: "май", июня: "июнь",
+      июля: "июль", августа: "август", сентября: "сентябрь", октября: "октябрь", ноября: "ноябрь", декабря: "декабрь"
+    };
+    return translations?.get(monthRaw) || translationsCI?.get(monthRaw.toLowerCase()) || nominatives[genitive];
   }
 
   function ghruApplyDynamicRules(key, ctx) {
     const norm = ctx && typeof ctx.norm === "function" ? ctx.norm : String;
-    const translations = ctx && ctx.translations ? ctx.translations : new Map();
-    const translationsCI = ctx && ctx.translationsCI ? ctx.translationsCI : new Map();
+    const { translations, translationsCI, getCountTemplate } = ctx || {};
 
     const t = norm(key);
     if (!t) return null;
@@ -75,13 +110,10 @@
     if (m) return `Выполнено ${m[1]} из ${m[2]}`;
 
     m = t.match(/^Read\s*[\u00b7\u2022]\s*Est\.\s*(\d+)m$/i);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      return `Читать · Примерно ${m[1]} ${ruPlural(n, "минута", "минуты", "минут")}`;
-    }
+    if (m) return "Читать · примерно " + formatCount(m[1], ["минута", "минуты", "минут"]);
 
     m = t.match(/^([A-Za-z0-9_.-]{2,})\s+had no activity during this period\.?$/i);
-    if (m) return m[1] + ": активности за этот период нет";
+    if (m) return m[1] + ": за этот период не было активности";
 
     m = t.match(/^([A-Za-z0-9_.-]{2,})\s+has no activity yet for this period\.?$/i);
     if (m) return m[1] + ": пока нет активности за этот период";
@@ -101,17 +133,12 @@
     m = t.match(/^(\d[\d.,]*[kKmM]?)\s+contributions?\s+on\s+([A-Za-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?$/i);
     if (m) {
       const monthRu = monthToRuGenitive(m[2]);
-      if (monthRu) {
-        const parsed = parseCount(m[1]);
-        const word = Number.isFinite(parsed.n)
-          ? ruPlural(parsed.n, "вклад", "вклада", "вкладов")
-          : "вкладов";
-        return m[1] + " " + word + " " + m[3] + " " + monthRu;
-      }
+      const count = formatCount(m[1], CONTRIBUTIONS);
+      if (monthRu && count) return count + " " + m[3] + " " + monthRu;
     }
 
     m = t.match(/^Yowza,\s+that's a big file\.\s+Try again with a file smaller than\s+(\d+)\s*MB$/i);
-    if (m) return "Ого, это большой файл. Попробуйте ещё раз с файлом меньше " + m[1] + " МБ";
+    if (m) return "Файл слишком большой. Выберите файл размером меньше " + m[1] + " МБ";
 
     m = t.match(/^(\d+)\s*GB of Codespaces storage per developer$/i);
     if (m) return m[1] + " ГБ хранилища Codespaces на разработчика";
@@ -121,100 +148,69 @@
 
     m = t.match(/^Images should be at least\s+(\d[\d.,]*)\s*[×x]\s*(\d[\d.,]*)px\s+\((\d[\d.,]*)\s*[×x]\s*(\d[\d.,]*)px for best display\)$/i);
     if (m) {
-      return "Изображения должны быть не меньше " + m[1] + "×" + m[2] + "px (для лучшего отображения — " + m[3] + "×" + m[4] + "px)";
+      return `Минимальный размер изображения — ${m[1]}×${m[2]}px (рекомендуемый — ${m[3]}×${m[4]}px)`;
     }
 
     m = t.match(/^Please upload a picture smaller than\s+(\d[\d.,]*)\s*[×x]\s*(\d[\d.,]*)$/i);
-    if (m) return "Пожалуйста, загрузите изображение меньше " + m[1] + "×" + m[2];
+    if (m) return "Загрузите изображение размером меньше " + m[1] + "×" + m[2];
 
     m = t.match(/^Link to social profile\s+(\d+)$/i);
-    if (m) return "Ссылка на соцпрофиль " + m[1];
+    if (m) return "Ссылка на профиль в соцсети " + m[1];
 
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+contributions in the last year$/i);
+    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+contributions? in the last year$/i);
     if (m) {
-      const parsed = parseCount(m[1]);
-      const word = Number.isFinite(parsed.n)
-        ? ruPlural(parsed.n, "вклад", "вклада", "вкладов")
-        : "вкладов";
-      return m[1] + " " + word + " за последний год";
+      const count = formatCount(m[1], CONTRIBUTIONS);
+      if (count) return count + " за последний год";
     }
 
     m = t.match(/^\u00a9\s*(\d{4})\s+GitHub,\s+Inc$/i);
     if (m) return "\u00a9 " + m[1] + " GitHub, Inc";
 
-    m = t.match(/^([A-Za-z]{3,9})\.?\s+(\d{4})$/);
+    m = t.match(/^([A-Za-z]{3,9})\.?\s+(\d{4})$/i);
     if (m) {
       const monthRu = translateMonthToken(m[1], translations, translationsCI);
-      return monthRu + " " + m[2];
+      if (monthRu) return monthRu + " " + m[2];
     }
 
-    m = t.match(/^([A-Za-z]{3,9})\s+(\d{1,2})\s*([-\u2013\u2014])\s*([A-Za-z]{3,9})?\s*(\d{1,2}),\s*(\d{4})$/);
+    m = t.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})\s*[-\u2013\u2014]\s*(?:([A-Za-z]{3,9})\.?\s+)?(\d{1,2}),\s*(\d{4})$/i);
     if (m) {
-      const m1Ru = translateMonthToken(m[1], translations, translationsCI);
-      const m2Raw = m[4] || m[1];
-      const m2Ru = translateMonthToken(m2Raw, translations, translationsCI);
-      return m1Ru + " " + m[2] + " " + m[3] + " " + m2Ru + " " + m[5] + ", " + m[6];
+      const from = monthToRuGenitive(m[1]);
+      const to = monthToRuGenitive(m[3] || m[1]);
+      if (from && to) {
+        return from === to
+          ? `${m[2]}–${m[4]} ${to} ${m[5]}`
+          : `${m[2]} ${from} — ${m[4]} ${to} ${m[5]}`;
+      }
     }
 
     m = t.match(/^Contribution activity in\s+(\d{4})$/i);
     if (m) return "Активность за " + m[1] + " год";
 
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+stargazers?$/i);
-    if (m) return m[1] + " звёзд";
-
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+suggestions?$/i);
+    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+characters? remaining$/i);
     if (m) {
-      const parsed = parseCount(m[1]);
-      const word = Number.isFinite(parsed.n)
-        ? ruPlural(parsed.n, "предложение", "предложения", "предложений")
-        : "предложений";
-      return m[1] + " " + word;
+      const noun = countWord(m[1], ...CHARACTERS);
+      if (noun) return (noun === CHARACTERS[0] ? "Остался " : "Осталось ") + m[1] + " " + noun;
     }
 
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+characters remaining$/i);
+    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+([a-z][a-z ]*)$/i);
     if (m) {
-      const parsed = parseCount(m[1]);
-      const word = Number.isFinite(parsed.n)
-        ? ruPlural(parsed.n, "символ", "символа", "символов")
-        : "символов";
-      return "Осталось " + m[1] + " " + word;
-    }
-
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+followers?$/i);
-    if (m) {
-      const parsed = parseCount(m[1]);
-      const word = Number.isFinite(parsed.n)
-        ? ruPlural(parsed.n, "подписчик", "подписчика", "подписчиков")
-        : "подписчиков";
-      return m[1] + " " + word;
-    }
-
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+following$/i);
-    if (m) {
-      const parsed = parseCount(m[1]);
-      const word = Number.isFinite(parsed.n)
-        ? ruPlural(parsed.n, "подписка", "подписки", "подписок")
-        : "подписок";
-      return m[1] + " " + word;
-    }
-
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+results$/i);
-    if (m) return m[1] + " результатов";
-
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+repositories$/i);
-    if (m) {
-      const parsed = parseCount(m[1]);
-      const word = Number.isFinite(parsed.n)
-        ? ruPlural(parsed.n, "репозиторий", "репозитория", "репозиториев")
-        : "репозиториев";
-      return m[1] + " " + word;
+      const label = COUNT_LABELS.find(([pattern]) => pattern.test(m[2]));
+      if (label) {
+        const [, forms, previousFallbacks] = label;
+        const template = previousFallbacks && getCountTemplate?.("{N} " + m[2]);
+        // The stock templates provided one fixed form. Keep a distinct user or route template ahead of the new rule.
+        const fallbackWords = previousFallbacks && [...forms, ...previousFallbacks];
+        if (template && !fallbackWords.some((word) => template === "{N} " + word)) return null;
+        const count = formatCount(m[1], forms);
+        if (count) return count;
+      }
     }
 
     m = t.match(/^(\d[\d.,]*[kKmM]?)\s+remaining$/i);
-    if (m) return m[1] + " осталось";
+    if (m) return "Осталось " + m[1];
 
     m = t.match(/^(\d[\d.,]*[kKmM]?)\s+updated$/i);
-    if (m) return m[1] + " обновлено";
+    if (m) return "Обновлено " + m[1];
 
     m = t.match(/^(\d[\d.,]*[kKmM]?)\s+Open$/i);
     if (m) return m[1] + " открыто";
@@ -222,62 +218,44 @@
     m = t.match(/^(\d[\d.,]*[kKmM]?)\s+Closed$/i);
     if (m) return m[1] + " закрыто";
 
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+account connected$/i);
-    if (m) return m[1] + " аккаунт подключён";
-
-    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+verified email configured$/i);
-    if (m) return m[1] + " подтверждённый email настроен";
-
-    m = t.match(/^Selected\s+(\d[\d.,]*[kKmM]?)\s+repositories$/i);
+    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+accounts? connected$/i);
     if (m) {
-      const parsed = parseCount(m[1]);
-      const word = Number.isFinite(parsed.n)
-        ? ruPlural(parsed.n, "репозиторий", "репозитория", "репозиториев")
-        : "репозиториев";
-      return "Выбрано " + m[1] + " " + word;
+      const noun = countWord(m[1], ...ACCOUNTS);
+      if (noun) return (noun === ACCOUNTS[0] ? "Подключён " : "Подключено ") + m[1] + " " + noun;
     }
 
-    m = t.match(/^at least\s+(\d+)\s+characters$/i);
+    m = t.match(/^(\d[\d.,]*[kKmM]?)\s+verified emails? configured$/i);
     if (m) {
-      const n = parseInt(m[1], 10);
-      return "минимум " + m[1] + " " + ruPlural(n, "символ", "символа", "символов");
+      const noun = countWord(m[1], "подтверждённый адрес", "подтверждённых адреса", "подтверждённых адресов");
+      if (noun) return (noun === "подтверждённый адрес" ? "Настроен " : "Настроено ") + m[1] + " " + noun + " электронной почты";
     }
+
+    m = t.match(/^Selected\s+(\d[\d.,]*[kKmM]?)\s+repositor(?:y|ies)$/i);
+    if (m) {
+      const noun = countWord(m[1], ...REPOSITORIES);
+      if (noun) return (noun === REPOSITORIES[0] ? "Выбран " : "Выбрано ") + m[1] + " " + noun;
+    }
+
+    m = t.match(/^at least\s+(\d+)\s+characters?$/i);
+    if (m) return "минимум " + formatCount(m[1], CHARACTERS);
 
     m = t.match(/^(\d+)\s+days?$/i);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      return m[1] + " " + ruPlural(n, "день", "дня", "дней");
-    }
+    if (m) return formatCount(m[1], ["день", "дня", "дней"]);
 
     m = t.match(/^(\d+)\s+hours?$/i);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      return m[1] + " " + ruPlural(n, "час", "часа", "часов");
-    }
+    if (m) return formatCount(m[1], ["час", "часа", "часов"]);
 
     m = t.match(/^(\d+)\s+weeks?$/i);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      return m[1] + " " + ruPlural(n, "неделя", "недели", "недель");
-    }
+    if (m) return formatCount(m[1], ["неделя", "недели", "недель"]);
 
     m = t.match(/^(\d+)\s+months?$/i);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      return m[1] + " " + ruPlural(n, "месяц", "месяца", "месяцев");
-    }
+    if (m) return formatCount(m[1], ["месяц", "месяца", "месяцев"]);
 
     m = t.match(/^In\s+(\d+)\s+minutes?$/i);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      return "Через " + m[1] + " " + ruPlural(n, "минуту", "минуты", "минут");
-    }
+    if (m) return "Через " + formatCount(m[1], ["минуту", "минуты", "минут"]);
 
     m = t.match(/^In\s+(\d+)\s+hours?$/i);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      return "Через " + m[1] + " " + ruPlural(n, "час", "часа", "часов");
-    }
+    if (m) return "Через " + formatCount(m[1], ["час", "часа", "часов"]);
 
     return null;
   }

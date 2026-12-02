@@ -1,6 +1,10 @@
 (function (root) {
   "use strict";
 
+  const repositoryHome = /^\/[^/]+\/[^/]+\/?$/i;
+  const repositoryStat = "[class*='insightStats__'] > [class*='insightItem__'] > :is([class*='socialStat__'], a[data-component='Link'][href$='/forks'])";
+  const commitHistoryLink = "a[data-component='LinkButton'][href*='/commits/']";
+
   function createUiProtection(getSettings) {
     const { norm, parseRepoSlugFromHref, RESERVED_GITHUB_PATH_PREFIXES } = root.OctoRUContent;
     let strictUiSelectorCachePath = "";
@@ -125,8 +129,11 @@
         ]
       },
       {
-        test: /^\/[^/]+\/[^/]+\/?$/i,
+        test: repositoryHome,
         selectors: [
+          commitHistoryLink,
+          `:has(> ${commitHistoryLink}) > [data-component='Tooltip'][role='tooltip']`,
+          repositoryStat,
           ".git-clone-help",
           ".git-clone-help .Box-header",
           ".git-clone-help .Box-body",
@@ -196,6 +203,15 @@
       const result = !!el.closest(getActiveStrictUiSelectors());
       allowedUiContextCache.set(el, result);
       return result;
+    }
+
+    function repositoryStatContainer(el) {
+      return repositoryHome.test(location.pathname) ? el?.closest?.(repositoryStat) : null;
+    }
+
+    function repositoryStatCount(raw, el) {
+      if (!/^(?:stars?|watching|forks?)$/i.test(norm(raw))) return null;
+      return norm(repositoryStatContainer(el)?.querySelector("strong")?.textContent) || null;
     }
 
     function normalizeRepoIdentityText(raw) {
@@ -381,7 +397,7 @@
       return !!el.querySelector(getActiveStrictUiSelectors());
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount };
   }
 
   const content = root.OctoRUContent ||= {};

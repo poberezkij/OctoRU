@@ -258,7 +258,7 @@ if (yearBoundKeys.length) {
   if (yearBoundKeys.length > 20) {
     warn(`...and ${yearBoundKeys.length - 20} more year-bound keys`);
   }
-  warn("Use dynamic rules in content.js for date/year patterns instead of static keys.");
+  warn("Use dynamic rules in content-dynamic-rules.js for date/year patterns instead of static keys.");
 }
 
 if (monthDayKeys.length) {
@@ -268,7 +268,7 @@ if (monthDayKeys.length) {
   if (monthDayKeys.length > 20) {
     warn(`...and ${monthDayKeys.length - 20} more month-day keys`);
   }
-  warn("Use dynamic rules in content.js for month/day patterns instead of static keys.");
+  warn("Use dynamic rules in content-dynamic-rules.js for month/day patterns instead of static keys.");
 }
 
 if (numericKeys.length) {
@@ -278,7 +278,7 @@ if (numericKeys.length) {
   if (numericKeys.length > 20) {
     warn(`...and ${numericKeys.length - 20} more numeric keys`);
   }
-  warn("Keep dictionary keys as plain English text without digits; use dynamic rules in content.js.");
+  warn("Use a template or a rule in content-dynamic-rules.js instead of hardcoding user-visible counts.");
 }
 
 if (gmtKeys.length) {
