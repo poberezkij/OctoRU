@@ -37,8 +37,9 @@ OctoRU — бесплатное расширение для браузера н�
 
 [<img src="docs/images/feedback-octoru.png" alt="Сообщить об ошибке или предложить перевод на GitHub" width="320">](https://github.com/poberezkij/OctoRU/issues/new/choose)
 
-- [Частые вопросы](docs/FAQ.md)
-- [Как обновить OctoRU](docs/MIGRATION_V3.md)
+[<img src="docs/images/faq-octoru.png" alt="Частые вопросы об OctoRU" width="320">](docs/FAQ.md)
+
+[<img src="docs/images/update-octoru.png" alt="Как обновить OctoRU — пошаговая инструкция" width="320">](docs/MIGRATION_V3.md)
 
 ### О проекте
 
