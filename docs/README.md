@@ -1,6 +1,6 @@
 # 📚 Документация OctoRU
 
-[← На главную страницу OctoRU](../README.md)
+[<img src="images/home-octoru.png" alt="На главную страницу OctoRU" width="240">](../README.md)
 
 ## 🧭 Установка и помощь
 
@@ -10,19 +10,30 @@
 
 [<img src="images/troubleshooting-octoru.png" alt="Решение проблем с OctoRU" width="320">](TROUBLESHOOTING.md)
 
-- **[Проверить свой браузер](BROWSER_COMPATIBILITY.md)** — какие браузеры проверены и где пока есть ограничения.
-- **[Перейти с OctoRU 2.1.8 на V3](MIGRATION_V3.md)** — сохранить настройки и пользовательский словарь.
-- **[Понять, где хранятся данные](PRIVACY.md)** — что остаётся в браузере и что отправляется при создании отчёта.
+### Браузеры, обновление и данные
+
+[<img src="images/browser-octoru.png" alt="Совместимость браузеров" width="320">](BROWSER_COMPATIBILITY.md)
+
+[<img src="images/migration-octoru.png" alt="Переход с OctoRU 2.1.8 на V3" width="320">](MIGRATION_V3.md)
+
+[<img src="images/privacy-octoru.png" alt="Как OctoRU работает с данными" width="320">](PRIVACY.md)
 
 ## 🛠️ Разработка
 
-- **[Запустить проект и тесты](DEVELOPMENT.md)** — команды для запуска, проверок и выпуска.
-- **[Добавить перевод](DICTIONARY_RULES.md)** — как выбрать раздел словаря и проверить изменения.
-- **[Разобраться в устройстве OctoRU](ARCHITECTURE.md)** — как связаны перевод страницы, фоновый сервис, настройки и сборка.
+[<img src="images/development-octoru.png" alt="Разработка и тесты OctoRU" width="320">](DEVELOPMENT.md)
+
+[<img src="images/dictionary-guide-octoru.png" alt="Правила добавления переводов в словарь" width="320">](DICTIONARY_RULES.md)
+
+[<img src="images/architecture-octoru.png" alt="Архитектура OctoRU" width="320">](ARCHITECTURE.md)
 
 ## 📖 Материалы о проекте
 
-- **[Что изменилось в V3](V3_REPORT.md)** — результаты тестов, замеры производительности и ограничения.
-- **[Как устроена документация других русификаторов](PROJECT_RESEARCH.md)** — разбор трёх проектов и идеи, применённые в OctoRU.
+[<img src="images/report-octoru.png" alt="Технический отчёт о V3" width="320">](V3_REPORT.md)
 
-[Как помочь проекту](../CONTRIBUTING.md) · [Сообщить об ошибке](https://github.com/poberezkij/OctoRU/issues/new/choose)
+[<img src="images/research-octoru.png" alt="Как другие русификаторы оформляют документацию" width="320">](PROJECT_RESEARCH.md)
+
+## 🤝 Обратная связь
+
+[<img src="images/contribute-octoru.png" alt="Как помочь проекту OctoRU" width="320">](../CONTRIBUTING.md)
+
+[<img src="images/feedback-octoru.png" alt="Сообщить об ошибке или предложить перевод" width="320">](https://github.com/poberezkij/OctoRU/issues/new/choose)
