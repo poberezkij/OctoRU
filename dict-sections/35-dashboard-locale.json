@@ -1,0 +1,9 @@
+{
+  "[dashboard] No pull requests found, try a different filter": "Запросы на слияние не найдены. Попробуйте другой фильтр",
+  "[dashboard] Pull request options": "Параметры запросов на слияние",
+  "[dashboard] Switch to classic dashboard": "Переключиться на классическую главную страницу",
+  "[dashboard_changelog] Per-model token breakdown in the AI usage REST API": "Разбивка токенов по моделям в REST API статистики использования ИИ",
+  "[dashboard_changelog] Billing usage report API limited to the past {N} months": "API отчётов о расходах возвращает данные только за последние {N} месяца",
+  "[dashboard_changelog] Usage reports now include a user ID column": "В отчётах об использовании появился столбец с ID пользователя",
+  "[dashboard_changelog] pull_request_target enforcement begins December {N}": "Ограничения для pull_request_target вступают в силу {N} декабря"
+}

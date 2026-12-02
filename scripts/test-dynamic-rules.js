@@ -40,6 +40,8 @@ const applyDynamicRule = loadDynamicRules();
 const cases = [
   ["Welcome to the Demo.Project-2 wiki!", "Добро пожаловать в вики Demo.Project-2!"],
   ["Welcome to the another_repo wiki", "Добро пожаловать в вики another_repo"],
+  ["Opened by 7biker7-jpg", "Открыто пользователем 7biker7-jpg"],
+  ["· Opened by Deploy-Bot[bot] · Updated", "· Открыто пользователем Deploy-Bot[bot] · Обновлено"],
   ["Here are 756,260 public repositories matching this topic", "Публичные репозитории по этой теме: 756,260"],
   ["Here is 1 public repository matching this topic", "Публичные репозитории по этой теме: 1"],
   ["21 stars in github/sample-repo", "21 звезда в github/sample-repo"],

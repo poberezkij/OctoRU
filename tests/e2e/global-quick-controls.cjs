@@ -27,6 +27,8 @@ async function testGlobalQuickControls(context, expectTranslated) {
           <a href="/pulls" aria-labelledby="pulls-key-label"></a>
           <a id="pulls-trigger" href="/pulls">Pull requests</a>
           <a id="notifications-trigger" href="/notifications" aria-labelledby="notifications-label">Notifications</a>
+          <button class="js-activate-command-palette" data-telemetry-action="global.header.open_command_palette" aria-describedby="command-palette-label"></button>
+          <button id="repository-switch-trigger" aria-label="Switch repository" aria-describedby="switch-repository-label"></button>
         </header>
         <div id="tooltip-root">
           <tool-tip id="issues-tip" for="issues-trigger" data-view-component="true" popover="manual" role="tooltip">All issues</tool-tip>
@@ -38,6 +40,14 @@ async function testGlobalQuickControls(context, expectTranslated) {
           <span id="notifications-tooltip" data-component="Tooltip" popover="auto">
             <span><span id="notifications-label">You have unread notifications<i class="sr-only">(G then N)</i></span></span>
             <span data-component="Tooltip.KeybindingHintContainer"><kbd>G</kbd><kbd>N</kbd></span>
+          </span>
+          <span data-component="Tooltip" popover="auto">
+            <span id="command-palette-label">Command palette</span>
+            <span data-component="Tooltip.KeybindingHintContainer"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+          </span>
+          <span data-component="Tooltip" popover="auto">
+            <span id="switch-repository-label">Switch repository</span>
+            <span data-component="Tooltip.KeybindingHintContainer"><kbd>Alt</kbd><kbd>⇧</kbd><kbd>R</kbd></span>
           </span>
           <span id="unbound-tooltip" data-component="Tooltip" popover="auto">All issues</span>
           <a id="other-trigger" aria-describedby="other-tip" href="/pulls">Pull requests</a>
@@ -86,6 +96,9 @@ async function testGlobalQuickControls(context, expectTranslated) {
     await expectTranslated(page, "#issues-key-label", "Все задачи(G, затем I)");
     await expectTranslated(page, "#pulls-key-label", "Все запросы на слияние(G, затем P)");
     await expectTranslated(page, "#notifications-label", "У вас есть непрочитанные уведомления(G, затем N)");
+    await expectTranslated(page, "#command-palette-label", "Палитра команд");
+    await expectTranslated(page, "#switch-repository-label", "Переключить репозиторий");
+    await expectTranslated(page, "#repository-switch-trigger", "Переключить репозиторий", "aria-label");
     await expectTranslated(page, "#search-in-repo", "Поиск в этом репозитории");
     await expectTranslated(page, "#search-in-organization", "Поиск в этой организации");
     await expectTranslated(page, "#quick-search-copilot", "Чат с Copilot");
@@ -99,7 +112,7 @@ async function testGlobalQuickControls(context, expectTranslated) {
     await expectTranslated(page, "#commit-details-tip", "Открыть сведения о коммите");
     assert.equal(await page.locator("#commit-history").getAttribute("aria-label"), "Посмотреть историю коммитов этого файла.");
     assert.equal(await page.locator("#search-prompt kbd").textContent(), "/");
-    assert.deepEqual(await page.locator("[data-component='Tooltip.KeybindingHintContainer'] kbd").allTextContents(), ["G", "I", "G", "P", "G", "N"]);
+    assert.deepEqual(await page.locator("[data-component='Tooltip.KeybindingHintContainer'] kbd").allTextContents(), ["G", "I", "G", "P", "G", "N", "Ctrl", "K", "Alt", "⇧", "R"]);
     assert.equal(await page.locator("#notifications-trigger").getAttribute("aria-labelledby"), "notifications-label");
     assert.equal(await page.locator("#unbound-tooltip").textContent(), "All issues");
     assert.equal(await page.locator("#other-tip").textContent(), "All pull requests");
@@ -112,6 +125,45 @@ async function testGlobalQuickControls(context, expectTranslated) {
     assert.equal(await pullsTrigger.getAttribute("aria-describedby"), "pulls-tip");
     await pullsTrigger.evaluate((link) => { link.removeAttribute("aria-describedby"); });
     await expectTranslated(page, "#pulls-tip", "All pull requests");
+
+    const issueUrl = `${url}/issues/1`;
+    await page.route(issueUrl, (route) => route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: `<!doctype html><html lang="en"><body>
+        <div class="timeline-comment js-comment">
+          <div class="js-comment-header-reaction-button">
+            <details class="js-reaction-popover-container"><summary id="reaction-button"></summary></details>
+            <tool-tip id="reaction-tip" for="reaction-button" data-view-component="true">Add or remove reactions</tool-tip>
+          </div>
+          <div class="markdown-body">
+            <p id="comment-text">Add or remove reactions</p>
+            <button class="js-comment-header-reaction-button" id="authored-button"></button>
+          </div>
+        </div>
+        <tool-tip id="authored-tip" for="authored-button" data-view-component="true">Add or remove reactions</tool-tip>
+      </body></html>`
+    }));
+    await page.goto(issueUrl, { waitUntil: "domcontentloaded" });
+    await expectTranslated(page, "#reaction-tip", "Добавить или убрать реакцию");
+    assert.equal(await page.locator("#comment-text").textContent(), "Add or remove reactions");
+    assert.equal(await page.locator("#authored-tip").textContent(), "Add or remove reactions");
+
+    const profileUrl = "https://github.com/fixture-owner?tab=repositories";
+    await page.route(profileUrl, (route) => route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: `<!doctype html><html lang="en"><body>
+        <div id="user-repositories-list"><ul><li>
+          <h3><a href="/fixture-owner/header-controls">header-controls</a></h3>
+          <div class="starring-container"><details><summary id="profile-star-lists"></summary></details></div>
+        </li></ul></div>
+        <tool-tip id="profile-list-tip" for="profile-star-lists" data-view-component="true">Add this repository to a list</tool-tip>
+        <button id="unrelated-button" aria-haspopup="menu"></button>
+        <tool-tip id="unrelated-tip" for="unrelated-button" data-view-component="true">Add this repository to a list</tool-tip>
+      </body></html>`
+    }));
+    await page.goto(profileUrl, { waitUntil: "domcontentloaded" });
+    await expectTranslated(page, "#profile-list-tip", "Добавить этот репозиторий в список");
+    assert.equal(await page.locator("#unrelated-tip").textContent(), "Add this repository to a list");
   } finally {
     await page.close();
   }

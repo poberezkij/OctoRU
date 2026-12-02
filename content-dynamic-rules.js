@@ -126,6 +126,9 @@
     m = t.match(/^Welcome to the ([A-Za-z0-9_.-]+) wiki(!?)$/i);
     if (m) return `Добро пожаловать в вики ${m[1]}${m[2]}`;
 
+    m = t.match(/^(· )?Opened by ([A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot\])?)( · Updated)?$/i);
+    if (m) return `${m[1] || ""}Открыто пользователем ${m[2]}${m[3] ? " · Обновлено" : ""}`;
+
     m = t.match(/^Here (?:are|is)\s+(\d+(?:,\d{3})*)\s+public repositor(?:y|ies) matching this topic$/i);
     if (m) return "Публичные репозитории по этой теме: " + m[1];
 

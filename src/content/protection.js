@@ -23,6 +23,14 @@
   const quickSearchCopilotLink = ":is([href='/copilot'], :has(a[href='/copilot']))";
   const quickSearchSuggestionName = "[class*='suggestionName__']";
   const repositoryActions = "[data-testid='repo-header-actions'], .pagehead-actions";
+  const conversationRoute = /^\/[^/]+\/[^/]+\/(?:(?:issues|pull|discussions)\/\d+|commit\/[\da-f]+)(?:\/|$)/i;
+  const reactionControl = ".js-comment-header-reaction-button, .js-comment-header-reaction-button :is(button, summary), .js-reaction-popover-container > summary, button[class*='ReactionViewerAnchorButton__']";
+  const commentContent = ".markdown-body, .comment-body, .js-comment-body, .js-issue-body, [data-no-translate], [translate='no' i], [contenteditable]:not([contenteditable='false' i]), pre, code, kbd, textarea";
+  const dashboardRoute = /^\/(?:dashboard\/?)?$/i;
+  const dashboardHeading = "h1, h2, h3, h4, h5, h6, [role='heading'], [data-component='Heading'], [class*='heading' i], strong";
+  const changelogLinks = "a:is([href^='https://github.blog/changelog/'], [href^='https://blog.github.com/changelog/'])";
+  const changelogIndex = "a:is([href='https://github.blog/changelog/'], [href='https://blog.github.com/changelog/'], [href='https://github.blog/changelog'], [href='https://blog.github.com/changelog'], [href^='https://github.blog/changelog/?'], [href^='https://blog.github.com/changelog/?'])";
+  const dashboardPullRequestsLink = "a:is([href='/pulls'], [href^='/pulls?'], [href='https://github.com/pulls'], [href^='https://github.com/pulls?'])";
   const insightsRoute = /^\/[^/]+\/[^/]+\/(?:pulse|graphs|community|network|forks)(?:\/|$)/i;
   const pulseRoute = /^\/[^/]+\/[^/]+\/pulse(?:\/|$)/i;
   const pulseCounters = "[class*='summaryBox__'], [class*='conversationListHeading__']";
@@ -35,6 +43,7 @@
     let allowedUiContextCache = new WeakMap();
     let repoUserContentContextCache = new WeakMap();
     let repositoryCardCache = new WeakMap();
+    const dashboardPanelCache = new Map();
     let currentRepoPath;
     let currentRepo;
 
@@ -43,6 +52,7 @@
       allowedUiContextCache = new WeakMap();
       repoUserContentContextCache = new WeakMap();
       repositoryCardCache = new WeakMap();
+      dashboardPanelCache.clear();
     }
 
     const DO_NOT_TRANSLATE_SELECTORS = [
@@ -180,6 +190,10 @@
 
     const STRICT_UI_ROUTE_SELECTORS = [
       {
+        test: dashboardRoute,
+        selectors: [changelogIndex]
+      },
+      {
         test: /^\/login\/?$/i,
         selectors: [".authentication-login-footer-links"]
       },
@@ -289,6 +303,7 @@
       {
         test: /^\/[^/]+\/[^/]+\/(?:releases|tags)(?:\/|$)/i,
         selectors: [
+          "a:is([href$='/releases/new'], [href*='/releases/new?'])",
           "a[href$='/releases/latest'] > .Label",
           "a[href*='/archive/refs/tags/']",
           ".Box-body .d-flex.flex-row.flex-wrap > div:has(relative-time)",
@@ -469,7 +484,11 @@
           ".notifications-list",
           ".notifications-mark-all-form",
           ".notifications-v2",
-          ".js-notifications-list"
+          ".js-notifications-list",
+          "[data-component='Pagination'], [aria-label='Pagination']",
+          "[data-component='ActionList.Item'][role='menuitemradio']",
+          "p:has(a[href*='com.github.android'])",
+          ":is(p, small, [data-testid='notification-metadata']):has(> relative-time)"
         ]
       },
       {
@@ -510,6 +529,10 @@
         test: publicProfile,
         selectors: [
           profileCounter,
+          "[data-achievement-slug]",
+          ".ContributionCalendar-label",
+          ".d-flex:has(> [id^='contribution-graph-legend-level-']) > span",
+          ":is(dialog, details-dialog, [role='dialog']) :is(p, input[placeholder], .color-fg-muted, [class*='remaining'])",
           `${profileTimeline} :is(h4, time, .Label, .color-fg-muted)`,
           ".js-yearly-contributions a[href^='#year-link-']",
           ".js-calendar-graph a[href^='https://docs.github.com/']",
@@ -525,7 +548,9 @@
     function isBlacklistedElement(el, fresh = false) {
       if (!el) return true;
       if (!fresh && blacklistedElementCache.has(el)) return blacklistedElementCache.get(el);
-      const result = !!el.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) ||
+      const result = (!!el.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) && !isCommentReactionTooltip(el)) ||
+        (/^\/notifications(?:\/|$)/i.test(location.pathname) &&
+          !!el.closest(".notification-list-item-title, .notification-list-item-link .text-bold, [data-testid='notification-title']")) ||
         (isRepositoryIssueListPage() && !!el.closest("[data-component='SelectPanel'] [role='option'][data-id^='LA_'] [data-component='ActionList.Item.Label'], [data-component='SelectPanel'] [role='option']:is([data-id^='U_'], [data-id^='PVT_'], [data-id^='MI_'])")) ||
         (/^\/[^/]+\/[^/]+\/labels\/?$/i.test(location.pathname) &&
           !!el.closest("[class*='labelRowTitleLink__'], [class*='labelRowToken__'], [data-listview-item-title-container='true']")) ||
@@ -552,34 +577,95 @@
       return strictUiSelectorCache;
     }
 
-    function isQuickControlTrigger(trigger) {
-      return !!trigger?.matches(quickControlTrigger) && !isBlacklistedElement(trigger) &&
-        (!!trigger.closest(globalNavigation) ||
-          (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)));
+    function findDashboardPanel(linkSelector, linkLabels, headings) {
+      if (dashboardPanelCache.has(linkSelector)) return dashboardPanelCache.get(linkSelector);
+      for (const link of document.querySelectorAll(linkSelector)) {
+        if (!linkLabels.includes(norm(link.textContent))) continue;
+        for (let panel = link.parentElement; panel && !panel.matches("body, main, [role='main']"); panel = panel.parentElement) {
+          if (Array.from(panel.querySelectorAll(dashboardHeading)).some((heading) => headings.includes(norm(heading.textContent)))) {
+            dashboardPanelCache.set(linkSelector, panel);
+            return panel;
+          }
+        }
+      }
+      dashboardPanelCache.set(linkSelector, null);
+      return null;
     }
 
-    function isAnchoredQuickControlTooltip(el) {
-      const tooltip = el.closest(primerTooltip);
-      if (!tooltip) return false;
+    function isDashboardChangelog(el) {
+      return isDashboardPage() && !!findDashboardPanel(changelogIndex,
+        ["View changelog", "View changelog →", "View changelog ↗", "Журнал изменений", "Журнал изменений →", "Журнал изменений ↗"],
+        ["Latest from our changelog", "Последние записи в журнале изменений"])?.contains(el);
+    }
+
+    function dashboardChangelogEntry(el) {
+      const link = el.closest("a[href]");
+      if (!link || link.matches(changelogIndex)) return null;
+      return link.matches(changelogLinks) ? "official" : "other";
+    }
+
+    function isDashboardPullRequests(el) {
+      return isDashboardPage() && !!findDashboardPanel(dashboardPullRequestsLink,
+        ["View all", "Посмотреть все"], ["Pull requests", "Запросы на слияние"])?.contains(el);
+    }
+
+    function isDashboardPullRequestControl(trigger) {
+      return trigger.matches("button, [role='button']") && isDashboardPullRequests(trigger);
+    }
+
+    function isCommentReactionControl(trigger) {
+      return !!trigger?.matches(reactionControl) && conversationRoute.test(location.pathname) &&
+        !trigger.closest(commentContent);
+    }
+
+    function isProfileStarListControl(trigger) {
+      return publicProfile.test(location.pathname) && new URLSearchParams(location.search).get("tab") === "repositories" &&
+        trigger.matches("summary, button[aria-haspopup], .starring-container button") &&
+        !!trigger.closest("#user-repositories-list");
+    }
+
+    function isQuickControlTrigger(trigger) {
+      return !!trigger?.matches(quickControlTrigger) && (isCommentReactionControl(trigger) ||
+        (!isBlacklistedElement(trigger) && (isDashboardPullRequestControl(trigger) || isProfileStarListControl(trigger) ||
+          !!trigger.closest(globalNavigation) || (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)))));
+    }
+
+    function hasTooltipTrigger(tooltip, isTrigger) {
       if (tooltip.localName === "tool-tip") {
-        return isQuickControlTrigger(document.getElementById(tooltip.getAttribute("for")));
+        return isTrigger(document.getElementById(tooltip.getAttribute("for")));
       }
-      if (isQuickControlTrigger(tooltip.previousElementSibling)) return true;
+      if (isTrigger(tooltip.previousElementSibling)) return true;
       // Primer can attach the accessible label to a nested child when a tooltip includes a shortcut.
       const ids = [tooltip.id, ...Array.from(tooltip.querySelectorAll("[id]"), (child) => child.id)].filter(Boolean);
       return ids.some((id) => {
         const reference = CSS.escape(id);
         return Array.from(document.querySelectorAll(
           `[aria-labelledby~="${reference}"], [aria-describedby~="${reference}"]`
-        )).some(isQuickControlTrigger);
+        )).some(isTrigger);
       });
+    }
+
+    function isAnchoredQuickControlTooltip(el) {
+      const tooltip = el.closest(primerTooltip);
+      return !!tooltip && hasTooltipTrigger(tooltip, isQuickControlTrigger);
+    }
+
+    function isCommentReactionTooltip(el) {
+      const tooltip = el.closest(primerTooltip);
+      return !!tooltip && !el.closest(commentContent) && hasTooltipTrigger(tooltip, isCommentReactionControl);
+    }
+
+    function commentReactionTooltips(el) {
+      if (!conversationRoute.test(location.pathname) || el.closest(commentContent)) return [];
+      return Array.from(el.querySelectorAll(primerTooltip)).filter(isCommentReactionTooltip);
     }
 
     function isAllowedUiContext(el) {
       if (!el?.closest) return false;
       if (getSettings().strictUiOnlyMode === false) return true;
       if (allowedUiContextCache.has(el)) return allowedUiContextCache.get(el);
-      const result = !!el.closest(getActiveStrictUiSelectors()) || isAnchoredQuickControlTooltip(el);
+      const result = !!el.closest(getActiveStrictUiSelectors()) || isAnchoredQuickControlTooltip(el) ||
+        isDashboardChangelog(el) || isDashboardPullRequests(el);
       allowedUiContextCache.set(el, result);
       return result;
     }
@@ -636,6 +722,8 @@
       if (textMatchesRepoSlug(token, currentRepo)) return true;
 
       const link = el?.closest?.("a[href]");
+      if (link?.hostname === location.hostname && /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/i.test(link.pathname) &&
+          isDashboardPullRequests(el)) return true;
       const linkedRepo = parseRepoSlugFromHref(link?.getAttribute("href"));
       if (textMatchesRepoSlug(token, linkedRepo)) return true;
 
@@ -799,7 +887,11 @@
       return repositoryIssueList.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage };
+    function isDashboardPage() {
+      return dashboardRoute.test(location.pathname);
+    }
+
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, commentReactionTooltips };
   }
 
   const content = root.OctoRUContent ||= {};

@@ -151,7 +151,7 @@
       for (const [el, entry] of elements) revert(el, entry);
     }
 
-    return { localize, revertWithin, disconnectRemoved, stop };
+    return { localize, revertWithin, disconnectRemoved, stop, translateRelativeTimeFallback };
   }
 
   const content = root.OctoRUContent ||= {};

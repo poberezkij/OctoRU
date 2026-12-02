@@ -7,6 +7,12 @@
   const refPickerFooterText = "[aria-labelledby^='ref-picker-'] [class*='ViewAllRefsActionText__']";
   const repositorySettingsPath = /^\/[^/]+\/[^/]+\/settings(?:\/|$)/i;
   const headerSearchPrompt = ".AppHeader :is(qbsearch-input, .AppHeader-search-whenRegular, .AppHeader-globalSearch), header[data-telemetry-action='global.header.region'] [data-testid='top-nav-center']";
+  const dashboardChangelogHeadlines = new Set([
+    "Per-model token breakdown in the AI usage REST API",
+    "Billing usage report API limited to the past 24 months",
+    "Usage reports now include a user ID column",
+    "pull_request_target enforcement begins December 2"
+  ]);
   const defaultIssueTypes = [
     ["Task", "A specific piece of work"],
     ["Bug", "An unexpected problem or behavior"],
@@ -93,6 +99,23 @@
 
       const prefix = count ? count + " " : "";
       let { base, translation } = engine.analyzeText(prefix ? prefix + norm(raw) : raw);
+      if (isUi && protection.isDashboardPage()) {
+        const text = norm(raw);
+        let localized = engine.analyzeText(`[dashboard] ${text}`).translation;
+        if (source === "text" && protection.isDashboardChangelog(el)) {
+          const entry = protection.dashboardChangelogEntry(el);
+          if (entry) {
+            if (entry !== "official" || !dashboardChangelogHeadlines.has(text)) return null;
+            localized = engine.lookupTranslation(`[dashboard_changelog] ${text}`);
+          } else {
+            localized ||= relativeTime.translateRelativeTimeFallback(text);
+          }
+        }
+        if (localized) {
+          base ||= text;
+          translation = raw.replace(/\S(?:.*\S)?/s, () => localized);
+        }
+      }
       const typeOption = protection.isRepositoryIssueListPage() && el.closest("[role='option'][data-id^='IT_']");
       if (typeOption && source === "text") {
         const localized = localizeDefaultIssueType(raw, typeOption, engine, norm);
@@ -135,6 +158,10 @@
         }
       }
       if (!base) return null;
+      if (isUi && source === "text" && base === "More" && el.parentElement?.querySelector(":scope > #contribution-graph-legend-level-0")) {
+        const label = engine.lookupTranslation("[profile_calendar] More");
+        if (label) translation = raw.replace(base, () => label);
+      }
       if (isUi && source === "text" && base === "Add" && /\/security\/dependabot(?:\/|$)/i.test(location.pathname) &&
         Array.from(el.querySelectorAll("a")).some((link) => norm(link.textContent) === "-has:patch")) {
         const label = engine.lookupTranslation("[dependabot_tip] Add");
@@ -182,7 +209,9 @@
       const isTranslated = previous?.translated === node.nodeValue;
       if (isTranslated && !previous.count) {
         const raw = previous.original;
-        if (protection.isRepositoryIdentityText(raw, el) ||
+        if ((dashboardChangelogHeadlines.has(norm(raw)) &&
+            (!protection.isDashboardChangelog(el) || protection.dashboardChangelogEntry(el) !== "official")) ||
+          protection.isRepositoryIdentityText(raw, el) ||
           (!protection.isAllowedUiContext(el) && !translateCandidate(raw, el, "text"))) {
           revertText(node);
         }
@@ -236,10 +265,18 @@
       }
     }
 
+    function translateCommentTooltips(el, repairContext) {
+      if (repairContext) revertSubtree(el);
+      // Comment text is protected, but GitHub also puts its reaction tooltip inside the comment chrome.
+      for (const tooltip of protection.commentReactionTooltips(el)) {
+        translateSubtree(tooltip, { repairContext });
+      }
+    }
+
     function translateSubtree(el, { repairContext = false } = {}) {
       if (!el || el.nodeType !== Node.ELEMENT_NODE) return;
       if (protection.isBlacklistedElement(el)) {
-        if (repairContext) revertSubtree(el);
+        translateCommentTooltips(el, repairContext);
         return;
       }
       relativeTime.localize(el);
@@ -255,7 +292,7 @@
             if (node.nodeType !== Node.ELEMENT_NODE || !protection.isBlacklistedElement(node)) {
               return NodeFilter.FILTER_ACCEPT;
             }
-            if (repairContext) revertSubtree(node);
+            translateCommentTooltips(node, repairContext);
             return NodeFilter.FILTER_REJECT;
           }
         }

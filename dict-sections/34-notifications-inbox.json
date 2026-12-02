@@ -1,0 +1,16 @@
+{
+  "Unsubscribe": "Отписаться",
+  "Mark as read": "Отметить как прочитанное",
+  "Mark as unread": "Отметить как непрочитанное",
+  "Newest to oldest": "Сначала новые",
+  "Oldest to newest": "Сначала старые",
+  "Prev": "Назад",
+  "{N}-{N} of {N}": "{N}–{N} из {N}",
+  "{N}–{N} of {N}": "{N}–{N} из {N}",
+  "Triage notifications on the go with GitHub Mobile for": "Управляйте уведомлениями в приложении GitHub Mobile для",
+  "Team mentioned": "Упомянута команда",
+  "Review requested": "Запрошено ревью",
+  "Opened by": "Открыто пользователем",
+  "· Opened by": "· Открыто пользователем",
+  "· Updated": "· Обновлено"
+}
