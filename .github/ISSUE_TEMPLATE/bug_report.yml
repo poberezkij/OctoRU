@@ -1,70 +1,78 @@
-name: Баг расширения
-description: Сообщить о поломке, регрессии или неправильном поведении OctoRU
-title: "[bug]: "
-labels:
-  - bug
+name: Ошибка в OctoRU
+description: Сообщить о сбое или неправильном поведении расширения
+title: "[Ошибка] "
+labels: [bug]
 body:
-  - type: textarea
-    id: summary
-    attributes:
-      label: Что случилось?
-      description: Коротко опишите проблему.
-      placeholder: Расширение переводит комментарии в issue, хотя должен переводиться только UI.
-    validations:
-      required: true
-  - type: textarea
-    id: steps
-    attributes:
-      label: Шаги воспроизведения
-      description: Укажите минимальный сценарий, по которому проблему можно повторить.
-      placeholder: |
-        1. Открыть ...
-        2. Нажать ...
-        3. Увидеть ...
-    validations:
-      required: true
   - type: input
-    id: page
-    attributes:
-      label: Страница GitHub
-      description: URL или тип страницы, где проявляется проблема.
-      placeholder: https://github.com/owner/repo/issues/1
-    validations:
-      required: false
-  - type: dropdown
     id: browser
     attributes:
       label: Браузер
-      options:
-        - Chrome
-        - Chromium
-        - Edge
-        - Другой Chromium-браузер
+      placeholder: Например, Microsoft Edge
+    validations:
+      required: true
+  - type: input
+    id: browser-version
+    attributes:
+      label: Версия браузера
+      description: Посмотрите её в меню браузера «О браузере».
     validations:
       required: true
   - type: input
     id: extension-version
     attributes:
       label: Версия OctoRU
-      placeholder: "2.1.6"
+      description: Указана в списке расширений браузера.
     validations:
-      required: false
+      required: true
+  - type: input
+    id: operating-system
+    attributes:
+      label: Операционная система
+      placeholder: Например, Windows 11 или Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Страница GitHub
+      description: Укажите публичный адрес или тип страницы, если она приватная.
+  - type: textarea
+    id: description
+    attributes:
+      label: Что случилось?
+      description: Кратко опишите ошибку и используемые настройки, если они важны.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть страницу …
+        2. Нажать …
+        3. Увидеть …
+    validations:
+      required: true
   - type: textarea
     id: expected
     attributes:
-      label: Ожидаемое поведение
+      label: Что должно было произойти?
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: Фактическое поведение
+      label: Что произошло?
     validations:
       required: true
   - type: textarea
-    id: extra
+    id: screenshot
     attributes:
-      label: Дополнительный контекст
-      description: Скриншоты, console errors, настройки расширения, включён ли строгий UI-only режим.
-    validations:
-      required: false
+      label: Скриншот
+      description: Если снимок помогает понять ошибку, приложите его, скрыв приватные данные.
+  - type: textarea
+    id: console-errors
+    attributes:
+      label: Ошибки из консоли
+      description: Если есть, вставьте относящиеся к проблеме сообщения без токенов и приватных данных.
+      render: text

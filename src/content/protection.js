@@ -57,6 +57,7 @@
       "a[data-hovercard-type='user']",
       ".gh-header-title",
       ".js-issue-title",
+      ".styled-input-content[aria-hidden='true']",
       ".repository-content .Box .markdown-body",
       "textarea",
       "[contenteditable]:not([contenteditable='false' i])"

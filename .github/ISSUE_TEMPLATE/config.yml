@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Установка и обновление
+    url: https://github.com/poberezkij/OctoRU/blob/main/docs/INSTALLATION.md
+    about: Инструкция по установке и ссылки на решения частых проблем.
+  - name: Проверить существующие задачи
+    url: https://github.com/poberezkij/OctoRU/issues
+    about: Найдите похожий отчёт перед созданием новой задачи.
   - name: Вопрос по безопасности
     url: https://github.com/poberezkij/OctoRU/security/policy
     about: Не публикуйте уязвимости в открытых Issues.

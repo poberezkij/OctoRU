@@ -5,6 +5,7 @@ const routes = [
   ["/poberezkij/OctoRU/issues/7", "Issues", "div", 'data-testid="issue-body"', "p"],
   ["/poberezkij/OctoRU/pull/7", "Pull requests", "div", 'data-testid="pull-request-body"', "p"],
   ["/poberezkij/OctoRU/pull/7/files", "Pull requests", "table", 'class="diff-table"', "caption"],
+  ["/poberezkij/OctoRU/pulls", "Pull requests", "div", 'class="styled-input-content" aria-hidden="true"', "span"],
   ["/poberezkij/OctoRU/discussions/7", "Discussions", "div", 'data-testid="discussion-post-body"', "p"],
   ["/poberezkij/OctoRU/actions", "Actions", "div", 'translate="no"', "h2"],
   ["/notifications", "Notifications", "div", 'data-no-translate', "h2"],
