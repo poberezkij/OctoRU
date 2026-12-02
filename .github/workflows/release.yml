@@ -46,6 +46,7 @@ jobs:
           test -s "RELEASE_NOTES_${GITHUB_REF_NAME}.md"
           cd dist
           sha256sum "OctoRU-${GITHUB_REF_NAME}.zip" > "OctoRU-${GITHUB_REF_NAME}.zip.sha256"
+          cp "OctoRU-${GITHUB_REF_NAME}.zip" OctoRU.zip
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
@@ -56,3 +57,4 @@ jobs:
           files: |
             dist/OctoRU-${{ github.ref_name }}.zip
             dist/OctoRU-${{ github.ref_name }}.zip.sha256
+            dist/OctoRU.zip
