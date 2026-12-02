@@ -1,472 +1,312 @@
-﻿<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GitHub Переводчик - Настройки</title>
-  <style>
-    :root {
-      --bg-canvas: #f6f8fa;
-      --bg-card: #ffffff;
-      --bg-subtle: #f6f8fa;
-      --bg-inset: #f3f4f6;
-      --fg-default: #1f2328;
-      --fg-muted: #59636e;
-      --fg-subtle: #6e7781;
-      --border-default: #d0d7de;
-      --border-muted: #d8dee4;
-      --accent: #0969da;
-      --accent-strong: #0550ae;
-      --success: #1a7f37;
-      --danger: #cf222e;
-      --focus: rgba(9, 105, 218, 0.24);
-      --shadow: 0 1px 0 rgba(31, 35, 40, 0.04), 0 1px 3px rgba(31, 35, 40, 0.08);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg-canvas: #0d1117;
-        --bg-card: #161b22;
-        --bg-subtle: #161b22;
-        --bg-inset: #010409;
-        --fg-default: #c9d1d9;
-        --fg-muted: #8b949e;
-        --fg-subtle: #6e7681;
-        --border-default: #30363d;
-        --border-muted: #21262d;
-        --accent: #58a6ff;
-        --accent-strong: #79c0ff;
-        --success: #3fb950;
-        --danger: #ff7b72;
-        --focus: rgba(88, 166, 255, 0.3);
-        --shadow: none;
-      }
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: radial-gradient(1000px 340px at 50% -120px, rgba(9, 105, 218, 0.12), transparent 70%), var(--bg-canvas);
-      color: var(--fg-default);
-      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-    }
-
-    .container {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 24px 16px 36px;
-    }
-
-    .hero {
-      border: 1px solid var(--border-default);
-      border-radius: 12px;
-      background: linear-gradient(180deg, var(--bg-card), var(--bg-subtle));
-      box-shadow: var(--shadow);
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-
-    .hero-title {
-      margin: 0;
-      font-size: 28px;
-      line-height: 1.2;
-      letter-spacing: -0.01em;
-      font-weight: 700;
-    }
-
-    .hero-subtitle {
-      margin: 8px 0 0;
-      color: var(--fg-muted);
-      font-size: 13px;
-    }
-
-    .card {
-      margin: 0 0 16px;
-      border: 1px solid var(--border-default);
-      border-radius: 12px;
-      background: var(--bg-card);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
-
-    .section-title {
-      margin: 0;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border-muted);
-      font-size: 15px;
-      font-weight: 600;
-      background: var(--bg-subtle);
-    }
-
-    .card-body {
-      padding: 16px;
-    }
-
-    .hint {
-      color: var(--fg-muted);
-      font-size: 12px;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 14px 16px;
-      border-top: 1px solid var(--border-muted);
-      cursor: pointer;
-      transition: background-color .15s ease;
-    }
-
-    .toggle-row:first-child { border-top: 0; }
-    .toggle-row:hover { background: var(--bg-subtle); }
-
-    .toggle-title {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--fg-default);
-    }
-
-    .toggle-desc {
-      margin: 4px 0 0;
-      color: var(--fg-muted);
-      font-size: 12px;
-      max-width: 700px;
-    }
-
-    .toggle-control {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-      color: var(--fg-subtle);
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .toggle-control::before { content: "Выкл."; }
-    .toggle-row:has(input:checked) .toggle-control::before { content: "Вкл."; color: var(--success); }
-
-    .switch {
-      position: relative;
-      width: 42px;
-      height: 24px;
-      flex: 0 0 auto;
-    }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      inset: 0;
-      border: 1px solid var(--border-default);
-      border-radius: 999px;
-      background: var(--bg-inset);
-      transition: .18s ease;
-    }
-
-    .slider::before {
-      content: "";
-      position: absolute;
-      left: 2px;
-      top: 2px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--fg-subtle);
-      transition: .18s ease;
-    }
-
-    input:checked + .slider {
-      border-color: color-mix(in srgb, var(--success) 50%, var(--border-default));
-      background: color-mix(in srgb, var(--success) 20%, var(--bg-inset));
-    }
-
-    input:checked + .slider::before {
-      transform: translateX(18px);
-      background: var(--success);
-    }
-
-    textarea {
-      width: 100%;
-      min-height: 220px;
-      margin-top: 10px;
-      border: 1px solid var(--border-default);
-      border-radius: 8px;
-      padding: 10px 12px;
-      background: var(--bg-inset);
-      color: var(--fg-default);
-      font: 12px/1.45 SFMono-Regular, Consolas, "Liberation Mono", Menlo, Courier, monospace;
-      resize: vertical;
-    }
-
-    textarea:focus-visible,
-    .btn:focus-visible,
-    select:focus-visible {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--focus);
-    }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .btn,
-    select.btn {
-      border: 1px solid var(--border-default);
-      border-radius: 8px;
-      background: var(--bg-subtle);
-      color: var(--fg-default);
-      padding: 8px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      line-height: 20px;
-      transition: background-color .15s ease, border-color .15s ease;
-    }
-
-    .btn:hover,
-    select.btn:hover { border-color: var(--fg-subtle); }
-
-    .btn-primary {
-      background: var(--accent);
-      border-color: color-mix(in srgb, var(--accent) 70%, var(--border-default));
-      color: #fff;
-    }
-
-    .btn-primary:hover { background: var(--accent-strong); }
-
-    .btn-danger {
-      border-color: color-mix(in srgb, var(--danger) 55%, var(--border-default));
-      color: var(--danger);
-      background: var(--bg-card);
-    }
-
-    .btn-danger:hover { background: color-mix(in srgb, var(--danger) 10%, var(--bg-card)); }
-
-    .status-wrap {
-      margin-top: 12px;
-      min-height: 26px;
-    }
-
-    #status {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 12px;
-      border: 1px solid transparent;
-    }
-
-    .ok {
-      color: var(--success);
-      border-color: color-mix(in srgb, var(--success) 35%, var(--border-default));
-      background: color-mix(in srgb, var(--success) 10%, transparent);
-    }
-
-    .err {
-      color: var(--danger);
-      border-color: color-mix(in srgb, var(--danger) 35%, var(--border-default));
-      background: color-mix(in srgb, var(--danger) 10%, transparent);
-    }
-
-    code {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-default);
-      border-radius: 6px;
-      padding: 1px 6px;
-      font-size: 12px;
-      color: var(--fg-default);
-    }
-
-    .coverage-box {
-      margin-top: 10px;
-      border: 1px solid var(--border-default);
-      border-radius: 8px;
-      background: var(--bg-inset);
-      padding: 10px 12px;
-      font: 12px/1.45 SFMono-Regular, Consolas, "Liberation Mono", Menlo, Courier, monospace;
-      white-space: pre-wrap;
-    }
-
-    .admin-only { display: none; }
-    body.admin-mode .admin-only { display: block; }
-    body.admin-mode .admin-only.toggle-row { display: flex; }
-
-    @media (max-width: 760px) {
-      .toggle-row { align-items: flex-start; }
-      .toggle-control { margin-top: 2px; }
-      .hero-title { font-size: 24px; }
-    }
-  </style>
+  <title>Настройки · OctoRU</title>
+  <link rel="stylesheet" href="src/ui/design.css">
 </head>
 <body>
-  <div class="container">
-    <header class="hero">
-      <h1 class="hero-title">Настройки GitHub Переводчика</h1>
-      <p class="hero-subtitle">Интерфейс и поведение расширения в стиле GitHub: просто, чисто и без лишних шагов.</p>
-    </header>
+  <a class="button skip-link" href="#workspace-main">К содержимому</a>
+  <div class="workspace">
+    <aside class="sidebar">
+      <a href="#home" class="brand">
+        <img src="icon48.png" alt="" width="36" height="36">
+        <span class="brand-name">OctoRU</span>
+      </a>
+      <nav class="nav-links" id="navigation" aria-label="Разделы настроек">
+        <a href="#home" aria-current="page">Главная</a>
+        <a href="#translation">Перевод</a>
+        <a href="#dictionary">Словарь</a>
+        <a href="#custom">Свои переводы</a>
+        <a href="#coverage">Покрытие</a>
+        <a href="#audit" data-advanced hidden>Аудит</a>
+        <a href="#diagnostics">Диагностика</a>
+        <a href="#storage">Хранилище</a>
+        <a href="#about">О проекте</a>
+      </nav>
+    </aside>
 
-    <section class="card">
-      <h2 class="section-title">Режим работы</h2>
-      <div class="card-body">
-        <div class="hint" id="modeHint">Обычный режим: только базовые настройки для пользователя.</div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2 class="section-title">Основные настройки</h2>
-      <div>
-        <label class="toggle-row">
-          <div>
-            <p class="toggle-title">Переводить подсказки</p>
-            <p class="toggle-desc">Включает перевод <code>title</code>, <code>aria-label</code> и <code>placeholder</code>.</p>
-          </div>
-          <div class="toggle-control">
-            <span class="switch"><input type="checkbox" id="translateAttributes"><span class="slider"></span></span>
-          </div>
-        </label>
-
-        <label class="toggle-row admin-only">
-          <div>
-            <p class="toggle-title">Глоссарий терминов</p>
-            <p class="toggle-desc">Оставляет английский термин и добавляет краткое пояснение на русском.</p>
-          </div>
-          <div class="toggle-control">
-            <span class="switch"><input type="checkbox" id="glossaryMode"><span class="slider"></span></span>
-          </div>
-        </label>
-
-        <label class="toggle-row admin-only">
-          <div>
-            <p class="toggle-title">Сбор непереведенных строк</p>
-            <p class="toggle-desc">Диагностический режим: собирает UI-строки для расширения словаря и может увеличить нагрузку на больших страницах.</p>
-          </div>
-          <div class="toggle-control">
-            <span class="switch"><input type="checkbox" id="collectUntranslated"><span class="slider"></span></span>
-          </div>
-        </label>
-
-        <label class="toggle-row admin-only">
-          <div>
-            <p class="toggle-title">Сборщик без фильтров</p>
-            <p class="toggle-desc">Отключает правила фильтрации и собирает максимум непереведенных строк (может быть больше шума).</p>
-          </div>
-          <div class="toggle-control">
-            <span class="switch"><input type="checkbox" id="collectorRelaxedMode"><span class="slider"></span></span>
-          </div>
-        </label>
-
-        <label class="toggle-row">
-          <div>
-            <p class="toggle-title">Строгий режим только UI</p>
-            <p class="toggle-desc">Переводит только системные элементы GitHub и исключает пользовательский контент.</p>
-          </div>
-          <div class="toggle-control">
-            <span class="switch"><input type="checkbox" id="strictUiOnlyMode"><span class="slider"></span></span>
-          </div>
-        </label>
-
-        <label class="toggle-row admin-only">
-          <div>
-            <p class="toggle-title">Debug сборщика</p>
-            <p class="toggle-desc">Собирает причины, почему строки отбрасываются фильтром.</p>
-          </div>
-          <div class="toggle-control">
-            <span class="switch"><input type="checkbox" id="debugCollector"><span class="slider"></span></span>
-          </div>
-        </label>
-      </div>
-    </section>
-
-    <section class="card admin-only">
-      <h2 class="section-title">Пользовательский словарь</h2>
-      <div class="card-body">
-        <div class="hint">Формат: <code>{ "English": "Русский" }</code>. Пользовательский словарь имеет приоритет над встроенным.</div>
-        <div class="btn-row">
-          <button class="btn" id="persistBundled">Сохранить встроенный словарь локально</button>
+    <main class="work-area" id="workspace-main" tabindex="-1">
+      <header class="topbar">
+        <p class="small muted">Настройки расширения</p>
+        <div class="field">
+          <label class="visually-hidden" for="settingsSearch">Поиск настроек</label>
+          <input type="search" class="control" id="settingsSearch" placeholder="Найти настройку…" autocomplete="off" aria-controls="searchResults">
         </div>
-        <textarea id="customTranslations" spellcheck="false" placeholder='{
-  "Compare": "Сравнить",
-  "Releases": "Релизы"
-}'></textarea>
-      </div>
-    </section>
+      </header>
+      <section class="card" id="searchResults" aria-labelledby="searchHeading" hidden>
+        <h1 id="searchHeading">Результаты поиска</h1>
+        <p id="searchCount" class="muted small" role="status"></p>
+        <ul class="search-list" id="searchList"></ul>
+      </section>
 
-    <section class="card admin-only">
-      <h2 class="section-title">Непереведенные строки</h2>
-      <div class="card-body">
-        <div class="hint">Показывает частотный отчёт с контекстом (URL, source, selector). Для импорта в словарь используйте “Копировать JSON-шаблон”.</div>
-        <div class="btn-row">
-          <button class="btn" id="refreshUntranslated">Обновить список</button>
-          <button class="btn" id="copyUntranslated">Копировать JSON-шаблон</button>
-          <button class="btn" id="copyUntranslatedReport">Копировать отчёт</button>
-          <button class="btn" id="startAutoAudit">Авто-проверка GitHub</button>
-          <button class="btn btn-danger" id="stopAutoAudit">Остановить авто-проверку</button>
-          <button class="btn" id="pruneUntranslated">Очистить мусор</button>
-          <button class="btn btn-danger" id="clearUntranslated">Очистить</button>
+      <section class="stack" data-page="home" aria-labelledby="homeTitle">
+        <header class="heading">
+          <h1 id="homeTitle" tabindex="-1">Главная</h1>
+          <p class="muted">Управляйте переводом GitHub и смотрите, как расширение работает на посещённых страницах.</p>
+        </header>
+        <div class="two-columns">
+          <section class="card">
+            <h2>Состояние перевода</h2>
+            <label class="toggle-row" for="enabled">
+              <span class="toggle-copy"><strong>Перевод GitHub</strong><span class="muted small">Применяется на поддерживаемых страницах.</span></span>
+              <input type="checkbox" role="switch" class="switch" id="enabled" aria-label="Перевод GitHub" disabled>
+            </label>
+            <div class="actions"><span class="pill" id="enabledState">Загрузка…</span><span class="pill" id="strictState" hidden></span></div>
+          </section>
+          <section class="card">
+            <h2>Режим настроек</h2>
+            <label class="toggle-row" for="adminMode">
+              <span class="toggle-copy"><strong>Расширенный режим</strong><span class="muted small">Открывает аудит GitHub и инструменты диагностики сборщика.</span></span>
+              <input type="checkbox" role="switch" class="switch" id="adminMode" aria-label="Расширенный режим" disabled>
+            </label>
+            <span class="pill" id="modeHint">Основные настройки</span>
+          </section>
         </div>
-        <div class="hint" id="autoAuditStatus">Авто-проверка: не запущена</div>
-        <textarea id="untranslated" spellcheck="false" readonly placeholder="Здесь появится частотный отчёт по непереведенным строкам..."></textarea>
-      </div>
-    </section>
+        <section class="card">
+          <div class="card-heading"><h2>Статистика перевода</h2><p id="homeCoverageInfo" class="muted small">Загрузка…</p></div>
+          <dl class="metrics">
+            <div><dt>Покрытие</dt><dd id="homePercent">—</dd></div>
+            <div><dt>Переведено</dt><dd id="homeTranslated">—</dd></div>
+            <div><dt>Пропущено</dt><dd id="homeUntranslated">—</dd></div>
+          </dl>
+          <div class="actions"><a class="button" href="#coverage">Подробнее о покрытии</a></div>
+        </section>
+      </section>
 
-    <section class="card admin-only">
-      <h2 class="section-title">Покрытие перевода</h2>
-      <div class="card-body">
-        <div class="hint">Показывает покрытие по разделам GitHub на основе реально увиденных UI-строк.</div>
-        <div class="btn-row">
-          <button class="btn" id="refreshCoverage">Обновить dashboard</button>
-          <button class="btn" id="copyCoverage">Копировать весь dashboard</button>
-          <button class="btn" id="copyCoverageSection">Копировать раздел</button>
-          <select id="coverageSectionSelect" class="btn">
-            <option value="repo_home">repo_home</option>
-            <option value="issues">issues</option>
-            <option value="pr">pr</option>
-            <option value="settings">settings</option>
-            <option value="other">other</option>
-          </select>
-          <button class="btn btn-danger" id="clearCoverage">Очистить dashboard</button>
-        </div>
-        <div class="coverage-box" id="coverageDashboard">Загрузка...</div>
-      </div>
-    </section>
+      <section class="stack" data-page="translation" aria-labelledby="translationTitle" hidden>
+        <header class="heading"><h1 id="translationTitle" tabindex="-1">Перевод</h1><p class="muted">Выберите, какие элементы интерфейса переводит расширение.</p></header>
+        <section class="card">
+          <h2>Правила перевода</h2>
+          <fieldset class="stack" id="translationSettings" disabled>
+            <legend class="visually-hidden">Правила перевода</legend>
+            <label class="toggle-row" for="translateAttributes">
+              <span class="toggle-copy"><strong>Подсказки и подписи</strong><span class="muted small">Переводить подсказки, заполнители полей и доступные подписи.</span></span>
+              <input type="checkbox" role="switch" class="switch" id="translateAttributes" aria-label="Подсказки и подписи">
+            </label>
+            <label class="toggle-row" for="strictUiOnlyMode">
+              <span class="toggle-copy"><strong>Только интерфейс</strong><span class="muted small">Ограничить перевод известными элементами интерфейса GitHub.</span></span>
+              <input type="checkbox" role="switch" class="switch" id="strictUiOnlyMode" aria-label="Только интерфейс">
+            </label>
+            <label class="toggle-row" for="glossaryMode" data-advanced hidden>
+              <span class="toggle-copy"><strong>Глоссарий терминов</strong><span class="muted small">Показывать английский термин рядом с русским пояснением.</span></span>
+              <input type="checkbox" role="switch" class="switch" id="glossaryMode" aria-label="Глоссарий терминов">
+            </label>
+            <div class="actions"><button class="button primary" id="save" type="button">Сохранить настройки перевода</button></div>
+          </fieldset>
+        </section>
+      </section>
 
-    <section class="card admin-only">
-      <h2 class="section-title">Debug сборщика</h2>
-      <div class="card-body">
-        <div class="hint">Показывает статистику причин отбраковки строк в фильтре.</div>
-        <div class="btn-row">
-          <button class="btn" id="refreshCollectorDebug">Обновить debug</button>
-          <button class="btn btn-danger" id="clearCollectorDebug">Очистить debug</button>
-        </div>
-        <div class="coverage-box" id="collectorDebugDashboard">Загрузка...</div>
-      </div>
-    </section>
+      <section class="stack" data-page="dictionary" aria-labelledby="dictionaryTitle" hidden>
+        <header class="heading"><h1 id="dictionaryTitle" tabindex="-1">Словарь</h1><p class="muted">Встроенный словарь поставляется в составе расширения. Свои переводы имеют приоритет при совпадении ключей.</p></header>
+        <section class="card">
+          <h2>Состояние словаря</h2>
+          <dl class="details-list">
+            <div><dt>Версия</dt><dd class="mono" id="dictionaryVersion">—</dd></div>
+            <div><dt>Встроенные записи</dt><dd id="bundledCount">—</dd></div>
+            <div><dt>Пользовательские записи</dt><dd id="customCount">—</dd></div>
+            <div><dt>Записи после объединения</dt><dd id="effectiveCount">—</dd></div>
+          </dl>
+          <div class="actions">
+            <a class="button" href="#custom">Открыть свои переводы</a>
+            <button class="button" id="persistBundled" type="button" data-advanced hidden>Обновить локальную копию</button>
+          </div>
+        </section>
+      </section>
 
-    <section class="card">
-      <div class="card-body">
-        <div class="btn-row">
-          <button class="btn btn-primary" id="save">Сохранить</button>
-          <button class="btn btn-danger admin-only" id="reset">Сбросить (очистить пользовательский словарь)</button>
+      <section class="stack" data-page="custom" aria-labelledby="customTitle" hidden>
+        <header class="heading"><h1 id="customTitle" tabindex="-1">Пользовательские переводы</h1><p class="muted">Укажите пары «английская строка → русский перевод». Словарь хранится в этом браузере.</p></header>
+        <section class="card">
+          <h2>Редактор JSON</h2>
+          <fieldset class="stack" id="customEditor" disabled>
+            <legend class="visually-hidden">Пользовательский словарь</legend>
+            <div class="field">
+              <label for="customTranslations">Пары переводов</label>
+              <textarea class="control" id="customTranslations" spellcheck="false" placeholder='{ "Compare": "Сравнить" }'></textarea>
+              <p class="muted small" id="customDraftStatus"></p>
+            </div>
+            <div class="actions">
+              <button class="button primary" id="saveDictionary" type="button">Сохранить переводы</button>
+              <button class="button" type="button" id="importDictionary">Импорт JSON</button>
+              <input type="file" accept=".json,application/json" id="dictionaryFile" hidden>
+              <button class="button" id="exportDictionary" type="button">Скачать JSON</button>
+              <button class="button danger" id="clearDictionary" type="button">Очистить словарь</button>
+            </div>
+          </fieldset>
+        </section>
+      </section>
+
+      <section class="stack" data-page="coverage" aria-labelledby="coverageTitle" hidden>
+        <header class="heading"><h1 id="coverageTitle" tabindex="-1">Покрытие перевода</h1><p class="muted">Статистика по уникальным строкам интерфейса, замеченным на посещённых страницах GitHub.</p></header>
+        <section class="card">
+          <div class="card-heading"><h2>Общее покрытие</h2><p class="muted small" id="coverageInfo">Загрузка…</p></div>
+          <dl class="metrics">
+            <div><dt>Покрытие</dt><dd id="percent">—</dd></div>
+            <div><dt>Переведено</dt><dd id="translatedCount">—</dd></div>
+            <div><dt>Пропущено</dt><dd id="untranslatedCount">—</dd></div>
+          </dl>
+          <div class="actions">
+            <button class="button" id="refreshCoverage" type="button">Обновить</button>
+            <button class="button" id="exportCoverage" type="button">Скачать отчёт</button>
+          </div>
+        </section>
+        <div class="two-columns">
+          <section class="card">
+            <h2>Разделы GitHub</h2>
+            <div id="coverageDashboard"></div>
+          </section>
+          <section class="card">
+            <h2>Динамика покрытия</h2>
+            <div id="coverageHistory"></div>
+          </section>
         </div>
-        <div class="status-wrap">
-          <span id="status" class="hint"></span>
-        </div>
-      </div>
-    </section>
+        <section class="card" data-advanced hidden>
+          <h2>Экспорт покрытия</h2>
+          <div class="actions">
+            <label for="coverageSectionSelect">Раздел GitHub</label>
+            <select id="coverageSectionSelect" class="control">
+              <option value="repo_home">Репозитории</option>
+              <option value="issues">Задачи</option>
+              <option value="pr">Запросы на слияние</option>
+              <option value="settings">Настройки</option>
+              <option value="other">Прочее</option>
+            </select>
+            <button class="button" id="copyCoverageSection" type="button">Копировать раздел</button>
+            <button class="button" id="copyCoverage" type="button">Копировать всё</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="stack" data-page="audit" aria-labelledby="auditTitle" data-advanced hidden>
+        <header class="heading"><h1 id="auditTitle" tabindex="-1">Аудит GitHub</h1><p class="muted">Проверяйте перевод на страницах GitHub и разбирайте пропущенные строки.</p></header>
+        <section class="card">
+          <h2>Автоматическая проверка</h2>
+          <p id="autoAuditStatus" role="status" class="muted">Загрузка…</p>
+          <progress id="auditProgress" aria-label="Ход проверки" hidden></progress>
+          <div class="actions">
+            <button class="button primary" id="startAutoAudit" type="button">Запустить проверку</button>
+            <button class="button" id="stopAutoAudit" type="button" disabled>Остановить</button>
+          </div>
+          <div class="field">
+            <label for="auditStatusFilter">История проверок</label>
+            <select class="control" id="auditStatusFilter">
+              <option value="">Все статусы</option>
+              <option value="completed">Завершены</option>
+              <option value="stopped">Остановлены</option>
+              <option value="interrupted">Прерваны</option>
+              <option value="partial">Частично выполнены</option>
+              <option value="failed">Ошибки</option>
+            </select>
+          </div>
+          <div id="auditHistory"></div>
+        </section>
+        <section class="card">
+          <h2>Непереведённые строки</h2>
+          <form id="reportFilters" class="stack">
+            <div class="filters">
+              <div class="field"><label for="reportSection">Раздел</label><select id="reportSection" class="control" name="section"><option value="">Все разделы</option><option value="repo_home">Репозитории</option><option value="issues">Задачи</option><option value="pr">Запросы на слияние</option><option value="settings">Настройки</option><option value="other">Прочее</option></select></div>
+              <div class="field"><label for="reportSource">Источник</label><select id="reportSource" class="control" name="source"><option value="">Все источники</option><option value="text">Текст</option><option value="attr:title">title</option><option value="attr:aria-label">aria-label</option><option value="attr:placeholder">placeholder</option><option value="legacy">Архив</option></select></div>
+              <div class="field"><label for="reportFrequency">Частота от</label><input class="control" type="number" id="reportFrequency" name="minCount" min="1" step="1" value="1"></div>
+              <div class="field"><label for="reportUrl">URL страницы</label><input class="control" type="url" id="reportUrl" name="url" placeholder="https://github.com/settings" maxlength="2048"></div>
+              <div class="field"><label for="reportSince">Дата от</label><input class="control" type="date" name="since" id="reportSince"></div>
+              <div class="field"><label for="reportUntil">Дата до</label><input class="control" type="date" name="until" id="reportUntil"></div>
+            </div>
+            <div class="actions">
+              <button class="button primary" id="refreshUntranslated" type="submit">Применить фильтры</button>
+              <button class="button" type="reset">Сбросить фильтры</button>
+            </div>
+          </form>
+          <p class="muted small" id="reportCount" aria-live="polite"></p>
+          <div id="untranslated"></div>
+          <div class="actions">
+            <button class="button" id="exportUntranslated" type="button">Скачать отчёт</button>
+            <button class="button" id="copyUntranslated" type="button">Копировать JSON-шаблон</button>
+            <button class="button" id="copyUntranslatedReport" type="button">Копировать отчёт</button>
+            <button class="button" id="pruneUntranslated" type="button">Удалить неподходящие строки</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="stack" data-page="diagnostics" aria-labelledby="diagnosticsTitle" hidden>
+        <header class="heading"><h1 id="diagnosticsTitle" tabindex="-1">Диагностика</h1><p class="muted">Состояние расширения и локальный отчёт для отладки.</p></header>
+        <section class="card">
+          <h2>Состояние компонентов</h2>
+          <dl class="details-list">
+            <div><dt>Расширение</dt><dd id="diagnosticsVersion">—</dd></div>
+            <div><dt>Фоновый процесс</dt><dd id="workerStatus">Проверяется…</dd></div>
+            <div><dt>Словарь</dt><dd id="diagnosticsDictionary">—</dd></div>
+          </dl>
+          <div class="actions">
+            <button class="button" id="refreshDiagnostics" type="button">Проверить состояние</button>
+            <button class="button" id="exportDiagnostics" type="button">Скачать диагностику</button>
+          </div>
+          <p class="muted small">Отчёт содержит версии, настройки и сводные счётчики. Тексты страниц и пользовательские переводы в него не входят.</p>
+        </section>
+        <section class="card" data-advanced hidden>
+          <h2>Сбор пропущенных строк</h2>
+          <fieldset class="stack" id="collectorSettings" disabled>
+            <legend class="visually-hidden">Параметры сборщика</legend>
+            <label class="toggle-row" for="collectUntranslated"><span class="toggle-copy"><strong>Собирать пропущенные строки</strong><span class="muted small">Сохранять замеченные строки интерфейса на этом устройстве.</span></span><input type="checkbox" role="switch" class="switch" id="collectUntranslated" aria-label="Собирать пропущенные строки"></label>
+            <label class="toggle-row" for="collectorRelaxedMode"><span class="toggle-copy"><strong>Ослабленные фильтры сбора</strong><span class="muted small">Собирать больше кандидатов в пределах защитных правил.</span></span><input type="checkbox" role="switch" class="switch" id="collectorRelaxedMode" aria-label="Ослабленные фильтры сбора"></label>
+            <label class="toggle-row" for="debugCollector"><span class="toggle-copy"><strong>Причины исключения строк</strong><span class="muted small">Записывать, почему сборщик пропускает кандидатов.</span></span><input type="checkbox" role="switch" class="switch" id="debugCollector" aria-label="Причины исключения строк"></label>
+            <div class="actions"><button type="button" class="button primary" id="saveCollector">Сохранить параметры сбора</button></div>
+          </fieldset>
+        </section>
+        <section class="card" data-advanced hidden>
+          <div class="card-heading"><h2>Отладка сборщика</h2><p class="muted small">Сводка правил, по которым исключены строки.</p></div>
+          <div id="collectorDebugDashboard"></div>
+          <div class="actions"><button class="button" id="refreshCollectorDebug" type="button">Обновить отладку</button></div>
+        </section>
+      </section>
+
+      <section class="stack" data-page="storage" aria-labelledby="storageTitle" hidden>
+        <header class="heading"><h1 id="storageTitle" tabindex="-1">Хранилище</h1><p class="muted">Управляйте резервными копиями и локальными данными OctoRU.</p></header>
+        <section class="card">
+          <h2>Резервная копия</h2>
+          <p class="muted">Копия включает текущие настройки и сохранённые пользовательские переводы.</p>
+          <div class="actions">
+            <button type="button" class="button" id="exportBackup">Скачать копию</button>
+            <button type="button" class="button" id="restoreBackup">Восстановить из файла</button>
+            <input type="file" accept=".json,application/json" id="backupFile" hidden>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-heading"><h2>Очистка данных</h2><p class="muted">Отчёты могут снова наполняться при посещении страниц GitHub.</p></div>
+          <div class="actions">
+            <button class="button danger" id="clearCoverage" type="button">Очистить покрытие</button>
+            <button class="button danger" id="clearUntranslated" type="button" data-advanced hidden>Очистить пропущенные строки</button>
+            <button class="button danger" id="clearCollectorDebug" type="button" data-advanced hidden>Очистить отладку</button>
+            <button class="button danger" id="reset" type="button" data-advanced hidden>Сбросить настройки и словарь</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="stack" data-page="about" aria-labelledby="aboutTitle" hidden>
+        <header class="heading"><h1 id="aboutTitle" tabindex="-1">О проекте</h1><p class="muted">OctoRU переводит интерфейс GitHub на русский.</p></header>
+        <section class="card">
+          <h2>OctoRU <span id="extensionVersion"></span></h2>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/poberezkij/OctoRU" target="_blank" rel="noopener noreferrer">Репозиторий и документация</a>
+            <a class="button" href="https://github.com/poberezkij/OctoRU/releases" target="_blank" rel="noopener noreferrer">Версии на GitHub</a>
+            <a class="button" href="https://github.com/poberezkij/OctoRU/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Лицензия</a>
+          </div>
+        </section>
+      </section>
+    </main>
   </div>
 
-  <script src="options.js"></script>
+  <p id="status" role="status" class="notice toast"></p>
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <form method="dialog" class="stack">
+      <h2 id="confirmTitle">Подтвердите действие</h2>
+      <p id="confirmText"></p>
+      <div class="actions">
+        <button class="button" value="cancel" autofocus>Отмена</button>
+        <button class="button danger" value="confirm" id="confirmSubmit">Подтвердить</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="options.js"></script>
 </body>
 </html>

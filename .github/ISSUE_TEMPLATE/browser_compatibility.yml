@@ -1,0 +1,54 @@
+name: Совместимость с браузером
+description: Сообщить о проблеме установки или работы OctoRU в конкретном браузере
+title: "[Совместимость] "
+body:
+  - type: input
+    id: browser
+    attributes:
+      label: Браузер
+      description: Укажите название полностью, например Opera GX вместо Opera.
+    validations:
+      required: true
+  - type: input
+    id: browser-version
+    attributes:
+      label: Версия браузера
+      description: Посмотрите её в меню браузера «О браузере».
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: Версия OctoRU
+      description: Указана в списке расширений или в названии скачанного ZIP.
+    validations:
+      required: true
+  - type: input
+    id: operating-system
+    attributes:
+      label: Операционная система
+      placeholder: Например, Windows 11 или Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: latest-browser
+    attributes:
+      label: Проверяли на актуальной стабильной версии браузера?
+      options:
+        - Да, проблема повторяется
+        - Да, проблема исчезла
+        - Пока не проверял или обновление недоступно
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Где возник сбой и как его повторить?
+      description: Укажите этап, например установку, запуск, перевод страницы, меню или настройки. Добавьте сообщение браузера, если оно было.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Дополнительные сведения
+      description: По желанию приложите снимок, публичный адрес страницы или результат проверки в другом браузере.

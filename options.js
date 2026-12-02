@@ -1,4 +1,14 @@
-﻿const DEFAULTS = {
+import {
+  byId, callBackground, copyText, downloadFile, formatDate, formatNumber,
+  prettyJson, readJsonFile, renderEnabled, text, validateBackup, validateDictionary, writeStatus
+} from "./src/ui/client.mjs";
+import { createNavigation } from "./src/ui/navigation.mjs";
+import {
+  formatCoverageReport, formatUntranslatedReport, renderAuditHistory, renderCollectorDebug,
+  renderCoverage, renderCoverageSummary, renderUntranslated
+} from "./src/ui/analytics.mjs";
+
+const DEFAULTS = {
   enabled: true,
   translateAttributes: true,
   glossaryMode: false,
@@ -6,529 +16,376 @@
   strictUiOnlyMode: true,
   collectorRelaxedMode: false,
   debugCollector: false,
-  adminMode: false,
-  customTranslations: {}
+  adminMode: false
 };
+const translationFields = ["translateAttributes", "strictUiOnlyMode", "glossaryMode"];
+const collectorFields = ["collectUntranslated", "collectorRelaxedMode", "debugCollector"];
+const version = chrome.runtime.getManifest().version;
+const status = byId("status");
+const dictionaryInput = byId("customTranslations");
+const reportFilters = byId("reportFilters");
+let storedSettings = null;
+let lastAuditHistory = [];
+let auditPoll = null;
+let reportState;
+let appliedReportFilters;
+let reportRead = 0;
+let statusTimer;
 
-function $(id) {
-  return document.getElementById(id);
+function notify(message, type = "ok") {
+  clearTimeout(statusTimer);
+  writeStatus(status, message, type);
+  if (type === "ok") statusTimer = setTimeout(() => writeStatus(status, ""), 4000);
 }
 
-function setStatus(text, ok = true) {
-  const el = $("status");
-  el.textContent = text;
-  el.className = ok ? "ok" : "err";
-  setTimeout(() => {
-    el.textContent = "";
-    el.className = "hint";
-  }, 2500);
+function notifyError(error) {
+  notify(error.message || "Не удалось выполнить действие", "error");
 }
 
-function prettyJson(obj) {
-  return JSON.stringify(obj, null, 2);
-}
-
-function toTemplateObject(list) {
-  const obj = {};
-  for (const k of list) obj[k] = "";
-  return obj;
-}
-
-let lastUntranslatedTemplateText = prettyJson({});
-let lastUntranslatedReportText = "";
-
-function formatCoverageBlock(coverage) {
-  const names = {
-    repo_home: "repo_home",
-    issues: "issues",
-    pr: "pr",
-    settings: "settings",
-    other: "other"
-  };
-  const c = coverage || {};
-  const sections = c.sections || {};
-  const totals = c.totals || {};
-  const lines = [];
-
-  lines.push(`TOTAL: ${totals.percent ?? 0}% (${totals.translatedCount ?? 0}/${totals.total ?? 0})`);
-  lines.push("");
-
-  for (const key of ["repo_home", "issues", "pr", "settings", "other"]) {
-    const row = sections[key] || {};
-    lines.push(
-      `${names[key]}: ${row.percent ?? 0}% (${row.translatedCount ?? 0}/${row.total ?? 0}), untranslated=${row.untranslatedCount ?? 0}`
-    );
-  }
-
-  lines.push("");
-  lines.push("UNTRANSLATED SAMPLE:");
-  for (const key of ["repo_home", "issues", "pr", "settings", "other"]) {
-    const row = sections[key] || {};
-    const list = Array.isArray(row.untranslated) ? row.untranslated : [];
-    lines.push(`[${names[key]}]`);
-    if (!list.length) {
-      lines.push("- (empty)");
-      continue;
-    }
-    for (const item of list.slice(0, 25)) lines.push(`- ${item}`);
-    if (list.length > 25) lines.push(`- ... +${list.length - 25} more`);
-  }
-
-  if (c.updatedAt) {
-    lines.push("");
-    lines.push(`UPDATED: ${c.updatedAt}`);
-  }
-
-  return lines.join("\n");
-}
-
-function formatCoverageSectionBlock(coverage, section) {
-  const c = coverage || {};
-  const row = (c.sections || {})[section] || {};
-  const lines = [];
-  lines.push(`[${section}]`);
-  lines.push(`${row.percent ?? 0}% (${row.translatedCount ?? 0}/${row.total ?? 0})`);
-  lines.push(`untranslated=${row.untranslatedCount ?? 0}`);
-  lines.push("");
-  lines.push("UNTRANSLATED:");
-  const list = Array.isArray(row.untranslated) ? row.untranslated : [];
-  if (!list.length) lines.push("- (empty)");
-  else for (const item of list) lines.push(`- ${item}`);
-  return lines.join("\n");
-}
-
-function formatCollectorDebugBlock(debug) {
-  const d = debug || {};
-  const reasons = d.reasons || {};
-  const samples = d.samples || {};
-  const rows = Object.entries(reasons).sort((a, b) => b[1] - a[1]);
-  const lines = [];
-  lines.push(`TOTAL REASONS: ${rows.length}`);
-  lines.push("");
-  if (!rows.length) {
-    lines.push("(empty)");
-  } else {
-    for (const [reason, count] of rows) {
-      lines.push(`${reason}: ${count}`);
-      const list = Array.isArray(samples[reason]) ? samples[reason] : [];
-      for (const item of list.slice(0, 5)) lines.push(`- ${item}`);
-    }
-  }
-  if (d.updatedAt) {
-    lines.push("");
-    lines.push(`UPDATED: ${d.updatedAt}`);
-  }
-  return lines.join("\n");
-}
-
-async function copyToClipboard(text) {
-  if (!navigator.clipboard?.writeText) {
-    throw new Error("Буфер обмена недоступен в этом браузере");
-  }
-  await navigator.clipboard.writeText(text);
-  setStatus("Скопировано", true);
-}
-
-function validateDict(dict) {
-  if (dict == null) return {};
-  if (typeof dict !== "object" || Array.isArray(dict)) {
-    throw new Error('Ожидается JSON-объект вида { "English": "Русский" }');
-  }
-  const looksBroken = (s) => {
-    const t = String(s || "").trim();
-    if (!t) return true;
-    const qCount = (t.match(/\?/g) || []).length;
-    return qCount >= 3 && /^[\s?.,:;!'"`(){}\[\]\-_/\\]+$/.test(t);
-  };
-  const out = {};
-  for (const [k, v] of Object.entries(dict)) {
-    if (typeof k !== "string") continue;
-    if (typeof v !== "string") throw new Error(`Значение для ключа "${k}" должно быть строкой`);
-    const kk = k.trim();
-    const vv = v.trim();
-    if (!kk || !vv) continue;
-    if (looksBroken(vv)) continue;
-    out[kk] = vv;
-  }
-  return out;
-}
-
-function bgSend(msg) {
+function confirmAction(message, label) {
+  const dialog = byId("confirmDialog");
+  text("confirmText", message);
+  text("confirmSubmit", label);
+  dialog.returnValue = "cancel";
+  dialog.showModal();
   return new Promise((resolve) => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true });
+  });
+}
+
+function bindAction(id, task) {
+  const button = byId(id);
+  button.addEventListener("click", async () => {
+    button.disabled = true;
     try {
-      chrome.runtime.sendMessage(msg, (res) => {
-        const err = chrome.runtime.lastError;
-        if (err) return resolve({ ok: false, error: err.message || "runtime_message_failed" });
-        resolve(res);
-      });
-    } catch (e) {
-      resolve({ ok: false, error: String(e?.message || e) });
+      await task();
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      button.disabled = false;
     }
   });
 }
 
-async function loadUntranslatedInto(textarea) {
-  const res = await bgSend({ type: "ghruGetUntranslatedReport", limit: 600 });
-  if (!res?.ok) throw new Error("Не удалось получить отчёт по непереведённым строкам");
-  const report = res.report || {};
-  const entries = Array.isArray(report.entries) ? report.entries : [];
-  const keys = entries.map((row) => row?.key).filter((v) => typeof v === "string" && v.trim());
-  lastUntranslatedTemplateText = prettyJson(toTemplateObject(keys));
-  lastUntranslatedReportText = formatUntranslatedReportBlock(report);
-  textarea.value = lastUntranslatedReportText;
+function showSettings() {
+  const { enabled, strictUiOnlyMode, adminMode } = storedSettings;
+  const toggle = byId("enabled");
+  toggle.checked = enabled;
+  renderEnabled(enabled);
+  text("strictState", strictUiOnlyMode ? "Только интерфейс" : "Строгий режим выключен");
+  byId("strictState").hidden = false;
+  byId("adminMode").checked = adminMode;
+  byId("modeHint").textContent = adminMode ? "Расширенные настройки" : "Основные настройки";
+  navigation.setAdvanced(adminMode);
 }
 
-function topCounterEntries(counter, limit = 2) {
-  const rows = Object.entries(counter && typeof counter === "object" ? counter : {});
-  rows.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return rows.slice(0, limit);
+function fillSettings(settings, dictionary) {
+  storedSettings = { ...DEFAULTS, ...settings };
+  for (const key of [...translationFields, ...collectorFields]) byId(key).checked = storedSettings[key];
+  dictionaryInput.value = prettyJson(dictionary || {});
+  text("customDraftStatus", "");
+  for (const id of ["enabled", "adminMode", "translationSettings", "collectorSettings", "customEditor"]) byId(id).disabled = false;
+  showSettings();
 }
 
-function formatCounterInline(counter, fallback = "-") {
-  const rows = topCounterEntries(counter, 2);
-  if (!rows.length) return fallback;
-  return rows.map(([k, n]) => `${k}(${n})`).join(", ");
+async function loadSettings() {
+  const { settings, customTranslations } = await callBackground("ghruGetSettings");
+  fillSettings(settings, customTranslations);
 }
 
-function formatUntranslatedReportBlock(report) {
-  const r = report || {};
-  const entries = Array.isArray(r.entries) ? r.entries : [];
-  const lines = [];
-  lines.push(`TOTAL UNIQUE: ${r.totalUnique ?? entries.length}`);
-  lines.push(`SHOWING: ${entries.length}`);
-  if (r.updatedAt) lines.push(`UPDATED: ${r.updatedAt}`);
-  lines.push("");
-
-  if (!entries.length) {
-    lines.push("(empty)");
-    return lines.join("\n");
-  }
-
-  let i = 1;
-  for (const row of entries) {
-    const key = String(row?.key || "").trim();
-    if (!key) continue;
-    lines.push(`${i}. [${row?.count ?? 0}] ${key}`);
-    lines.push(`   section: ${formatCounterInline(row?.sections)}`);
-    lines.push(`   source: ${formatCounterInline(row?.sources)}`);
-    const topUrl = topCounterEntries(row?.urls, 1)[0];
-    if (topUrl) lines.push(`   url: ${topUrl[0]} (${topUrl[1]})`);
-    const topSelector = topCounterEntries(row?.selectors, 1)[0];
-    if (topSelector) lines.push(`   selector: ${topSelector[0]} (${topSelector[1]})`);
-    if (row?.lastSeenAt) lines.push(`   last_seen: ${row.lastSeenAt}`);
-    lines.push("");
-    i += 1;
-  }
-
-  return lines.join("\n").trimEnd();
+async function loadDashboard() {
+  const { dictionary, coverage, settings } = await callBackground("ghruGetDashboard");
+  renderCoverageSummary(coverage);
+  text("dictionaryVersion", dictionary.version || "—");
+  for (const key of ["bundledCount", "customCount", "effectiveCount"]) text(key, formatNumber(dictionary[key]));
+  text("workerStatus", "Доступен");
+  text("diagnosticsDictionary", dictionary.version || "Данные о версии отсутствуют");
+  return { dictionary, coverage, settings };
 }
 
-async function getCoverageData() {
-  const res = await bgSend({ type: "ghruGetCoverage" });
-  if (!res?.ok) throw new Error("Не удалось получить покрытие");
-  return res.coverage;
-}
-
-async function loadCoverageInto(el) {
+async function refreshDashboard() {
   try {
-    const coverage = await getCoverageData();
-    el.textContent = formatCoverageBlock(coverage);
-  } catch {
-    el.textContent = "Не удалось загрузить dashboard покрытия";
+    return await loadDashboard();
+  } catch (error) {
+    text("workerStatus", "Недоступен");
+    text("homeCoverageInfo", "Не удалось получить статистику");
+    text("coverageInfo", "Не удалось получить статистику");
+    throw error;
   }
 }
 
-async function loadCollectorDebugInto(el) {
-  const res = await bgSend({ type: "ghruGetCollectorDebug" });
-  if (!res?.ok) {
-    el.textContent = "Не удалось загрузить debug коллектора";
-    return;
-  }
-  el.textContent = formatCollectorDebugBlock(res.debug);
+async function loadCoverage() {
+  const { coverage } = await callBackground("ghruGetCoverage");
+  renderCoverage(coverage);
+  return coverage;
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
-  const translateAttributes = $("translateAttributes");
-  const glossaryMode = $("glossaryMode");
-  const collectUntranslated = $("collectUntranslated");
-  const strictUiOnlyMode = $("strictUiOnlyMode");
-  const collectorRelaxedMode = $("collectorRelaxedMode");
-  const debugCollector = $("debugCollector");
-  const modeHint = $("modeHint");
-  const enableAdminMode = $("enableAdminMode");
-  const disableAdminMode = $("disableAdminMode");
-  const customTranslations = $("customTranslations");
-  const untranslated = $("untranslated");
-  const coverageDashboard = $("coverageDashboard");
-  const collectorDebugDashboard = $("collectorDebugDashboard");
-  const coverageSectionSelect = $("coverageSectionSelect");
-  const autoAuditStatus = $("autoAuditStatus");
+async function loadCollectorDebug() {
+  const { debug } = await callBackground("ghruGetCollectorDebug");
+  renderCollectorDebug(debug);
+}
 
-  let currentEnabled = true;
-  let currentAdminMode = false;
-  let autoAuditPollTimer = null;
-
-  function applyAdminModeUi() {
-    document.body.classList.toggle("admin-mode", !!currentAdminMode);
-    if (modeHint) {
-      modeHint.textContent = currentAdminMode
-        ? "Режим администратора включён: доступны расширенные разделы (аудит, debug, dashboard)."
-        : "Обычный режим: видны только основные настройки для пользователей.";
-    }
+function getFilters() {
+  const values = new FormData(reportFilters);
+  const filters = {};
+  for (const [key, raw] of values) {
+    const value = raw.trim();
+    if (value) filters[key] = key === "minCount" ? Number(value) : value;
   }
-
-  function setAutoAuditStatusText(state) {
-    if (!autoAuditStatus) return;
-    if (!state?.running) {
-      autoAuditStatus.textContent = "Авто-проверка: не запущена";
-      return;
-    }
-    autoAuditStatus.textContent = `Авто-проверка: ${state.currentIndex || 0}/${state.total || 0} ${state.currentUrl || ""}`.trim();
+  if (filters.since && filters.until && filters.since > filters.until) {
+    throw new Error("Конечная дата должна быть не раньше начальной");
   }
+  return filters;
+}
 
-  async function refreshAutoAuditState() {
-    const res = await bgSend({ type: "ghruGetAutoAuditState" });
-    if (!res?.ok) return;
-    setAutoAuditStatusText(res.state);
-    if (!res.state?.running && autoAuditPollTimer) {
-      clearInterval(autoAuditPollTimer);
-      autoAuditPollTimer = null;
-    }
-  }
+async function loadUntranslated(filters = getFilters()) {
+  const request = ++reportRead;
+  const { report } = await callBackground("ghruGetUntranslatedReport", { limit: 150, filters });
+  if (request !== reportRead) return;
+  appliedReportFilters = filters;
+  reportState = report;
+  renderUntranslated(report);
+}
 
-  function ensureAutoAuditPolling() {
-    if (autoAuditPollTimer) return;
-    autoAuditPollTimer = setInterval(() => {
-      refreshAutoAuditState().catch(() => void 0);
-    }, 1200);
-  }
+async function getDisplayedReport() {
+  if (reportState) return reportState;
+  const { report } = await callBackground("ghruGetUntranslatedReport", { limit: 150, filters: getFilters() });
+  return report;
+}
 
-  const state = await bgSend({ type: "ghruGetSettings" });
-  if (state?.ok) {
-    const s = { ...DEFAULTS, ...(state.settings || {}) };
-    currentEnabled = !!s.enabled;
-    currentAdminMode = !!s.adminMode;
-    translateAttributes.checked = !!s.translateAttributes;
-    glossaryMode.checked = !!s.glossaryMode;
-    collectUntranslated.checked = !!s.collectUntranslated;
-    strictUiOnlyMode.checked = s.strictUiOnlyMode !== false;
-    collectorRelaxedMode.checked = !!s.collectorRelaxedMode;
-    debugCollector.checked = !!s.debugCollector;
-    customTranslations.value = prettyJson(state.customTranslations || {});
+async function getExportReport() {
+  const filters = appliedReportFilters || getFilters();
+  const { report } = await callBackground("ghruGetUntranslatedReport", { limit: 2000, filters });
+  return report;
+}
+
+async function updateAudit() {
+  const { state } = await callBackground("ghruGetAutoAuditState");
+  const start = byId("startAutoAudit");
+  const stop = byId("stopAutoAudit");
+  const progress = byId("auditProgress");
+  lastAuditHistory = state.history || [];
+  renderAuditHistory(lastAuditHistory, byId("auditStatusFilter").value);
+  start.disabled = state.running;
+  stop.disabled = !state.running;
+  progress.hidden = !state.running;
+  if (state.running) {
+    progress.max = state.total || 1;
+    progress.value = state.currentIndex || 0;
+    text("autoAuditStatus", `Выполняется · ${progress.value} из ${state.total || 0}`);
   } else {
-    chrome.storage.sync.get(DEFAULTS, (res) => {
-      translateAttributes.checked = !!res.translateAttributes;
-      glossaryMode.checked = !!res.glossaryMode;
-      collectUntranslated.checked = !!res.collectUntranslated;
-      strictUiOnlyMode.checked = res.strictUiOnlyMode !== false;
-      collectorRelaxedMode.checked = !!res.collectorRelaxedMode;
-      debugCollector.checked = !!res.debugCollector;
-      currentAdminMode = !!res.adminMode;
-      customTranslations.value = prettyJson(res.customTranslations || {});
-      applyAdminModeUi();
-    });
+    text("autoAuditStatus", "Сейчас проверки нет.");
   }
-  applyAdminModeUi();
-
-  try {
-    await loadUntranslatedInto(untranslated);
-  } catch {
-    lastUntranslatedTemplateText = prettyJson({});
-    lastUntranslatedReportText = "Не удалось загрузить отчёт";
-    untranslated.value = lastUntranslatedReportText;
+  clearTimeout(auditPoll);
+  if (state.running && location.hash === "#audit" && storedSettings?.adminMode) {
+    auditPoll = setTimeout(() => { void updateAudit().catch(notifyError); }, 2000);
   }
-  await loadCoverageInto(coverageDashboard);
-  await loadCollectorDebugInto(collectorDebugDashboard);
-  await refreshAutoAuditState();
+}
 
-  $("save").addEventListener("click", async () => {
-    try {
-      const raw = customTranslations.value.trim();
-      const parsed = raw ? JSON.parse(raw) : {};
-      const dict = validateDict(parsed);
-      const payloadSettings = {
-        enabled: currentEnabled,
-        translateAttributes: !!translateAttributes.checked,
-        glossaryMode: !!glossaryMode.checked,
-        collectUntranslated: !!collectUntranslated.checked,
-        strictUiOnlyMode: strictUiOnlyMode.checked !== false,
-        collectorRelaxedMode: !!collectorRelaxedMode.checked,
-        debugCollector: !!debugCollector.checked,
-        adminMode: !!currentAdminMode
-      };
-      const res = await bgSend({ type: "ghruSaveSettings", settings: payloadSettings, customTranslations: dict });
-      if (!res?.ok) throw new Error(res?.error || "Не удалось сохранить настройки");
-      setStatus("Готово", true);
-    } catch (e) {
-      setStatus(e?.message || "Не удалось сохранить настройки", false);
-    }
-  });
-
-  $("reset").addEventListener("click", async () => {
-    const res = await bgSend({
-      type: "ghruSaveSettings",
-      settings: {
-        enabled: currentEnabled,
-        translateAttributes: DEFAULTS.translateAttributes,
-        glossaryMode: DEFAULTS.glossaryMode,
-        collectUntranslated: DEFAULTS.collectUntranslated,
-        strictUiOnlyMode: DEFAULTS.strictUiOnlyMode,
-        collectorRelaxedMode: DEFAULTS.collectorRelaxedMode,
-        debugCollector: DEFAULTS.debugCollector,
-        adminMode: DEFAULTS.adminMode
-      },
-      customTranslations: {}
-    });
-    if (res?.ok) {
-      translateAttributes.checked = DEFAULTS.translateAttributes;
-      glossaryMode.checked = DEFAULTS.glossaryMode;
-      collectUntranslated.checked = DEFAULTS.collectUntranslated;
-      strictUiOnlyMode.checked = DEFAULTS.strictUiOnlyMode;
-      collectorRelaxedMode.checked = DEFAULTS.collectorRelaxedMode;
-      debugCollector.checked = DEFAULTS.debugCollector;
-      currentAdminMode = DEFAULTS.adminMode;
-      applyAdminModeUi();
-      customTranslations.value = prettyJson({});
-      setStatus("Готово", true);
-    } else {
-      setStatus("Ошибка", false);
-    }
-  });
-
-  $("refreshUntranslated")?.addEventListener("click", async () => {
-    try {
-      await loadUntranslatedInto(untranslated);
-      setStatus("Готово", true);
-    } catch (e) {
-      setStatus(e?.message || "Ошибка", false);
-    }
-  });
-
-  $("copyUntranslated")?.addEventListener("click", async () => {
-    try {
-      await copyToClipboard(lastUntranslatedTemplateText || prettyJson({}));
-    } catch (e) {
-      setStatus(e?.message || "Не удалось скопировать", false);
-    }
-  });
-
-  $("copyUntranslatedReport")?.addEventListener("click", async () => {
-    try {
-      await copyToClipboard(lastUntranslatedReportText || untranslated.value || "");
-    } catch (e) {
-      setStatus(e?.message || "Не удалось скопировать", false);
-    }
-  });
-
-  $("startAutoAudit")?.addEventListener("click", async () => {
-    const res = await bgSend({ type: "ghruStartAutoAudit" });
-    if (!res?.ok) {
-      setStatus(res?.error || "Не удалось запустить проверку", false);
-      return;
-    }
-    ensureAutoAuditPolling();
-    await refreshAutoAuditState();
-    setStatus("Готово", true);
-  });
-
-  $("stopAutoAudit")?.addEventListener("click", async () => {
-    const res = await bgSend({ type: "ghruStopAutoAudit" });
-    if (!res?.ok) {
-      setStatus("Ошибка", false);
-      return;
-    }
-    await refreshAutoAuditState();
-    setStatus("Готово", true);
-  });
-
-  $("pruneUntranslated")?.addEventListener("click", async () => {
-    const res = await bgSend({ type: "ghruPruneUntranslated" });
-    try {
-      await loadUntranslatedInto(untranslated);
-    } catch {
-      untranslated.value = "Не удалось загрузить отчёт";
-    }
-    if (res?.ok) setStatus("Готово", true);
-    else setStatus("Ошибка", false);
-  });
-
-  $("clearUntranslated")?.addEventListener("click", async () => {
-    await bgSend({ type: "ghruClearUntranslated" });
-    lastUntranslatedTemplateText = prettyJson({});
-    lastUntranslatedReportText = "(empty)";
-    untranslated.value = "(empty)";
-    setStatus("Готово", true);
-  });
-
-  $("refreshCoverage")?.addEventListener("click", async () => {
-    await loadCoverageInto(coverageDashboard);
-    setStatus("Готово", true);
-  });
-
-  $("copyCoverage")?.addEventListener("click", async () => {
-    try {
-      const coverage = await getCoverageData();
-      await copyToClipboard(formatCoverageBlock(coverage));
-    } catch (e) {
-      setStatus(e?.message || "Не удалось скопировать", false);
-    }
-  });
-
-  $("copyCoverageSection")?.addEventListener("click", async () => {
-    try {
-      const section = String(coverageSectionSelect?.value || "other");
-      const coverage = await getCoverageData();
-      await copyToClipboard(formatCoverageSectionBlock(coverage, section));
-    } catch (e) {
-      setStatus(e?.message || "Не удалось скопировать", false);
-    }
-  });
-
-  $("clearCoverage")?.addEventListener("click", async () => {
-    await bgSend({ type: "ghruClearCoverage" });
-    await loadCoverageInto(coverageDashboard);
-    setStatus("Готово", true);
-  });
-
-  $("refreshCollectorDebug")?.addEventListener("click", async () => {
-    await loadCollectorDebugInto(collectorDebugDashboard);
-    setStatus("Готово", true);
-  });
-
-  $("clearCollectorDebug")?.addEventListener("click", async () => {
-    await bgSend({ type: "ghruClearCollectorDebug" });
-    await loadCollectorDebugInto(collectorDebugDashboard);
-    setStatus("Готово", true);
-  });
-
-  $("persistBundled")?.addEventListener("click", async () => {
-    const res = await bgSend({ type: "ghruPersistBundledDict" });
-    if (res?.ok) {
-      setStatus(res.changed ? "Словарь обновлён" : "Изменений нет", true);
-    } else {
-      setStatus(res?.error || "Не удалось сохранить словарь", false);
-    }
-  });
-
-  enableAdminMode?.addEventListener("click", async () => {
-    const res = await bgSend({ type: "ghruSetAdminMode", adminMode: true });
-    if (!res?.ok) {
-      setStatus("Ошибка", false);
-      return;
-    }
-    currentAdminMode = true;
-    applyAdminModeUi();
-    setStatus("Готово", true);
-  });
-
-  disableAdminMode?.addEventListener("click", async () => {
-    const res = await bgSend({ type: "ghruSetAdminMode", adminMode: false });
-    if (!res?.ok) {
-      setStatus("Ошибка", false);
-      return;
-    }
-    currentAdminMode = false;
-    applyAdminModeUi();
-    setStatus("Готово", true);
-  });
+const navigation = createNavigation((page) => {
+  clearTimeout(auditPoll);
+  clearTimeout(statusTimer);
+  writeStatus(status, "");
+  if (page === "coverage") void loadCoverage().catch(notifyError);
+  if (page === "audit") void Promise.all([updateAudit(), loadUntranslated()]).catch(notifyError);
+  if (page === "diagnostics" && storedSettings?.adminMode) void loadCollectorDebug().catch(notifyError);
 });
+
+function switchSetting(id, type, key) {
+  const input = byId(id);
+  input.addEventListener("change", async () => {
+    input.disabled = true;
+    try {
+      const response = await callBackground(type, { [key]: input.checked });
+      storedSettings[key] = response[key];
+      showSettings();
+      notify("Настройка сохранена");
+    } catch (error) {
+      input.checked = storedSettings[key];
+      notifyError(error);
+    } finally {
+      input.disabled = false;
+    }
+  });
+}
+
+function saveFields(id, fields) {
+  bindAction(id, async () => {
+    const settings = Object.fromEntries(fields.filter((key) => {
+      return storedSettings.adminMode || !byId(key).closest("[data-advanced]");
+    }).map((key) => [key, byId(key).checked]));
+    await callBackground("ghruSaveSettings", { settings });
+    Object.assign(storedSettings, settings);
+    showSettings();
+    notify("Настройки сохранены");
+  });
+}
+
+function parseDictionary() {
+  const raw = dictionaryInput.value.trim();
+  if (!raw) return {};
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new Error("Проверьте синтаксис JSON в редакторе");
+  }
+  return validateDictionary(value);
+}
+
+async function saveDictionary(dictionary) {
+  await callBackground("ghruSaveSettings", { customTranslations: dictionary });
+  dictionaryInput.value = prettyJson(dictionary);
+  text("customDraftStatus", "Переводы сохранены.");
+  await refreshDashboard();
+}
+
+function bindFile(actionId, inputId, task) {
+  const input = byId(inputId);
+  byId(actionId).addEventListener("click", () => input.click());
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      await task(await readJsonFile(file));
+    } catch (error) {
+      notifyError(error);
+    }
+  });
+}
+
+async function clipboard(value) {
+  await copyText(value);
+  notify("Скопировано");
+}
+
+function bindClear(id, type, prompt, refresh) {
+  bindAction(id, async () => {
+    if (!await confirmAction(prompt, "Очистить")) return;
+    await callBackground(type);
+    await refresh();
+    notify("Данные очищены");
+  });
+}
+
+text("extensionVersion", `v${version}`);
+text("diagnosticsVersion", `v${version}`);
+switchSetting("enabled", "ghruToggleEnabled", "enabled");
+switchSetting("adminMode", "ghruSetAdminMode", "adminMode");
+saveFields("save", translationFields);
+saveFields("saveCollector", collectorFields);
+
+dictionaryInput.addEventListener("input", () => text("customDraftStatus", "Есть несохранённые изменения."));
+bindAction("saveDictionary", async () => {
+  await saveDictionary(parseDictionary());
+  notify("Переводы сохранены");
+});
+bindFile("importDictionary", "dictionaryFile", (data) => {
+  const dictionary = validateDictionary(data);
+  dictionaryInput.value = prettyJson(dictionary);
+  text("customDraftStatus", `Загружено записей: ${formatNumber(Object.keys(dictionary).length)}. Нажмите «Сохранить переводы», чтобы применить.`);
+});
+bindAction("exportDictionary", () => downloadFile("OctoRU-translations.json", prettyJson(parseDictionary())));
+bindAction("clearDictionary", async () => {
+  if (!await confirmAction("Удалить все сохранённые пользовательские переводы?", "Очистить")) return;
+  await saveDictionary({});
+  notify("Пользовательский словарь очищен");
+});
+bindAction("persistBundled", async () => {
+  const { changed } = await callBackground("ghruPersistBundledDict");
+  await refreshDashboard();
+  notify(changed ? "Локальный словарь обновлён" : "Локальный словарь уже актуален");
+});
+
+bindAction("refreshCoverage", loadCoverage);
+bindAction("copyCoverage", async () => clipboard(formatCoverageReport(await loadCoverage())));
+bindAction("copyCoverageSection", async () => clipboard(formatCoverageReport(await loadCoverage(), byId("coverageSectionSelect").value)));
+bindAction("exportCoverage", async () => downloadFile("OctoRU-coverage.json", prettyJson(await loadCoverage())));
+
+byId("auditStatusFilter").addEventListener("change", (event) => renderAuditHistory(lastAuditHistory, event.target.value));
+byId("startAutoAudit").addEventListener("click", async () => {
+  byId("startAutoAudit").disabled = true;
+  try {
+    await callBackground("ghruStartAutoAudit");
+    await updateAudit();
+  } catch (error) {
+    byId("startAutoAudit").disabled = false;
+    notifyError(error);
+  }
+});
+byId("stopAutoAudit").addEventListener("click", async () => {
+  byId("stopAutoAudit").disabled = true;
+  try {
+    await callBackground("ghruStopAutoAudit");
+    await updateAudit();
+    await loadUntranslated();
+  } catch (error) {
+    byId("stopAutoAudit").disabled = false;
+    notifyError(error);
+  }
+});
+reportFilters.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void loadUntranslated().catch(notifyError);
+});
+reportFilters.addEventListener("reset", () => {
+  void loadUntranslated({}).catch(notifyError);
+});
+bindAction("exportUntranslated", async () => downloadFile("OctoRU-untranslated.json", prettyJson(await getExportReport())));
+bindAction("copyUntranslatedReport", async () => clipboard(formatUntranslatedReport(await getExportReport())));
+bindAction("copyUntranslated", async () => clipboard(prettyJson((await getDisplayedReport()).template || {})));
+bindAction("pruneUntranslated", async () => {
+  if (!await confirmAction("Удалить из отчёта строки, которые не проходят текущие фильтры сборщика?", "Удалить")) return;
+  await callBackground("ghruPruneUntranslated");
+  await loadUntranslated();
+  notify("Отчёт очищен от неподходящих строк");
+});
+
+bindAction("refreshDiagnostics", async () => {
+  if (!storedSettings) await loadSettings();
+  await refreshDashboard();
+  notify("Состояние обновлено");
+});
+bindAction("refreshCollectorDebug", loadCollectorDebug);
+bindAction("exportDiagnostics", async () => {
+  const dashboard = await refreshDashboard();
+  const { debug } = storedSettings?.adminMode ? await callBackground("ghruGetCollectorDebug") : {};
+  const data = {
+    version,
+    settings: dashboard.settings,
+    dictionary: dashboard.dictionary,
+    coverage: { totals: dashboard.coverage?.totals, updatedAt: dashboard.coverage?.updatedAt },
+    collectorReasons: debug?.reasons
+  };
+  downloadFile("OctoRU-diagnostics.json", prettyJson(data));
+});
+
+bindAction("exportBackup", async () => {
+  const { settings, customTranslations } = await callBackground("ghruGetSettings");
+  const data = validateBackup({ format: "octoru-settings", schemaVersion: 1, settings, customTranslations });
+  downloadFile("OctoRU-backup.json", prettyJson({ format: "octoru-settings", schemaVersion: 1, ...data }));
+});
+bindFile("restoreBackup", "backupFile", async (data) => {
+  const backup = validateBackup(data);
+  if (!await confirmAction("Заменить текущие настройки и пользовательские переводы данными из файла?", "Восстановить")) return;
+  await callBackground("ghruSaveSettings", backup);
+  await Promise.all([loadSettings(), refreshDashboard()]);
+  notify("Резервная копия восстановлена");
+});
+bindAction("reset", async () => {
+  if (!await confirmAction("Вернуть настройки перевода к исходным значениям и удалить пользовательские переводы?", "Сбросить")) return;
+  const { enabled, ...settings } = DEFAULTS;
+  await callBackground("ghruSaveSettings", { settings, customTranslations: {} });
+  await Promise.all([loadSettings(), refreshDashboard()]);
+  notify("Настройки сброшены");
+});
+bindClear("clearCoverage", "ghruClearCoverage", "Очистить собранное покрытие и его историю?", loadCoverage);
+bindClear("clearUntranslated", "ghruClearUntranslated", "Удалить отчёт о пропущенных строках?", loadUntranslated);
+bindClear("clearCollectorDebug", "ghruClearCollectorDebug", "Очистить сведения о причинах исключения строк?", loadCollectorDebug);
+
+void loadSettings().catch((error) => {
+  navigation.setAdvanced(false);
+  notifyError(error);
+});
+void refreshDashboard().catch(notifyError);

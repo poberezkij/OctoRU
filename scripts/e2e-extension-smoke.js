@@ -5,9 +5,12 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const vm = require("vm");
+const assert = require("node:assert/strict");
+const { routes, findProtectedRoute, createProtectionFixture } = require("../tests/e2e/content-protection.cjs");
+const { testBackgroundAudit } = require("../tests/e2e/background-audit.cjs");
 
 const rootDir = path.resolve(__dirname, "..");
-const extensionPath = rootDir;
+const extensionPath = path.resolve(process.env.OCTORU_EXTENSION_DIR || rootDir);
 const baseUrl = "https://github.com";
 
 function fail(msg) {
@@ -16,11 +19,11 @@ function fail(msg) {
 }
 
 function loadTranslations() {
-  const scriptPath = path.resolve(rootDir, "default-translations.js");
+  const scriptPath = path.resolve(extensionPath, "default-translations.js");
   const source = fs.readFileSync(scriptPath, "utf8");
   const context = { window: {} };
   vm.runInNewContext(source, context, { filename: scriptPath });
-  const bundledPath = path.resolve(rootDir, "bundled-dictionary.json");
+  const bundledPath = path.resolve(extensionPath, "bundled-dictionary.json");
   const bundled = JSON.parse(fs.readFileSync(bundledPath, "utf8"));
   return {
     ...(context.window.GHRU_DEFAULT_TRANSLATIONS || {}),
@@ -142,6 +145,8 @@ function settingsFixtureHtml() {
 }
 
 function fixtureForPath(pathname) {
+  const protectedRoute = findProtectedRoute(pathname);
+  if (protectedRoute) return createProtectionFixture(protectedRoute);
   if (pathname === "/settings/personal-access-tokens/new") {
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Repository access</title></head>
@@ -251,8 +256,10 @@ async function runSmoke() {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "octoru-extension-smoke-"));
   let context;
   try {
+    const headless = process.env.OCTORU_HEADLESS === "1";
     context = await playwright.chromium.launchPersistentContext(userDataDir, {
-      headless: false,
+      headless,
+      ...(headless ? { channel: "chromium" } : {}),
       args: [
         `--disable-extensions-except=${extensionPath}`,
         `--load-extension=${extensionPath}`
@@ -365,7 +372,93 @@ async function runSmoke() {
     await expectTranslated(page, "#owner-repositories", ownerRepositories);
     await expectTranslated(page, "#public-repositories", publicRepositories);
 
-    console.log("OK: extension smoke passed (repo/issues/settings UI translated, user content untouched)");
+    for (const [route, heading] of routes) {
+      await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
+      await expectTranslated(page, "#fixture-navigation", t(heading));
+      await expectTranslated(page, "#visible-save", t("Save"));
+      const protectedText = page.locator("#protected-text");
+      assert.equal(await protectedText.textContent(), "Save", route);
+      assert.equal(await protectedText.getAttribute("title"), "Save", route);
+      assert.equal(await page.locator("#repo-identity").textContent(), "Save", route);
+      assert.equal(await page.locator("#visible-save").getAttribute("value"), "Save", route);
+    }
+
+    await page.evaluate(() => {
+      const mount = document.querySelector("#relative-mount");
+      const time = document.createElement("relative-time");
+      time.setAttribute("lang", "en");
+      time.attachShadow({ mode: "open" }).textContent = "2 hours ago";
+      mount.appendChild(time);
+
+      const unknown = document.createElement("github-user-content");
+      unknown.attachShadow({ mode: "open" }).textContent = "Save";
+      mount.appendChild(unknown);
+
+      history.pushState({}, "", "/poberezkij/OctoRU/issues/72");
+      document.querySelector("#fixture-navigation").textContent = "Issues";
+      document.dispatchEvent(new Event("turbo:render"));
+      document.dispatchEvent(new Event("turbo:load"));
+    });
+    await expectTranslated(page, "#fixture-navigation", t("Issues"));
+    await page.waitForFunction(() => document.querySelector("relative-time").shadowRoot.textContent === "2 часа назад");
+    assert.equal(await page.locator("relative-time").getAttribute("lang"), "ru");
+    assert.equal(await page.locator("github-user-content").evaluate((node) => node.shadowRoot.textContent), "Save");
+
+    await page.evaluate(() => document.querySelector("#protected").appendChild(document.querySelector("#visible-save")));
+    await expectTranslated(page, "#visible-save", "Save");
+    assert.equal(await page.locator("#visible-save").getAttribute("title"), "Save");
+    await page.evaluate(() => document.querySelector("main").appendChild(document.querySelector("#visible-save")));
+    await expectTranslated(page, "#visible-save", t("Save"));
+
+    const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
+    const extensionId = new URL(worker.url()).hostname;
+    const settingsPage = await context.newPage();
+    await settingsPage.goto(`chrome-extension://${extensionId}/options.html`);
+    const toggle = (enabled) => settingsPage.evaluate((enabled) =>
+      chrome.runtime.sendMessage({ type: "ghruToggleEnabled", enabled }), enabled);
+    assert.equal((await toggle(false)).ok, true);
+    await expectTranslated(page, "#visible-save", "Save");
+    assert.equal(await page.locator("relative-time").getAttribute("lang"), "en");
+    assert.equal(await page.locator("relative-time").evaluate((node) => node.shadowRoot.textContent), "2 hours ago");
+
+    const saved = await settingsPage.evaluate(() => chrome.runtime.sendMessage({
+      type: "ghruSaveSettings",
+      settings: { enabled: true, translateAttributes: true, collectUntranslated: true, strictUiOnlyMode: true },
+      customTranslations: { "Save": "Сохранить изменения" }
+    }));
+    assert.equal(saved.ok, true);
+    await expectTranslated(page, "#visible-save", "Сохранить изменения");
+
+    await page.evaluate(() => {
+      const button = document.createElement("button");
+      button.textContent = "OctoRU translation coverage fixture";
+      document.querySelector("nav").append(button);
+    });
+    const result = await settingsPage.waitForFunction(async () => {
+      const key = "OctoRU translation coverage fixture";
+      const coverage = await chrome.runtime.sendMessage({ type: "ghruGetCoverage" });
+      const report = await chrome.runtime.sendMessage({ type: "ghruGetUntranslatedReport" });
+      return coverage.coverage?.sections?.issues?.untranslated?.includes(key) &&
+        report.report?.entries?.some((entry) => entry.key === key);
+    }, null, { timeout: 10000 });
+    await result.dispose();
+
+    await page.evaluate(() => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector("#protected-text"));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+    const report = await settingsPage.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ url: "https://github.com/poberezkij/OctoRU/issues/72" });
+      return chrome.tabs.sendMessage(tab.id, { type: "ghruBuildUntranslatedReport" });
+    });
+    assert.deepEqual(report, { ok: false, reason: "protected_selection" });
+    await testBackgroundAudit(context, settingsPage);
+    await settingsPage.close();
+
+    console.log("OK: extension smoke passed (UI-only, routes, SPA, shadow DOM, toggle and dictionary override)");
   } catch (e) {
     const message = String(e?.message || e);
     if (/Executable doesn't exist|browserType\.launch/i.test(message) && process.env.CI !== "true") {

@@ -1,103 +1,95 @@
-﻿# 🐙 OctoRU — GitHub на русском
+# OctoRU — GitHub на русском
 
-> 🇷🇺 Chrome-расширение, которое переводит интерфейс GitHub на русский язык и сохраняет технический контент без изменений.
->
-> GitHub переводчик на русский, перевод интерфейса GitHub, расширение Chrome для GitHub, русификация GitHub UI.
+Неофициальное браузерное расширение для перевода интерфейса GitHub на русский язык.
 
-![Chrome](https://img.shields.io/badge/Chrome-Extension-4285F4?logo=googlechrome&logoColor=white)
-![Manifest](https://img.shields.io/badge/Manifest-v3-0F9D58)
-![UI-only](https://img.shields.io/badge/Mode-UI--only-24292F)
-[![Releases](https://img.shields.io/github/v/release/poberezkij/OctoRU?display_name=tag)](https://github.com/poberezkij/OctoRU/releases)
+[![Последний релиз](https://img.shields.io/github/v/release/poberezkij/OctoRU?label=релиз)](https://github.com/poberezkij/OctoRU/releases/latest)
+[![Версия в main](https://img.shields.io/github/package-json/v/poberezkij/OctoRU?label=версия%20main)](https://github.com/poberezkij/OctoRU/blob/main/package.json)
+[![Лицензия](https://img.shields.io/github/license/poberezkij/OctoRU?label=лицензия)](LICENSE)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-4147ab)](manifest.json)
+[![CI](https://github.com/poberezkij/OctoRU/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/poberezkij/OctoRU/actions/workflows/ci.yml)
+[![Звёзды](https://img.shields.io/github/stars/poberezkij/OctoRU?label=звёзды)](https://github.com/poberezkij/OctoRU)
+[![Загрузки релизов](https://img.shields.io/github/downloads/poberezkij/OctoRU/total?label=загрузки%20релизов)](https://github.com/poberezkij/OctoRU/releases)
+[![Открытые задачи](https://img.shields.io/github/issues/poberezkij/OctoRU?label=открытые%20задачи)](https://github.com/poberezkij/OctoRU/issues)
 
-## 🔍 Поисковые фразы
-- Перевод GitHub на русский
-- GitHub переводчик интерфейса
-- Расширение Chrome для перевода GitHub
-- Русификация GitHub UI
-- GitHub Russian translation extension
+**[Скачать последний стабильный релиз](https://github.com/poberezkij/OctoRU/releases/latest)** · [Подробная установка](docs/INSTALLATION.md) · [Совместимость](docs/BROWSER_COMPATIBILITY.md) · [Сообщить об ошибке](https://github.com/poberezkij/OctoRU/issues/new/choose)
 
-## ✨ Особенности
-- ✅ Интеллектуальный перевод только UI-элементов GitHub
-- ✅ Строгий режим `UI-only` (код и пользовательский контент не трогаются)
-- ✅ Поддержка динамических шаблонов (`{N}`, даты, счётчики)
-- ✅ Локальная работа без внешних API
-- ✅ Автоперевод на динамических страницах GitHub
-- ✅ Опциональный сбор непереведённых UI-строк для пополнения словаря
-- ✅ Частотный отчёт непереведённых строк с контекстом (URL/source/selector)
+OctoRU переводит меню, кнопки, подсказки и другие элементы GitHub с помощью словаря, упакованного в расширение. Строгий режим UI-only включён по умолчанию. Он ограничивает перевод контекстами интерфейса, а отдельные правила защищают исходный код, диффы, README и пользовательские комментарии.
 
-## 🔎 Что переводит
-- Меню и навигацию
-- Кнопки, формы, подсказки
-- Системные сообщения
-- Названия разделов интерфейса
-- Часть служебных статусов и счётчиков
+## Как выглядит OctoRU
 
-## 🛡️ Что НЕ переводит
-- Код в репозиториях
-- Git-команды (`clone`, `push`, `pull` и т.д.)
-- Названия репозиториев (`owner/repo`)
-- Хеши коммитов и тех. токены
-- README/Markdown и комментарии пользователей
-- Большинство технических терминов, где перевод может навредить
+Одна и та же публичная страница GitHub без расширения и с OctoRU V3. Снимки сделаны в отдельных тестовых профилях Chromium.
 
-## ⚙️ Установка (локально)
-1. Откройте `chrome://extensions/`
-2. Включите «Режим разработчика»
-3. Нажмите «Загрузить распакованное расширение»
-4. Выберите папку проекта
+| До установки | С OctoRU V3 |
+| --- | --- |
+| ![Репозиторий GitHub с английским меню](docs/images/github-before.png) | ![Тот же репозиторий с переведённым меню](docs/images/github-after.png) |
 
-## 🧩 Настройки
-В расширении доступны:
-- включение/выключение перевода
-- строгий режим `UI-only`
-- перевод атрибутов (`title`, `aria-label`, `placeholder`)
-- инструменты аудита перевода и покрытия (для расширенного режима)
+<details>
+<summary>Другие страницы и настройки V3</summary>
 
-## 🏗️ Для разработчиков
-Ключевые команды:
-- `npm run dict:build` — сборка словаря из `dict-sections`
-- `npm run default:check` — проверка, что встроенный fallback сгенерирован из `dict-sections/05-bootstrap.json`
-- `npm run dict:check` — сборка + валидация + strict lint
-- `npm run coverage:gate` — проверка 100% покрытия эталонных экранов GitHub
-- `npm run dict:lint:quality` — quality-проверка словаря с ratchet-baseline для suspicious-ключей
-- `npm run dev:check` — полный локальный check словаря и рантайма
-- `npm run release:check` — release-check c e2e smoke
-- `npm run release:prepare -- <версия>` — bump версии + checks + zip одной командой
+| Интерфейс | Снимок |
+| --- | --- |
+| Задачи GitHub | [Issues](docs/images/github-issues.png) |
+| Запросы на слияние | [Pull Requests](docs/images/github-pulls.png) |
+| Быстрые настройки | [Popup](docs/images/popup.png) |
+| Настройки расширения | [Главная](docs/images/options.png) |
+| Встроенный словарь | [Словарь](docs/images/dictionary.png) |
+| Пример аналитики | [Покрытие на тестовых данных](docs/images/coverage.png) |
 
-Структура проекта:
-- `content.js` — рантайм-перевод на странице
-- `content-dynamic-rules.js` — динамические правила
-- `background.js` — состояние, storage, служебные команды
-- `options.*`, `popup.*` — UI расширения
-- `dict-sections/*.json` — исходники словаря
-- `dict-sections/05-bootstrap.json` — единый источник встроенного fallback-словаря
-- `bundled-dictionary.json` — собранный словарь
-- `release-files.json` — точный allowlist файлов релизного ZIP
-- `dictionary-quality-baseline.json` — лимиты качества словаря, которые нужно постепенно снижать
+</details>
 
-## 💖 Поддержка проекта
-Если расширение экономит вам время, можно поддержать развитие:
-- ⭐ Поставить звезду репозиторию
-- 🔁 Рассказать о проекте коллегам
-- 💸 Донат автору:
-- `GitHub Sponsors:` `https://github.com/sponsors/poberezkij`
+## Почему OctoRU?
 
-## 🔐 Политика редактирования
-- Основной репозиторий поддерживается только автором.
-- Внешние изменения принимаются только по решению автора.
-- Предложения по переводу: Issues или кнопка «Сообщить о непереведённом тексте» в расширении.
+- **На русском, там где это полезно.** Переводятся элементы навигации, формы, статусы и подсказки. Названия репозиториев, код и тексты пользователей сохраняются на языке оригинала.
+- **Локальный словарь.** Для перевода не нужен внешний сервис. Свои варианты можно добавить в настройках и перенести вместе с резервной копией.
+- **Обратная связь по конкретной строке.** Сбор пропусков включается в настройках. Для отдельной UI-строки можно открыть черновик задачи на GitHub. [Приватность и данные](docs/PRIVACY.md)
 
-## 🙏 Атрибуция
-Изначальная база проекта взята из:
-- https://github.com/alekseysafronov/GitHub-Ru-Extension
+## Поддерживаемые браузеры
 
-Проект существенно доработан: архитектура словаря, фильтры `UI-only`, рантайм-правила, инструменты покрытия и релизный UX.
+OctoRU предназначен для **настольных Chromium-браузеров с Manifest V3**. Статусы ниже относятся к V3. Порядок установки и границы проверки описаны в матрице. [Полная матрица совместимости](docs/BROWSER_COMPATIBILITY.md)
 
-## 📌 Важно
-Это расширение не использует машинный перевод «на лету». Основной словарь формируется вручную и проходит проверки качества.
+| Браузер | Статус | Страница расширений |
+| --- | --- | --- |
+| Chromium | Браузерные сценарии с V3 прошли | `chrome://extensions/` |
+| Google Chrome | Проверено в Chrome for Testing на Windows. Обычная стабильная сборка ожидает отдельной проверки | `chrome://extensions/` |
+| Microsoft Edge | Проверено на Windows | `edge://extensions/` |
+| Яндекс Браузер | Совместимость OctoRU пока не подтверждена | `browser://extensions/` |
+| Brave | Совместимость ожидается | `brave://extensions/` |
+| Opera и Opera GX | Совместимость ожидается. Проверяются отдельно | `opera://extensions/` |
+| Vivaldi | Совместимость ожидается | `vivaldi://extensions/` |
+| Другие Chromium-браузеры | Зависит от поддержки ручной установки и API расширений | Страница расширений конкретного браузера |
+| Firefox и Safari | Нужны отдельная адаптация и проверка | — |
 
-## 📄 Документы проекта
-- Лицензия: `LICENSE`
-- Безопасность: `SECURITY.md`
-- Правила контрибьюта: `CONTRIBUTING.md`
-- История релизов: [GitHub Releases](https://github.com/poberezkij/OctoRU/releases)
+## Быстрая установка
+
+1. Откройте [последний стабильный релиз](https://github.com/poberezkij/OctoRU/releases/latest). В разделе **Assets** скачайте **OctoRU-v….zip**.
+2. Распакуйте ZIP в отдельную папку. Браузер будет читать файлы из неё, поэтому храните папку после установки.
+3. На странице расширений включите режим разработчика и нажмите **Загрузить распакованное расширение**. Выберите папку, где непосредственно лежит `manifest.json`.
+4. Откройте или обновите вкладку GitHub. Проверьте перевод меню. Чтобы открыть настройки одним нажатием, закрепите OctoRU через меню расширений.
+
+[Подробная инструкция по установке](docs/INSTALLATION.md) · [Решение проблем](docs/TROUBLESHOOTING.md) · [История изменений](CHANGELOG.md)
+
+## Частые вопросы
+
+**Это официальный продукт GitHub?** Нет. OctoRU поддерживает независимый разработчик.
+
+**Нужен аккаунт, Git или Node.js?** Для установки из ZIP и перевода публичных страниц ничего из этого не требуется. Аккаунт GitHub нужен для входа, если вы хотите опубликовать задачу или PR. Git и Node.js используются при разработке расширения.
+
+**Переведёт ли OctoRU README или код?** Эти области защищены. OctoRU ориентирован на кнопки, меню и другие элементы интерфейса GitHub.
+
+**Почему некоторые кнопки остались на английском?** GitHub меняет интерфейс, а новые строки пополняют словарь вручную. Можно предложить конкретную строку и указать страницу, где она видна. [Шаблоны задач GitHub](https://github.com/poberezkij/OctoRU/issues/new/choose)
+
+**Что отправляется в интернет?** Перевод и сбор работают локально. По кнопке сообщения о пропуске OctoRU открывает черновик на GitHub с выбранной UI-строкой и контекстом страницы. [Подробности о данных](docs/PRIVACY.md)
+
+[Полный FAQ](docs/FAQ.md) объясняет совместимость Edge и Brave, обновление, удаление и отправку предложений.
+
+## Проект создаётся одним человеком
+
+OctoRU разрабатывает и поддерживает один независимый автор, [poberezkij](https://github.com/poberezkij). Если расширение вам пригодилось, звезда показывает, что разработка нужна. Особенно помогают отзывы, сообщения о непереведённых кнопках и короткие отчёты о работе в вашем браузере.
+
+[Поставить звезду](https://github.com/poberezkij/OctoRU) · [Предложить улучшение или сообщить о баге](https://github.com/poberezkij/OctoRU/issues/new/choose) · [Как помочь проекту](CONTRIBUTING.md)
+
+## Разработка и лицензия
+
+Исходный код открыт под лицензией MIT. Изначальная база — GitHub Ru Extension. Авторство и сведения о лицензии сохранены в репозитории. [Лицензия](LICENSE) · [Атрибуция](NOTICE.md) · [Исходный проект](https://github.com/alekseysafronov/GitHub-Ru-Extension)
+
+[Инструкции разработчика](docs/DEVELOPMENT.md) · [Архитектура](docs/ARCHITECTURE.md) · [История изменений](CHANGELOG.md) · [Политика безопасности](SECURITY.md) · [Изученные проекты](docs/PROJECT_RESEARCH.md)

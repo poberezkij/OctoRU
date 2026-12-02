@@ -1,71 +1,94 @@
-﻿document.addEventListener('DOMContentLoaded', () => {
-  const toggle = document.getElementById('toggle');
-  const status = document.getElementById('status');
-  const openOptions = document.getElementById('openOptions');
-  const reportUntranslated = document.getElementById('reportUntranslated');
+import {
+  byId, callBackground, copyText, formatNumber, renderEnabled, renderMetrics, text, writeStatus
+} from "./src/ui/client.mjs";
 
-  function showReportStatus(text, timeout = 1800) {
-    if (!reportUntranslated) return;
-    reportUntranslated.textContent = text;
-    setTimeout(() => {
-      reportUntranslated.textContent = 'Сообщить о непереведенном тексте';
-    }, timeout);
+const toggle = byId("toggle");
+const reportButton = byId("reportUntranslated");
+const status = byId("status");
+let enabled;
+
+function applySettings(settings) {
+  enabled = settings.enabled !== false;
+  renderEnabled(enabled);
+  toggle.checked = enabled;
+  toggle.disabled = false;
+  const strict = byId("strictState");
+  strict.textContent = settings.strictUiOnlyMode !== false ? "Только интерфейс" : "Строгий режим выключен";
+  strict.hidden = false;
+}
+
+async function refresh() {
+  try {
+    const { settings, coverage, dictionary } = await callBackground("ghruGetDashboard");
+    applySettings(settings);
+    renderMetrics(coverage?.totals);
+    text("coverageInfo", coverage?.totals?.total > 0 ? "По замеченным строкам интерфейса" : "Данные о переводах ещё не собраны");
+    if (Number.isFinite(dictionary?.bundledCount)) {
+      text("dictionaryState", `Встроенный словарь · ${formatNumber(dictionary.bundledCount)} записей`);
+      byId("dictionaryState").hidden = false;
+    }
+  } catch (error) {
+    text("enabledState", "Недоступно");
+    byId("enabledState").dataset.state = "error";
+    writeStatus(status, `Не удалось загрузить данные. ${error.message}`, "error");
   }
+}
 
-  function setUi(isEnabled) {
-    toggle.checked = isEnabled;
-    status.textContent = isEnabled ? 'Активен' : 'Неактивен';
-    status.dataset.state = isEnabled ? 'on' : 'off';
+text("extensionVersion", `v${chrome.runtime.getManifest().version}`);
+void refresh();
+
+toggle.addEventListener("change", async () => {
+  const requested = toggle.checked;
+  toggle.disabled = true;
+  try {
+    const response = await callBackground("ghruToggleEnabled", { enabled: requested });
+    enabled = response.enabled === true;
+    writeStatus(status, "");
+  } catch {
+    writeStatus(status, "Не удалось переключить перевод. Попробуйте ещё раз.", "error");
+  } finally {
+    renderEnabled(enabled);
+    toggle.checked = enabled;
+    toggle.disabled = false;
   }
+});
 
-  chrome.runtime.sendMessage({ type: 'ghruGetSettings' }, (res) => {
-    if (!res?.ok) {
-      // Резервное чтение настроек, если background недоступен.
-      chrome.storage.sync.get({ enabled: true }, (r) => setUi(!!r.enabled));
+byId("openOptions").addEventListener("click", async () => {
+  try {
+    await chrome.runtime.openOptionsPage();
+  } catch {
+    writeStatus(status, "Не удалось открыть настройки.", "error");
+  }
+});
+
+reportButton.addEventListener("click", async () => {
+  reportButton.disabled = true;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id || !/^https:\/\/(?:gist\.)?github\.com\//.test(tab.url || "")) {
+      writeStatus(status, "Откройте страницу GitHub и выделите строку интерфейса.", "error");
       return;
     }
-    setUi(!!res.settings?.enabled);
-  });
-
-  toggle.addEventListener('change', () => {
-    const isEnabled = !!toggle.checked;
-    setUi(isEnabled);
-    chrome.runtime.sendMessage({ type: 'ghruToggleEnabled', enabled: isEnabled }, () => void chrome.runtime.lastError);
-  });
-
-  openOptions.addEventListener('click', () => {
-    if (chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage();
-  });
-
-  reportUntranslated?.addEventListener('click', () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      const tab = (tabs || [])[0];
-      const tabId = tab?.id;
-      const url = tab?.url || 'https://github.com/';
-      if (!tabId) {
-        showReportStatus('Не удалось определить вкладку');
-        return;
-      }
-
-      chrome.tabs.sendMessage(tabId, { type: 'ghruBuildUntranslatedReport' }, async (res) => {
-        const issue = globalThis.OctoRUReport?.buildUntranslatedIssue(
-          res?.selectedText,
-          res?.pageUrl || url,
-          navigator.userAgent
-        );
-        if (!issue) {
-          showReportStatus('Сначала выделите текст', 2400);
-          return;
-        }
-
-        try {
-          await navigator.clipboard.writeText(issue.reportText);
-          chrome.tabs.create({ url: issue.issueUrl });
-          showReportStatus('Скопировано', 1200);
-        } catch {
-          showReportStatus('Не удалось скопировать');
-        }
-      });
-    });
-  });
+    const response = await chrome.tabs.sendMessage(tab.id, { type: "ghruBuildUntranslatedReport" });
+    if (response?.reason === "protected_selection") {
+      writeStatus(status, "Выделите элемент интерфейса GitHub. README и другой авторский текст защищены.", "error");
+      return;
+    }
+    const issue = globalThis.OctoRUReport.buildUntranslatedIssue(
+      response?.selectedText,
+      response?.pageUrl || tab.url,
+      navigator.userAgent
+    );
+    if (!issue) {
+      writeStatus(status, "Выделите непереведённую строку интерфейса.", "error");
+      return;
+    }
+    const copied = await copyText(issue.reportText).then(() => true, () => false);
+    await chrome.tabs.create({ url: issue.issueUrl });
+    writeStatus(status, copied ? "Черновик открыт, текст скопирован." : "Черновик открыт.", "ok");
+  } catch {
+    writeStatus(status, "Не удалось прочитать вкладку GitHub. Обновите страницу и попробуйте ещё раз.", "error");
+  } finally {
+    reportButton.disabled = false;
+  }
 });
