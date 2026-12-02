@@ -32,6 +32,8 @@
 
 [<img src="images/research-octoru.png" alt="Как другие русификаторы оформляют документацию" width="320">](PROJECT_RESEARCH.md)
 
+[Лицензия MIT](../LICENSE) · [Неофициальный перевод лицензии](LICENSE_RU.md)
+
 ## 🤝 Обратная связь
 
 [<img src="images/contribute-octoru.png" alt="Как помочь проекту OctoRU" width="320">](../CONTRIBUTING.md)

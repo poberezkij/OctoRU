@@ -1,6 +1,7 @@
 name: Исправление перевода
 description: Предложить уточнение существующего перевода интерфейса GitHub
 title: "[Правка перевода] "
+labels: [translation]
 body:
   - type: input
     id: source-text
