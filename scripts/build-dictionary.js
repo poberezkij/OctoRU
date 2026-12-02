@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { findSectionDuplicates } = require("./lib/translation-audit");
 
 const basePathArg = process.argv[2] || "__empty__";
 const overlaysDirArg = process.argv[3] || "dict-sections";
@@ -44,6 +45,12 @@ function readJsonObject(filePath, label) {
 
   if (!isPlainObject(parsed)) {
     fail(`${label} must be a JSON object`);
+  }
+
+  const duplicates = findSectionDuplicates(raw);
+  if (duplicates.length) {
+    const details = duplicates.map(({ key, line }) => JSON.stringify(key) + " (line " + line + ")").join(", ");
+    fail("Repeated keys in " + label + ": " + details);
   }
 
   const out = Object.create(null);

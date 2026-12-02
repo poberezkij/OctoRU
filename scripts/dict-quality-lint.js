@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { auditTranslations } = require("./lib/translation-audit");
 
 const dictPathArg = process.argv[2] || "bundled-dictionary.json";
 const dictPath = path.resolve(process.cwd(), dictPathArg);
@@ -164,5 +165,9 @@ if (baseline) {
     console.log(`- [${row.suspicious}] ${row.key}`);
   }
 }
+
+const whitelistPath = path.resolve(__dirname, "..", "dict-sections", "16-brand-tech-terms.json");
+const { stats: locale } = auditTranslations(dict, readJsonObject(whitelistPath, "brand and technical terms"));
+console.log("LOCALIZATION REVIEW: " + locale.reviewCandidates + " candidates. Use npm run dict:audit:ru for details.");
 
 console.log("OK: dict quality lint done");

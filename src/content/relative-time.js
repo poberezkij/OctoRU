@@ -43,7 +43,7 @@
       const m = source.match(/^(\d+)\s+(second|seconds|minute|minutes|hour|hours|day|days|week|weeks|month|months|year|years)\s+ago$/i);
       if (!m) return null;
 
-      const count = Number(m[1]);
+      const count = m[1];
       const unit = m[2].toLowerCase();
       const forms = {
         second: ["секунду", "секунды", "секунд"],
@@ -64,7 +64,7 @@
       const selected = forms[unit];
       if (!selected) return null;
 
-      return `${count} ${pluralRu(count, selected[0], selected[1], selected[2])} назад`;
+      return `${count} ${pluralRu(count.slice(-2), selected[0], selected[1], selected[2])} назад`;
     }
 
     function localizeShadowText(el, entry) {

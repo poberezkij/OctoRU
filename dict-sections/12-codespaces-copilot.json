@@ -2,9 +2,9 @@
   "// section": "",
   "// Auto-split from 00-overrides.json for maintainability.": "",
   "Codespace creation is disabled": "Создание codespace отключено",
-  "Copilot coding agent": "Агент кодирования Copilot",
-  "Create a new codespace": "Создать новый codespace",
-  "Create codespace": "Создать codespace",
-  "Machine type": "Тип машины",
-  "Resources for your codespace": "Ресурсы для вашего codespace"
+  "Copilot coding agent": "Агент Copilot для работы с кодом",
+  "Create a new codespace": "Создать рабочую область Codespaces",
+  "Create codespace": "Создать рабочую область",
+  "Machine type": "Тип виртуальной машины",
+  "Resources for your codespace": "Ресурсы рабочей области"
 }

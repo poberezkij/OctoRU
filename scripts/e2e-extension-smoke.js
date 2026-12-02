@@ -55,6 +55,19 @@ function repoFixtureHtml() {
       <a id="code-tab" href="/poberezkij/OctoRU">Code</a>
       <a id="actions-tab" href="/poberezkij/OctoRU/actions">Actions</a>
     </div>
+    <div>
+      <a id="repo-commits" data-component="LinkButton" href="/poberezkij/OctoRU/commits/main/">
+        <span data-component="buttonContent"><span data-component="text"><span>21 Commits</span></span></span>
+      </a>
+      <span id="repo-commits-tooltip" data-component="Tooltip" role="tooltip">21 Commits</span>
+    </div>
+    <div class="insightStats__fixture">
+      <div class="insightItem__fixture"><span id="repo-stars" class="socialStat__fixture"><strong>2</strong> stars</span></div>
+      <div class="insightItem__fixture"><span id="repo-watchers" class="socialStat__fixture"><strong>11</strong> watching</span></div>
+      <div class="insightItem__fixture">
+        <a id="repo-forks" data-component="Link" href="/poberezkij/OctoRU/forks"><span><strong>1.2k</strong></span><span> forks</span></a>
+      </div>
+    </div>
     <button id="ref-picker-repos-header-ref-selector">
       <span class="ref-selector-button-text-container">Save</span>
     </button>
@@ -83,6 +96,7 @@ function repoFixtureHtml() {
       <h1>Sign in</h1>
       <p>Save Pull requests Issues Code</p>
       <code>Save</code>
+      <p>21 commits · 2 stars</p>
     </article>
 
     <div id="comment" class="timeline-comment">
@@ -315,10 +329,19 @@ async function runSmoke() {
       ["search aria-label", actual.searchAria, t("Search GitHub")],
       ["repo Code tab", actual.codeTab, t("Code")],
       ["repo Actions tab", actual.actionsTab, t("Actions")],
-      ["README markdown body", actual.readme, "Sign in Save Pull requests Issues Code Save"],
+      ["README markdown body", actual.readme, "Sign in Save Pull requests Issues Code Save 21 commits · 2 stars"],
       ["timeline comment", actual.comment, "Sign in Save Issues"],
       ["code block", actual.codeBlock, "Sign in Save Issues"]
     ]);
+    await expectTranslated(page, "#repo-commits", "21 коммит");
+    await expectTranslated(page, "#repo-commits-tooltip", "21 коммит");
+    await expectTranslated(page, "#repo-stars", "2 звезды");
+    await expectTranslated(page, "#repo-watchers", "11 наблюдателей");
+    await expectTranslated(page, "#repo-forks", "1.2k форков");
+    await page.locator("#repo-stars strong").evaluate((node) => { node.textContent = "11"; });
+    await expectTranslated(page, "#repo-stars", "11 звёзд");
+    await page.locator(".insightStats__fixture").evaluate((node) => document.querySelector("#readme").append(node));
+    await expectTranslated(page, "#repo-stars", "11 stars");
 
     const trigger = page.locator("#ref-picker-repos-header-ref-selector");
     assert.equal((await trigger.textContent()).trim(), "Save");
@@ -387,9 +410,9 @@ async function runSmoke() {
       ["New issue", actual.newIssue, t("New issue")],
       ["empty hint", actual.emptyHint, `${t("Try adjusting your search filters")}.`],
       ["contribution date", actual.contributionDate, "1 вклад 13 февраля"],
-      ["big file warning", actual.bigFileWarning, "Ого, это большой файл. Попробуйте ещё раз с файлом меньше 25 МБ"],
-      ["image size warning", actual.imageSizeWarning, "Изображения должны быть не меньше 320×320px (для лучшего отображения — 640×640px)"],
-      ["picture size warning", actual.pictureSizeWarning, "Пожалуйста, загрузите изображение меньше 10,000×10,000"],
+      ["big file warning", actual.bigFileWarning, "Файл слишком большой. Выберите файл размером меньше 25 МБ"],
+      ["image size warning", actual.imageSizeWarning, "Минимальный размер изображения — 320×320px (рекомендуемый — 640×640px)"],
+      ["picture size warning", actual.pictureSizeWarning, "Загрузите изображение размером меньше 10,000×10,000"],
       ["issue title", actual.issueTitle, "Sign in Save Issues"]
     ]);
 
@@ -419,7 +442,7 @@ async function runSmoke() {
 
     await page.goto(`${baseUrl}/settings/personal-access-tokens/new`, { waitUntil: "domcontentloaded", timeout: 45000 });
     const ownerRepositories = "Это относится ко всем вашим текущим и будущим репозиториям.";
-    const publicRepositories = "Публичные репозитории также включены и доступны только для чтения.";
+    const publicRepositories = "Публичные репозитории тоже доступны, но только для чтения.";
     await expectTranslated(page, "#access-description", `${ownerRepositories} ${publicRepositories}`);
     await expectTranslated(page, "#owner-repositories", ownerRepositories);
     await expectTranslated(page, "#public-repositories", publicRepositories);
@@ -439,7 +462,7 @@ async function runSmoke() {
       const mount = document.querySelector("#relative-mount");
       const time = document.createElement("relative-time");
       time.setAttribute("lang", "en");
-      time.attachShadow({ mode: "open" }).textContent = "2 hours ago";
+      time.attachShadow({ mode: "open" }).textContent = "21 hours ago";
       mount.appendChild(time);
 
       const unknown = document.createElement("github-user-content");
@@ -452,7 +475,7 @@ async function runSmoke() {
       document.dispatchEvent(new Event("turbo:load"));
     });
     await expectTranslated(page, "#fixture-navigation", t("Issues"));
-    await page.waitForFunction(() => document.querySelector("relative-time").shadowRoot.textContent === "2 часа назад");
+    await page.waitForFunction(() => document.querySelector("relative-time").shadowRoot.textContent === "21 час назад");
     assert.equal(await page.locator("relative-time").getAttribute("lang"), "ru");
     assert.equal(await page.locator("github-user-content").evaluate((node) => node.shadowRoot.textContent), "Save");
 
@@ -471,7 +494,7 @@ async function runSmoke() {
     assert.equal((await toggle(false)).ok, true);
     await expectTranslated(page, "#visible-save", "Save");
     assert.equal(await page.locator("relative-time").getAttribute("lang"), "en");
-    assert.equal(await page.locator("relative-time").evaluate((node) => node.shadowRoot.textContent), "2 hours ago");
+    assert.equal(await page.locator("relative-time").evaluate((node) => node.shadowRoot.textContent), "21 hours ago");
 
     const saved = await settingsPage.evaluate(() => chrome.runtime.sendMessage({
       type: "ghruSaveSettings",
