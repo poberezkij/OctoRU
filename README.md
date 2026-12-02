@@ -1,65 +1,34 @@
-# OctoRU · GitHub на русском
+# 🐙 OctoRU — GitHub на русском
 
-<img src="icon128.png" alt="" width="64" align="right">
+OctoRU — бесплатное расширение для браузера на компьютере. Оно переводит кнопки, меню и подсказки GitHub на русский. Код, описания проектов и комментарии остаются в оригинале.
 
-Браузерное расширение для русификации GitHub. Переводит меню, кнопки и подсказки, сохраняя код, README и комментарии в оригинале.
-
-**[↓ Скачать OctoRU](https://github.com/poberezkij/OctoRU/releases/latest)**　·　[Установить](#установка)　·　[Проверить браузер](#совместимость)　·　[Получить помощь](#помощь)
-
-[![Релиз](https://img.shields.io/github/v/release/poberezkij/OctoRU?label=release)](https://github.com/poberezkij/OctoRU/releases/latest)
-[![CI](https://github.com/poberezkij/OctoRU/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/poberezkij/OctoRU/actions/workflows/ci.yml)
-[![Лицензия MIT](https://img.shields.io/github/license/poberezkij/OctoRU)](LICENSE)
+**[⬇️ Скачать OctoRU](https://github.com/poberezkij/OctoRU/releases/latest)** · [🔧 Как установить](#установка) · [✅ Как проверить](#проверка-перевода) · [⭐ Как поставить звезду](#звезда)
 
 ## Установка
 
-1. В [последнем стабильном релизе](https://github.com/poberezkij/OctoRU/releases/latest) откройте **Assets** и скачайте архив **OctoRU-v…zip**.
-2. Распакуйте архив в постоянную папку. Браузер будет читать файлы из неё.
-3. Откройте страницу расширений. Для Chrome это `chrome://extensions/`, для Edge — `edge://extensions/`.
-4. Включите **Режим разработчика**, нажмите **Загрузить распакованное расширение** и выберите папку с файлом `manifest.json`.
-5. Откройте GitHub или обновите вкладку. В меню расширений можно закрепить значок OctoRU.
+1. **Скачай ZIP.** На [странице скачивания](https://github.com/poberezkij/OctoRU/releases/latest) прокрути до **Assets**. Выбери файл, имя которого начинается с **OctoRU-v** и заканчивается на **.zip**.
+2. **Распакуй ZIP.** В Windows щёлкни по архиву правой кнопкой мыши и выбери **Извлечь всё**. Оставь получившуюся папку на месте.
+3. **Открой список расширений.** Введи в адресную строку `chrome://extensions/` для Chrome или `edge://extensions/` для Edge. Нажми **Enter**.
+4. **Добавь OctoRU.** Включи **Режим разработчика**, нажми **Загрузить распакованное расширение** и выбери папку, где лежит файл `manifest.json`.
 
-Для установки достаточно браузера и ZIP. Git, Node.js и аккаунт GitHub понадобятся только для разработки или действий в самом GitHub. [Пошаговые инструкции со снимком](docs/INSTALLATION.md) · [Как обновить OctoRU](docs/MIGRATION_V3.md)
+Для установки и проверки на открытой странице аккаунт GitHub не нужен. [Инструкция с картинкой](docs/INSTALLATION.md) · [Другие браузеры](docs/BROWSER_COMPATIBILITY.md)
 
-## Совместимость
+## Проверка перевода
 
-| Браузер | Статус |
-| --- | --- |
-| Chrome for Testing и Microsoft Edge | Проверено на Windows |
-| Chrome Stable, Brave, Opera, Opera GX, Vivaldi | Совместимость ожидается. Отдельные проверки ещё предстоят |
-| Яндекс Браузер | Совместимость пока не подтверждена |
-| Firefox и Safari | Требуется отдельная адаптация |
+Открой [страницу OctoRU на GitHub](https://github.com/poberezkij/OctoRU). Если она уже открыта, обнови вкладку. Надпись **Pull requests** должна стать **Запросы на слияние**. Получилось? Значит, OctoRU работает ✅
 
-Расширение предназначено для настольных Chromium-браузеров с Manifest V3 и возможностью установки из папки. [Версии и результаты проверок](docs/BROWSER_COMPATIBILITY.md)
+Если меню осталось на английском, нажми значок пазла 🧩 рядом с адресной строкой. Выбери **OctoRU**, включи перевод и обнови страницу. [Что делать, если перевод не появился](docs/TROUBLESHOOTING.md)
 
-## Как выглядит OctoRU
+![Меню GitHub с OctoRU. Вкладка Pull requests называется «Запросы на слияние»](docs/images/github-after.png)
 
-![Навигация репозитория GitHub с переводом на русский](docs/images/github-after.png)
+## Звезда
 
-<details>
-<summary>Посмотреть исходный интерфейс и другие экраны</summary>
+Понравилось? ⭐ Зайди в свой аккаунт GitHub и нажми **Star** вверху [страницы OctoRU](https://github.com/poberezkij/OctoRU). С OctoRU кнопка может называться **Звезда**. После нажатия появится отметка, что звезда поставлена.
 
-![Та же страница GitHub с английским меню](docs/images/github-before.png)
+Спасибо! Так автор узнает, что расширение пригодилось. Проект поддерживает [один независимый разработчик](https://github.com/poberezkij).
 
-[Задачи](docs/images/github-issues.png) · [Запросы на слияние](docs/images/github-pulls.png) · [Панель расширения](docs/images/popup.png) · [Настройки](docs/images/options.png) · [Словарь](docs/images/dictionary.png) · [Покрытие на тестовых данных](docs/images/coverage.png)
+## 💬 Нужна помощь?
 
-</details>
+[Сообщить об ошибке или предложить перевод](https://github.com/poberezkij/OctoRU/issues/new/choose) · [Частые вопросы](docs/FAQ.md) · [Как обновить OctoRU](docs/MIGRATION_V3.md)
 
-## Что переводится
-
-- **Интерфейс GitHub.** Навигация, кнопки, статусы и подсказки. Режим «Только интерфейс» включён по умолчанию.
-- **Исходное содержимое сохраняется.** Код, диффы, README, названия репозиториев и тексты пользователей остаются на языке оригинала.
-- **Переводы хранятся в браузере.** В настройках можно добавить свои варианты или сохранить резервную копию. [Как OctoRU работает с данными](docs/PRIVACY.md)
-
-## Помощь
-
-**Перевод не появился?** Проверьте, включён ли OctoRU, и обновите вкладку GitHub. [Решения частых проблем](docs/TROUBLESHOOTING.md)
-
-**Часть интерфейса на английском?** GitHub меняет надписи и расположение элементов. Сообщите точный текст и страницу, где его видно. [Сообщить о пропуске или ошибке](https://github.com/poberezkij/OctoRU/issues/new/choose)
-
-**Нужно обновить, удалить или настроить OctoRU?** Пошаговые ответы собраны в справке. [Частые вопросы](docs/FAQ.md)
-
-## О проекте
-
-OctoRU — неофициальный проект, который поддерживает [один независимый автор](https://github.com/poberezkij). Если расширение пригодилось, [поставьте звезду](https://github.com/poberezkij/OctoRU), предложите перевод или поделитесь отзывом. [Как помочь проекту](CONTRIBUTING.md)
-
-[История изменений](CHANGELOG.md) · [Для разработчиков](docs/DEVELOPMENT.md) · [Безопасность](SECURITY.md) · [Лицензия MIT](LICENSE) · [Атрибуция](NOTICE.md)
+[Приватность](docs/PRIVACY.md) · [Участие в проекте](CONTRIBUTING.md) · [История изменений](CHANGELOG.md) · [Лицензия MIT](LICENSE) · [Атрибуция](NOTICE.md)
