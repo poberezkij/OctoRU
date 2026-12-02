@@ -57,6 +57,8 @@
       "a[data-hovercard-type='user']",
       ".gh-header-title",
       ".js-issue-title",
+      ".ref-selector-button-text-container",
+      "[aria-labelledby^='ref-picker-'] [role='menuitemradio'] [class*='HighlightedText__']",
       ".styled-input-content[aria-hidden='true']",
       ".repository-content .Box .markdown-body",
       "textarea",

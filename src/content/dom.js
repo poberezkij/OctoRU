@@ -4,6 +4,7 @@
   const translatableAttributes = [
     "aria-label", "title", "placeholder", "value", "data-confirm", "data-confirm-text"
   ];
+  const refPickerFooterText = "[aria-labelledby^='ref-picker-'] [class*='ViewAllRefsActionText__']";
 
   function createDomTranslator({ getSettings, engine, protection, collector, relativeTime }) {
     const { norm } = root.OctoRUContent;
@@ -30,6 +31,10 @@
       if (translation) {
         if (!isUi && !protection.canTranslateOutsideUi(base, el)) return null;
         collector.trackCoverageCandidate(base, el, true);
+        // GitHub renders "View all " and "branches"/"tags" as separate text nodes here.
+        if (source === "text" && /^(branches|tags)$/i.test(base) && el.closest(refPickerFooterText)) {
+          return translation.replace(/^(\s*)(\p{Lu})/u, (_, space, first) => space + first.toLowerCase());
+        }
         return translation;
       }
 

@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { assertOptionsLayout } = require("./options-layout.cjs");
 
 const projectDir = path.resolve(__dirname, "../..");
 const extensionDir = path.resolve(process.env.OCTORU_EXTENSION_DIR || projectDir);
@@ -32,6 +33,27 @@ async function capture(page, name) {
   await page.screenshot({ path: path.join(directory, `${name}.png`), fullPage: true });
 }
 
+async function verifyPopupLayout(page, expectedRows) {
+  const layout = await page.locator(".popup .metrics").evaluate((metrics) => {
+    const rows = new Set();
+    const labelsFit = [...metrics.children].every((metric) => {
+      const cell = metric.getBoundingClientRect();
+      rows.add(cell.top);
+      const range = document.createRange();
+      range.selectNodeContents(metric.querySelector("dt"));
+      const label = range.getBoundingClientRect();
+      const value = metric.querySelector("dd").getBoundingClientRect();
+      return label.left >= cell.left && label.right <= cell.right
+        && (label.right <= value.left || label.bottom <= value.top);
+    });
+    const root = document.documentElement;
+    return { rows: rows.size, labelsFit, width: root.clientWidth, scrollWidth: root.scrollWidth };
+  });
+  assert.equal(layout.scrollWidth, layout.width, "Popup must not scroll horizontally");
+  assert.ok(layout.labelsFit, "Metric labels must fit their cells and leave the values readable");
+  assert.equal(layout.rows, expectedRows, "Popup metrics must reflow with the viewport");
+}
+
 async function smoke() {
   const profile = await fs.promises.mkdtemp(path.join(os.tmpdir(), "octoru-ui-"));
   let context;
@@ -52,6 +74,7 @@ async function smoke() {
     await verifyText(popup, "#enabledState", "Включён");
     await verifyText(popup, "#percent", "—");
     await popup.locator("#dictionaryState").waitFor({ state: "visible" });
+    await verifyPopupLayout(popup, 1);
     const light = await popup.evaluate(() => getComputedStyle(document.body).backgroundColor);
     await capture(popup, "popup-light");
     await popup.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -60,6 +83,9 @@ async function smoke() {
     await popup.getByRole("switch", { name: "Перевод GitHub" }).press("Space");
     await verifyText(popup, "#enabledState", "Выключен");
     await capture(popup, "popup-dark");
+    await popup.setViewportSize({ width: 215, height: 420 });
+    await verifyPopupLayout(popup, 3);
+    await capture(popup, "popup-dark-narrow");
 
     const options = await context.newPage();
     await options.setViewportSize({ width: 1100, height: 850 });
@@ -149,16 +175,13 @@ async function smoke() {
     assert.equal((await send(options, "ghruGetSettings")).settings.translateAttributes, true);
 
     await options.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await options.setViewportSize({ width: 430, height: 820 });
     await nav.getByRole("link", { name: "Главная", exact: true }).click();
     await options.getByRole("heading", { name: "Главная", exact: true }).waitFor();
-    const layout = await options.evaluate(() => ({
-      scroll: document.documentElement.scrollWidth,
-      viewport: document.documentElement.clientWidth,
-      color: getComputedStyle(document.body).backgroundColor
-    }));
-    assert.equal(layout.scroll, layout.viewport, "Compact layout stays within the viewport");
-    assert.equal(layout.color, dark, "Options shares the popup theme");
+    await assertOptionsLayout(options, 1920);
+    await capture(options, "options-home-dark-wide");
+    await assertOptionsLayout(options, 430);
+    assert.equal(await options.evaluate(() => getComputedStyle(document.body).backgroundColor), dark,
+      "Options shares the popup theme");
     await capture(options, "options-home-dark-narrow");
     console.log("OK: extension UI (theme, settings, search, dictionary, coverage, filters, diagnostics, backups)");
   } finally {

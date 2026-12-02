@@ -15,7 +15,8 @@ const SLASH_FALSE_POSITIVES = new Set([
   "day/night",
   "input/output",
   "price/unit",
-  "read/write"
+  "read/write",
+  "switch branches/tags"
 ]);
 
 function fail(msg) {
@@ -82,7 +83,8 @@ function looksSuspicious(key) {
   const t = String(key || "");
   if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(t)) return "email";
   const ownerRepoMatch = t.match(/\b[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\b/);
-  if (ownerRepoMatch && !SLASH_FALSE_POSITIVES.has(ownerRepoMatch[0].toLowerCase())) return "owner_repo";
+  if (ownerRepoMatch && !SLASH_FALSE_POSITIVES.has(ownerRepoMatch[0].toLowerCase()) &&
+      !SLASH_FALSE_POSITIVES.has(t.toLowerCase())) return "owner_repo";
   if (/^.{181,}$/.test(t)) return "long";
   if (/^\S+$/.test(t) && /[+#*]/.test(t)) return "token";
   return "";
