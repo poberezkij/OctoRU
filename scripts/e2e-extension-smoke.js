@@ -142,6 +142,15 @@ function settingsFixtureHtml() {
 }
 
 function fixtureForPath(pathname) {
+  if (pathname === "/settings/personal-access-tokens/new") {
+    return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Repository access</title></head>
+<body><main><form>
+  <p id="access-description">This applies to all current and future repositories you own. Also includes public repositories (read-only).</p>
+  <p id="owner-repositories">This applies to all current and future repositories you own.</p>
+  <p id="public-repositories">Also includes public repositories (read-only).</p>
+</form></main></body></html>`;
+  }
   if (pathname === "/poberezkij/OctoRU/issues") return issuesFixtureHtml();
   if (pathname === "/settings/profile") return settingsFixtureHtml();
   return repoFixtureHtml();
@@ -216,7 +225,10 @@ async function expectTranslated(page, selector, expected) {
     ({ selector, expected }) => document.querySelector(selector)?.textContent?.trim() === expected,
     { selector, expected },
     { timeout: 10000 }
-  );
+  ).catch(async (error) => {
+    const actual = await page.locator(selector).first().textContent({ timeout: 1000 }).catch(() => null);
+    throw new Error(`[${page.url()}] ${selector}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`, { cause: error });
+  });
 }
 
 function assertPairs(label, actual, checks) {
@@ -345,6 +357,13 @@ async function runSmoke() {
       ["bio value", actual.bioText, "Sign in Save Issues"],
       ["bio placeholder", actual.bioPlaceholder, "Save"]
     ]);
+
+    await page.goto(`${baseUrl}/settings/personal-access-tokens/new`, { waitUntil: "domcontentloaded", timeout: 45000 });
+    const ownerRepositories = "Это относится ко всем вашим текущим и будущим репозиториям.";
+    const publicRepositories = "Публичные репозитории также включены и доступны только для чтения.";
+    await expectTranslated(page, "#access-description", `${ownerRepositories} ${publicRepositories}`);
+    await expectTranslated(page, "#owner-repositories", ownerRepositories);
+    await expectTranslated(page, "#public-repositories", publicRepositories);
 
     console.log("OK: extension smoke passed (repo/issues/settings UI translated, user content untouched)");
   } catch (e) {
