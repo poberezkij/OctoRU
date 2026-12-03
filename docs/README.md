@@ -32,6 +32,8 @@
 
 [<img src="images/research-octoru.png" alt="Как другие русификаторы оформляют документацию" width="320">](PROJECT_RESEARCH.md)
 
+[Аудит интерфейса GitHub](GITHUB_INTERFACE_AUDIT.md)
+
 [Лицензия MIT](../LICENSE) · [Неофициальный перевод лицензии](LICENSE_RU.md)
 
 ## 🤝 Обратная связь

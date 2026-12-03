@@ -34,6 +34,9 @@ const { testRepositoryIssuesList } = require("../tests/e2e/repository-issues-lis
 const { testProfileActivity } = require("../tests/e2e/profile-activity.cjs");
 const { testReleaseAndAchievements } = require("../tests/e2e/release-achievements.cjs");
 const { testNotificationsInbox } = require("../tests/e2e/notifications-inbox.cjs");
+const { testRepositorySurfaceAudit } = require("../tests/e2e/repository-surface-audit.cjs");
+const { testDiscoverySurfaceAudit } = require("../tests/e2e/discovery-surface-audit.cjs");
+const { testInterfaceAuditSurfaces } = require("../tests/e2e/interface-audit.cjs");
 const { testDashboardLocale } = require("../tests/e2e/dashboard-locale.cjs");
 const { discoveryFixtureForPath, testDiscoveryUi } = require("../tests/e2e/discovery-ui.cjs");
 
@@ -573,7 +576,8 @@ async function runSmoke() {
       testRepositoryDependencyGraph, testRepositoryNetworkAndForks, testRepositoryActionsMetrics,
       testRepositoryInsights, testRepositorySecuritySurfaces, testRepositoryIssueViews,
       testRepositoryIssuesList, testProfileActivity, testReleaseAndAchievements,
-      testNotificationsInbox, testDashboardLocale
+      testNotificationsInbox, testDashboardLocale,
+      testRepositorySurfaceAudit, testDiscoverySurfaceAudit, testInterfaceAuditSurfaces
     ]) {
       await test(context, expectTranslated);
     }

@@ -2,6 +2,12 @@
   "use strict";
 
   const repositoryHome = /^\/[^/]+\/[^/]+\/?$/i;
+  const searchRoute = /^\/search(?:\/|$)/i;
+  const projectBoardRoute = /^\/(?:orgs|users)\/[^/]+\/projects\/\d+(?:\/|$)/i;
+  const discussionListRoute = /^\/[^/]+\/[^/]+\/discussions(?:\/|$)/i;
+  const fileBrowseRoute = /^\/[^/]+\/[^/]+\/(?:blob|tree|blame|commits)(?:\/|$)/i;
+  const diffRoute = /^\/[^/]+\/[^/]+\/(?:commit|compare|pull\/\d+\/files)(?:\/|$)/i;
+  const legacyDiffControls = ".file-header button[aria-label], .file-header .file-info > .sr-only, .file-header clipboard-copy, thead.sr-only th, .js-expandable-line a.directional-expander, .diff-hunk-cell button[aria-label]";
   const repositoryCode = /^\/[^/]+\/[^/]+(?:\/tree\/.+)?\/?$/i;
   const actionsMetricsRoute = /^\/[^/]+\/[^/]+\/actions\/metrics\/(?:usage|performance)(?:\/|$)/i;
   const repositoryIssueList = /^\/[^/]+\/[^/]+\/issues\/?$/i;
@@ -26,11 +32,14 @@
   const conversationRoute = /^\/[^/]+\/[^/]+\/(?:(?:issues|pull|discussions)\/\d+|commit\/[\da-f]+)(?:\/|$)/i;
   const reactionControl = ".js-comment-header-reaction-button, .js-comment-header-reaction-button :is(button, summary), .js-reaction-popover-container > summary, button[class*='ReactionViewerAnchorButton__']";
   const commentContent = ".markdown-body, .comment-body, .js-comment-body, .js-issue-body, [data-no-translate], [translate='no' i], [contenteditable]:not([contenteditable='false' i]), pre, code, kbd, textarea";
-  const dashboardRoute = /^\/(?:dashboard\/?)?$/i;
+  const dashboardRoute = /^\/(?:(?:dashboard|feed)\/?)?$/i;
   const dashboardHeading = "h1, h2, h3, h4, h5, h6, [role='heading'], [data-component='Heading'], [class*='heading' i], strong";
-  const changelogLinks = "a:is([href^='https://github.blog/changelog/'], [href^='https://blog.github.com/changelog/'])";
-  const changelogIndex = "a:is([href='https://github.blog/changelog/'], [href='https://blog.github.com/changelog/'], [href='https://github.blog/changelog'], [href='https://blog.github.com/changelog'], [href^='https://github.blog/changelog/?'], [href^='https://blog.github.com/changelog/?'])";
-  const dashboardPullRequestsLink = "a:is([href='/pulls'], [href^='/pulls?'], [href='https://github.com/pulls'], [href^='https://github.com/pulls?'])";
+  const changelogLinks = "a:is([href^='https://github.blog/changelog'], [href^='https://blog.github.com/changelog'])";
+  const dashboardOverviewLinks = "a:is([href^='/issues'], [href^='/pulls'], [href^='https://github.com/issues'], [href^='https://github.com/pulls'])";
+  const dashboardItemLinks = "a:is([href*='/issues/'], [href*='/pull/'], [href*='/releases/tag/'])";
+  const dashboardFilter = "button:is([aria-label='Issue options' i], [aria-label='Pull request options' i], [aria-label='Параметры задач'], [aria-label='Параметры запросов на слияние'], [aria-haspopup='menu'], :has(svg.octicon-filter))";
+  const dashboardContentBoundary = "body, main, [role='main']";
+  const dashboardReleaseStatus = /(?:published|опубликовано)\s+\d[\d,]*\s+(?:releases?|релиз(?:а|ов)?)(?![\p{L}\p{N}])/iu;
   const insightsRoute = /^\/[^/]+\/[^/]+\/(?:pulse|graphs|community|network|forks)(?:\/|$)/i;
   const pulseRoute = /^\/[^/]+\/[^/]+\/pulse(?:\/|$)/i;
   const pulseCounters = "[class*='summaryBox__'], [class*='conversationListHeading__']";
@@ -74,6 +83,7 @@
       ".react-directory-commit-message",
       "[data-testid='issue-title']",
       "[data-testid='issue-listitem-title-link']",
+      "[data-testid='listitem-title-link']",
       "[data-testid='author-filter-link']",
       "[class*='markdownTitle__']",
       "a[data-component='BranchName']",
@@ -191,7 +201,7 @@
     const STRICT_UI_ROUTE_SELECTORS = [
       {
         test: dashboardRoute,
-        selectors: [changelogIndex]
+        selectors: [changelogLinks, dashboardOverviewLinks]
       },
       {
         test: /^\/login\/?$/i,
@@ -259,6 +269,7 @@
           "a[data-telemetry-action='repo.overview.open_file_search']",
           "a[data-hotkey='t'][href*='/find/']",
           repositorySidebar + " a:is([href='#readme' i], [href='#license' i], [href='#contributing' i], [href='#security' i], [href$='-ov-file' i]:is([href^='#readme-' i], [href^='#license-' i], [href^='#contributing-' i], [href^='#security-' i]))",
+          repositorySidebar + " a:is([href$='#coc-ov-file'], [href='#MIT-1-ov-file' i], [href^='/contact/report-content'])",
           repositorySidebar + " a[href$='/activity']",
           "[class*='insightLinks__'] a[href$='/activity']",
           repositorySidebar + " a[href$='/releases']",
@@ -526,6 +537,125 @@
         ]
       },
       {
+        test: fileBrowseRoute,
+        selectors: [
+          "#repos-split-pane-content [data-testid='screen-reader-heading']",
+          "[data-testid='directory-content'] thead th",
+          "[data-testid='up-tree']",
+          ":is(#repos-file-tree-sidebar, #repos-sticky-header) :is(input[role='combobox'], [data-component='PageLayout.DragHandle'], [data-testid='screen-reader-heading'], [data-component='SegmentedControl'])",
+          "[data-testid='blob-size'], [data-testid='checks-status-badge-button'], [data-testid='commit-note-title']",
+          "[data-component='Stack'] div:has(> a[href*='/blob/']) > span.no-wrap"
+        ]
+      },
+      {
+        test: diffRoute,
+        selectors: [
+          legacyDiffControls,
+          ".compare-show-header .Subhead-description",
+          "input[data-target='diff-layout.fileTreePathFilter'], #diff-file-tree-filter input, #diff_file_tree [role='tree']",
+          "segmented-control .SegmentedControl, span.State[title^='Status:']",
+          ".js-expand-all-difflines-button, .js-expand-full-wrapper",
+          "[role='grid'][aria-label^='Diff for:'], #comments .h4, [class*='commitFilesChangedContainer__'] > p"
+        ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/(?:releases|tags)(?:\/|$)/i,
+        selectors: [
+          "aside[aria-label='Releases and tags navigation'], nav[data-component='Sidebar.Main'][aria-label]",
+          ".hidden-text-expander tool-tip[for^='toggle-commit-']",
+          "clipboard-copy[aria-label^='Copy to clipboard digest for '], li.Box-row .color-fg-muted.text-right",
+          ".Box-body div:has(> a[href*='/compare/'])"
+        ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/wiki(?:\/|$)/i,
+        selectors: ["#wiki-pages-box-heading", "#wiki-wrapper .gh-header-meta"]
+      },
+      {
+        test: searchRoute,
+        selectors: [
+          ".search-results-page [data-component='PageLayout.DragHandle']",
+          ".search-results-page :is([class*='inlineDisplay__'], [class*='signInContainer__'])",
+          ".search-results-page [class*='headerContent__'] > :is(h3, p)",
+          ".search-results-page [data-testid='desktop-filters'] [data-component='ActionList.TrailingVisual']",
+          ".search-results-page [class*='container__']:has(> [class*='proTipLabel__'])"
+        ]
+      },
+      {
+        test: repositoryIssueList,
+        selectors: [
+          "[role='search'][class*='FilterField__']",
+          "[data-component='Banner.Content'], [data-component='Banner.Title']",
+          "li[class*='listItem__'][aria-label], li[class*='unreadBorder__'] span.sr-only",
+          "a[data-component='Button'][href*='issues/new'], a[data-component='Button'][href^='/login?return_to='][href*='issues']"
+        ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/issues\/\d+(?:\/|$)/i,
+        selectors: ["[data-testid='issue-header']", "[class*='signedOutBanner__']", "a[data-component='Button'][href*='issues/new']"]
+      },
+      {
+        test: discussionListRoute,
+        selectors: [".blankslate .blankslate-description", ".color-fg-muted:has(> a[href*='/discussions/categories/'])", "h2:has(> .sr-only)"]
+      },
+      {
+        test: projectBoardRoute,
+        selectors: [
+          "[role='region']:is([aria-label='View filters'], [aria-label='Фильтры представления'])",
+          ".board-view-column-card .sr-only",
+          "[class*='trailingVisual__'] .sr-only"
+        ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/actions(?:\/|$)/i,
+        selectors: [
+          "[role='group'][aria-label='Workflow runs results']",
+          "li[class*='ListItem__'][class*='listItem__'][aria-label]",
+          ".js-updatable-content.js-socket-channel[role='region'][aria-label]"
+        ]
+      },
+      {
+        test: /^\/explore\/?$/i,
+        selectors: ["main .Box:has(.Box-title a[href='/trending/developers']) :is(.Box-header [aria-label], a[href='/trending/developers'])"]
+      },
+      {
+        test: /^\/trending(?:\/|$)/i,
+        selectors: ["main article span.d-inline-block.float-sm-right"]
+      },
+      {
+        test: /^\/topics\/[^/]+(?:\/|$)/i,
+        selectors: ["main h2.h4.mb-2", "svg.octicon-people[aria-label]"]
+      },
+      {
+        test: /^\/marketplace(?:\/|$)/i,
+        selectors: [
+          "aside[class*='sidebar__'][aria-label]",
+          "nav[data-component='Sidebar.Main'][aria-label]",
+          "[data-component='Sidebar.Item'] a[href^='/marketplace?']",
+          "a[data-component='Link'] [data-component='ActionList.Item.Label']"
+        ]
+      },
+      {
+        test: /^\/sponsors\/explore\/?$/i,
+        selectors: ["main .p-responsive.text-center > p", "#sponsors-featured-accounts-header", "#sponsors-featured-accounts-refresh-button"]
+      },
+      {
+        test: /^\/open-source\/sponsors\/?$/i,
+        selectors: ["main [class*='ButtonGroup'] a[href^='https://github.com/sponsors/']"]
+      },
+      {
+        test: /^\/orgs\/[^/]+\/repositories\/?$/i,
+        selectors: ["search[class*='FilterBar__'][aria-label]", "#repos-list-filter[aria-label]", "[data-component='SegmentedControl'][aria-label]"]
+      },
+      {
+        test: /^\/features\/(?:copilot|codespaces)\/?$/i,
+        selectors: [
+          "main [class*='Hero-actions'] a, main summary > h4",
+          "main a[class*='ActionMenu-button'], main button[class*='MinimalVideoPlayer-control']",
+          "main a[class*='Primer_Brand__Button-module__Button']:is([href='/codespaces'], [href^='/enterprise/contact?'])"
+        ]
+      },
+      {
         test: publicProfile,
         selectors: [
           profileCounter,
@@ -548,7 +678,10 @@
     function isBlacklistedElement(el, fresh = false) {
       if (!el) return true;
       if (!fresh && blacklistedElementCache.has(el)) return blacklistedElementCache.get(el);
-      const result = (!!el.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) && !isCommentReactionTooltip(el)) ||
+      const result = (!!el.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) && !isCommentReactionTooltip(el) && !isLegacyDiffControl(el) && !isGistRevisionHeading(el)) ||
+        (searchRoute.test(location.pathname) && !!el.closest(".search-title, .search-match, [class*='topicLabel__']")) ||
+        (projectBoardRoute.test(location.pathname) && !!el.closest("[class*='SanitizedHtml'], [data-component='TabNav.Link'], [class*='IssueLabelToken__']")) ||
+        (discussionListRoute.test(location.pathname) && !!el.closest("a[href*='/discussions/categories/'], a.markdown-title")) ||
         (/^\/notifications(?:\/|$)/i.test(location.pathname) &&
           !!el.closest(".notification-list-item-title, .notification-list-item-link .text-bold, [data-testid='notification-title']")) ||
         (isRepositoryIssueListPage() && !!el.closest("[data-component='SelectPanel'] [role='option'][data-id^='LA_'] [data-component='ActionList.Item.Label'], [data-component='SelectPanel'] [role='option']:is([data-id^='U_'], [data-id^='PVT_'], [data-id^='MI_'])")) ||
@@ -566,7 +699,9 @@
       const path = String(location?.pathname || "/");
       if (path === strictUiSelectorCachePath && strictUiSelectorCache) return strictUiSelectorCache;
       const out = new Set(STRICT_UI_BASE_SELECTORS);
-      if (location.hostname === "gist.github.com") out.add(".gist-banner .lead");
+      if (location.hostname === "gist.github.com") {
+        out.add(".gist-banner .lead, .Header-link[href^='https://github.com'], .gist-content .render-notice, .gist-content .file-header a[href*='/raw/'], .gist-content h2.gh-header-title, .pagehead-actions a[aria-label], ul.flex-order-2 a.Link--muted, div.note.m-0:has(relative-time), div.color-fg-muted.f6:has(relative-time), segmented-control .SegmentedControl, " + legacyDiffControls);
+      }
       for (const group of STRICT_UI_ROUTE_SELECTORS) {
         if (group.test.test(path)) {
           for (const selector of group.selectors) out.add(selector);
@@ -577,40 +712,85 @@
       return strictUiSelectorCache;
     }
 
-    function findDashboardPanel(linkSelector, linkLabels, headings) {
-      if (dashboardPanelCache.has(linkSelector)) return dashboardPanelCache.get(linkSelector);
-      for (const link of document.querySelectorAll(linkSelector)) {
-        if (!linkLabels.includes(norm(link.textContent))) continue;
-        for (let panel = link.parentElement; panel && !panel.matches("body, main, [role='main']"); panel = panel.parentElement) {
-          if (Array.from(panel.querySelectorAll(dashboardHeading)).some((heading) => headings.includes(norm(heading.textContent)))) {
-            dashboardPanelCache.set(linkSelector, panel);
+    function findDashboardPanel(key, links, matchesLink, matchesPanel) {
+      if (dashboardPanelCache.has(key)) return dashboardPanelCache.get(key);
+      for (const link of document.querySelectorAll(links)) {
+        if (!matchesLink(link) || link.closest(`${globalNavigation}, nav, .markdown-body`)) continue;
+        for (let panel = link.parentElement; panel && !panel.matches(dashboardContentBoundary); panel = panel.parentElement) {
+          if (matchesPanel(panel)) {
+            dashboardPanelCache.set(key, panel);
             return panel;
           }
         }
       }
-      dashboardPanelCache.set(linkSelector, null);
+      dashboardPanelCache.set(key, null);
       return null;
     }
 
+    function changelogLinkKind(link) {
+      if (!link?.matches(changelogLinks) || link.protocol !== "https:" || link.port || link.username || link.password ||
+          !["github.blog", "blog.github.com"].includes(link.hostname)) return null;
+      if (/^\/changelog\/?$/.test(link.pathname)) return "index";
+      return link.pathname.startsWith("/changelog/") ? "official" : null;
+    }
+
     function isDashboardChangelog(el) {
-      return isDashboardPage() && !!findDashboardPanel(changelogIndex,
-        ["View changelog", "View changelog →", "View changelog ↗", "Журнал изменений", "Журнал изменений →", "Журнал изменений ↗"],
-        ["Latest from our changelog", "Последние записи в журнале изменений"])?.contains(el);
+      return isDashboardPage() && !!findDashboardPanel("changelog", changelogLinks,
+        (link) => changelogLinkKind(link) === "index",
+        (panel) => Array.from(panel.querySelectorAll(changelogLinks)).some((link) => changelogLinkKind(link) === "official"))?.contains(el);
     }
 
     function dashboardChangelogEntry(el) {
       const link = el.closest("a[href]");
-      if (!link || link.matches(changelogIndex)) return null;
-      return link.matches(changelogLinks) ? "official" : "other";
+      const kind = changelogLinkKind(link);
+      if (!link || kind === "index") return null;
+      return kind || "other";
     }
 
-    function isDashboardPullRequests(el) {
-      return isDashboardPage() && !!findDashboardPanel(dashboardPullRequestsLink,
-        ["View all", "Посмотреть все"], ["Pull requests", "Запросы на слияние"])?.contains(el);
+    function isDashboardWorkList(el, kind) {
+      if (!isDashboardPage()) return false;
+      const issues = kind === "issues";
+      const headings = issues ? ["Issues", "Задачи"] : ["Pull requests", "Запросы на слияние"];
+      const headingOrFilter = (panel) => panel.querySelector(dashboardFilter) ||
+        Array.from(panel.querySelectorAll(dashboardHeading)).some((heading) => headings.includes(norm(heading.textContent)));
+      const panel = findDashboardPanel(kind, dashboardOverviewLinks,
+        (link) => link.origin === location.origin && link.pathname.replace(/\/$/, "") === `/${kind}`,
+        (candidate) => headingOrFilter(candidate) && (
+          Array.from(candidate.querySelectorAll(dashboardItemLinks)).some((link) => {
+            const item = dashboardItemKind(link);
+            return item === kind;
+          }) || (!issues && /No pull requests found, try a different filter|Запросы на слияние не найдены/i.test(candidate.textContent))));
+      return !!panel?.contains(el);
     }
 
-    function isDashboardPullRequestControl(trigger) {
-      return trigger.matches("button, [role='button']") && isDashboardPullRequests(trigger);
+    function dashboardItemKind(link) {
+      if (!link?.matches(dashboardItemLinks) || link.origin !== location.origin) return null;
+      const item = link.pathname.match(/^\/[^/]+\/[^/]+\/(issues\/\d+|pull\/\d+|releases\/tag\/.+)\/?$/i)?.[1];
+      if (!item) return null;
+      return item.startsWith("pull/") ? "pulls" : item.split("/")[0];
+    }
+
+    function isDashboardWorkControl(trigger) {
+      return trigger.matches("button, [role='button']") &&
+        (isDashboardWorkList(trigger, "pulls") || isDashboardWorkList(trigger, "issues"));
+    }
+
+    function dashboardReleaseHeader(el) {
+      if (!isDashboardPage() || el.matches(dashboardContentBoundary) || !dashboardReleaseStatus.test(norm(el.textContent))) return null;
+      for (let row = el; row && !row.matches(dashboardContentBoundary); row = row.parentElement) {
+        if (row.querySelector(dashboardItemLinks)) return null;
+        if (hasOwnerRepoLink(row)) return row;
+      }
+      return null;
+    }
+
+    function isDashboardReleaseReadMore(el) {
+      if (!isDashboardPage()) return false;
+      const link = el.closest("a[href]");
+      if (dashboardItemKind(link) !== "releases" || link.closest(`.markdown-body, ${dashboardHeading}`) ||
+          !["Read more", "Читать далее"].includes(norm(link.textContent))) return false;
+      return !!link.parentElement?.querySelector(".markdown-body") ||
+        !!link.parentElement?.parentElement?.querySelector(".markdown-body");
     }
 
     function isCommentReactionControl(trigger) {
@@ -626,7 +806,7 @@
 
     function isQuickControlTrigger(trigger) {
       return !!trigger?.matches(quickControlTrigger) && (isCommentReactionControl(trigger) ||
-        (!isBlacklistedElement(trigger) && (isDashboardPullRequestControl(trigger) || isProfileStarListControl(trigger) ||
+        (!isBlacklistedElement(trigger) && (isDashboardWorkControl(trigger) || isProfileStarListControl(trigger) ||
           !!trigger.closest(globalNavigation) || (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)))));
     }
 
@@ -660,12 +840,31 @@
       return Array.from(el.querySelectorAll(primerTooltip)).filter(isCommentReactionTooltip);
     }
 
+    function isGistRevisionHeading(el) {
+      return location.hostname === "gist.github.com" && /\/revisions\/?$/.test(location.pathname) &&
+        el.matches(".gist-content h2.gh-header-title");
+    }
+
+    function includesLegacyDiff() {
+      return diffRoute.test(location.pathname) || location.hostname === "gist.github.com";
+    }
+
+    function isLegacyDiffControl(el) {
+      return includesLegacyDiff() && !!el.closest(legacyDiffControls) && !el.closest(commentContent);
+    }
+
+    function legacyDiffUiWithin(el) {
+      if (!includesLegacyDiff() || el.closest(commentContent)) return [];
+      return Array.from(el.querySelectorAll(legacyDiffControls)).filter(isLegacyDiffControl);
+    }
+
     function isAllowedUiContext(el) {
       if (!el?.closest) return false;
       if (getSettings().strictUiOnlyMode === false) return true;
       if (allowedUiContextCache.has(el)) return allowedUiContextCache.get(el);
       const result = !!el.closest(getActiveStrictUiSelectors()) || isAnchoredQuickControlTooltip(el) ||
-        isDashboardChangelog(el) || isDashboardPullRequests(el);
+        isDashboardChangelog(el) || isDashboardWorkList(el, "issues") || isDashboardWorkList(el, "pulls") ||
+        !!dashboardReleaseHeader(el) || isDashboardReleaseReadMore(el);
       allowedUiContextCache.set(el, result);
       return result;
     }
@@ -722,8 +921,7 @@
       if (textMatchesRepoSlug(token, currentRepo)) return true;
 
       const link = el?.closest?.("a[href]");
-      if (link?.hostname === location.hostname && /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/i.test(link.pathname) &&
-          isDashboardPullRequests(el)) return true;
+      if (isDashboardPage() && dashboardItemKind(link) && !isDashboardReleaseReadMore(el)) return true;
       const linkedRepo = parseRepoSlugFromHref(link?.getAttribute("href"));
       if (textMatchesRepoSlug(token, linkedRepo)) return true;
 
@@ -831,6 +1029,7 @@
     function isRepositoryCardUserContentContext(el) {
       if (!el) return false;
       if (repoUserContentContextCache.has(el)) return repoUserContentContextCache.get(el);
+      if (dashboardReleaseHeader(el) || (isDashboardWorkList(el, "issues") && el.matches(":has(relative-time, time)"))) return false;
       const container = el?.closest?.(
         "article, li, .Box-row, .feed-item, [data-testid*='feed'], [data-testid*='repository']"
       );
@@ -891,7 +1090,7 @@
       return dashboardRoute.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, commentReactionTooltips };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseHeader, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin };
   }
 
   const content = root.OctoRUContent ||= {};
