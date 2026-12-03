@@ -12,8 +12,9 @@
   const actionsMetricsRoute = /^\/[^/]+\/[^/]+\/actions\/metrics\/(?:usage|performance)(?:\/|$)/i;
   const repositoryIssueList = /^\/[^/]+\/[^/]+\/issues\/?$/i;
   const issueResultsCount = "[data-testid='results-count']";
-  const repositorySidebar = ":is(.Layout-sidebar, .BorderGrid, [class*='borderGrid__' i], [class*='sidebarSection__' i], [data-testid='repository-sidebar'], [data-testid='repo-sidebar'], [data-testid='repo-about'])";
-  const repositoryCodeMenu = ":is([data-component='AnchoredOverlay'], [data-component='Overlay'], [role='dialog']):has(:is([class*='CloneContainer__'], [id^='clone-with-'], [class*='CodespacesBelowSession__'], [class*='CodespacesSkeletonWrapper__'], [role='tabpanel'] a[href^='https://docs.github.com/'][href*='/codespaces']))";
+  const repositorySidebar = ":is(.Layout-sidebar, .BorderGrid, [class*='borderGrid__' i], [class*='sidebarSection__' i], [class*='CodeViewSidebar-module_'][class*='_borderGrid'], [data-testid='repository-sidebar'], [data-testid='repo-sidebar'], [data-testid='repo-about'])";
+  const repositoryCodespacesContent = ":is([class*='CodespacesBelowSession'], [class*='CodespacesSkeletonWrapper'], a[href^='https://docs.github.com/'][href*='/codespaces'])";
+  const repositoryCodeMenu = ":is([data-component='AnchoredOverlay'], [data-component='Overlay'], [role='dialog']):has(:is([class*='CloneContainer__'], [id^='clone-with-'], [class*='CodespacesBelowSession'], [class*='CodespacesSkeletonWrapper'], [role='tabpanel'] " + repositoryCodespacesContent + "))";
   const codespaceIdentity = ":is([class*='CodespaceName__' i], [data-testid='codespace-name'], [data-testid='codespace-display-name'], a[href^='https://'][href*='.app.github.dev'], a[href^='/codespaces/']:not([href^='/codespaces/new']))";
   const sidebarCounterLink = ":is(" + repositorySidebar + ", [class*='insightStats__']) a:is([href$='/stargazers'], [href$='/watchers'], [href$='/forks'], [href$='/network/members'], [href*='/stargazers?'], [href*='/watchers?'], [href*='/forks?'])";
   const repositoryStat = "[class*='insightStats__'] [class*='socialStat__']";
@@ -33,6 +34,7 @@
   const repositoryActions = "[data-testid='repo-header-actions'], .pagehead-actions";
   const recentPushBanner = ":is([data-component='Flash'][class*='RecentlyTouchedBranches-'], .flash.flash-warn):has(a[href*='/tree/']):has(a:is([href*='/compare/'], [href*='/pull/new/']))";
   const latestCommitIdentity = ":is([data-testid='latest-commit'] [data-testid='author-avatar'] a[href*='/commits?author='], [data-testid='latest-commit-details'] a[href*='/commit/'])";
+  const commitHovercardAttribution = "div:has(> [data-hydro-view*='commit-hovercard-hover']) div:has(> a.commit-author[data-hovercard-type='user']):has(> relative-time)";
   const conversationRoute = /^\/[^/]+\/[^/]+\/(?:(?:issues|pull|discussions)\/\d+|commit\/[\da-f]+)(?:\/|$)/i;
   const reactionControl = ".js-comment-header-reaction-button, .js-comment-header-reaction-button :is(button, summary), .js-reaction-popover-container > summary, button[class*='ReactionViewerAnchorButton__']";
   const commentContent = ".markdown-body, .comment-body, .js-comment-body, .js-issue-body, [data-no-translate], [translate='no' i], [contenteditable]:not([contenteditable='false' i]), pre, code, kbd, textarea";
@@ -201,6 +203,7 @@
       ".ActionList",
       ".SelectMenu",
       ".HeaderMenu",
+      commitHovercardAttribution,
       globalNavigation,
       `${quickSearchResult} [class*='actionLabel__']`,
       `${quickSearchResult}${quickSearchCopilotLink} ${quickSearchSuggestionName}`,
@@ -289,8 +292,9 @@
           "[class*='insightLinks__'] a[href$='/activity']",
           repositorySidebar + " a[href$='/releases']",
           "[class*='moreLink__'] > a[href$='/releases']",
-          repositorySidebar + " a[href*='/releases/tag/'] :is([data-component='Label'], .Label)",
+          repositorySidebar + " a[href*='/releases/tag/'] :is([data-component='Label'], .Label, relative-time)",
           repositorySidebar + " [class*='emptyState__']",
+          repositorySidebar + " [class*='SidebarPackages-module_'][class*='_emptyState']:has(a[href$='/packages'])",
           repositorySidebar + " " + packageEmptyState,
           "[data-testid='repo-header-actions'] a[data-testid='notifications-sign-in-button']",
           "[data-testid='repo-header-actions'] a[data-testid='fork-button']",
@@ -867,7 +871,8 @@
     function isQuickControlTrigger(trigger) {
       return !!trigger?.matches(quickControlTrigger) && (isCommentReactionControl(trigger) ||
         (!isBlacklistedElement(trigger) && (isDashboardWorkControl(trigger) || isProfileStarListControl(trigger) ||
-          !!trigger.closest(globalNavigation) || (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)))));
+          isRepositoryCodespacesControl(trigger) || !!trigger.closest(globalNavigation) ||
+          (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)))));
     }
 
     function hasTooltipTrigger(tooltip, isTrigger) {
@@ -1161,8 +1166,25 @@
       return repositoryIssueList.test(location.pathname);
     }
 
+    function isRepositoryCodespacesControl(trigger) {
+      if (!repositoryCode.test(location.pathname) || !trigger?.matches(":is(button, [role='button']):is([aria-haspopup='menu'], [aria-haspopup='true'], :has(svg.octicon-kebab-horizontal, svg.octicon-ellipsis))")) return false;
+      const panel = trigger.closest("[role='tabpanel']");
+      return !!panel?.closest(repositoryCodeMenu) && !!panel.querySelector(repositoryCodespacesContent);
+    }
+
     function isRepositoryCodeMenu(el) {
-      return repositoryCode.test(location.pathname) && !!el.closest(repositoryCodeMenu);
+      if (!repositoryCode.test(location.pathname)) return false;
+      if (el.closest(repositoryCodeMenu)) return true;
+      const tooltip = el.closest(primerTooltip);
+      if (tooltip) return hasTooltipTrigger(tooltip, isRepositoryCodespacesControl);
+      const menu = el.closest("[role='menu'][aria-labelledby]");
+      if (!menu) return false;
+      // Primer labels an icon menu with either the anchor or its tooltip.
+      return norm(menu.getAttribute("aria-labelledby")).split(" ").some((id) => {
+        const label = document.getElementById(id);
+        return isRepositoryCodespacesControl(label) ||
+          (!!label?.matches(primerTooltip) && hasTooltipTrigger(label, isRepositoryCodespacesControl));
+      });
     }
 
     function isRecentPushBanner(el) {
@@ -1173,11 +1195,15 @@
       return repositoryCode.test(location.pathname) && !!el?.closest(latestCommitIdentity);
     }
 
+    function isCommitHovercardAttribution(el) {
+      return !!el?.matches(commitHovercardAttribution);
+    }
+
     function isDashboardPage() {
       return dashboardRoute.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRecentPushBanner, isLatestCommitIdentity };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRecentPushBanner, isLatestCommitIdentity, isCommitHovercardAttribution };
   }
 
   const content = root.OctoRUContent ||= {};

@@ -33,6 +33,13 @@ async function testRepositoryActionTooltips(context, expectTranslated) {
         '<relative-time id="latest-mobile-date" datetime="2026-12-03T10:24:42.000Z" lang="ru">Dec 3, 2026</relative-time></div>',
         '<div data-testid="latest-commit-details"><a id="latest-hash" href="/Browser-Test/Quick.js/commit/5fae7c8" aria-label="Commit 5fae7c8">5fae7c8</a>',
         '<relative-time id="latest-desktop-date" datetime="2026-12-03T10:24:42.000Z" lang="ru">Dec 3, 2026</relative-time></div>',
+        '<template id="commit-hovercard-template"><div class="tmp-p-3"><div data-hydro-view=\'{"event_type":"commit-hovercard-hover"}\'></div>',
+        '<pre id="hovercard-commit-message"><a href="/Browser-Test/Quick.js/commit/5fae7c8">Merge pull request #33 from Browser-Test/release/v3.0.7</a></pre>',
+        '<div class="commit-desc"><pre id="hovercard-commit-body">authored</pre></div>',
+        '<div class="d-flex"><div id="hovercard-attribution" class="lh-condensed">',
+        '<a id="hovercard-author" class="commit-author user-mention" data-hovercard-type="user" href="/Browser-Test/Quick.js/commits?author=History">History</a> authored ',
+        '<relative-time datetime="2026-12-03T10:24:42.000Z">8 minutes ago</relative-time></div></div></div></template>',
+        '<div id="unrelated-attribution"><a class="commit-author" data-hovercard-type="user" href="/History">History</a> authored <relative-time>8 minutes ago</relative-time></div>',
         '</main></html>'
       ].join("")
     }));
@@ -59,6 +66,13 @@ async function testRepositoryActionTooltips(context, expectTranslated) {
     await expectTranslated(page, "#latest-mobile-date", "3 декабря 2026");
     assert.equal(await page.locator("#latest-desktop-date").getAttribute("datetime"), "2026-12-03T10:24:42.000Z");
     assert.equal(await page.locator("#latest-authored-commit").textContent(), "Merge pull request #33 from Browser-Test/release/v3.0.7");
+    await page.evaluate(() => document.body.append(document.querySelector("#commit-hovercard-template").content.cloneNode(true)));
+    await expectTranslated(page, "#hovercard-attribution", "History · коммит создан 8 минут назад");
+    assert.equal(await page.locator("#hovercard-author").textContent(), "History");
+    assert.equal(await page.locator("#hovercard-author").getAttribute("href"), "/Browser-Test/Quick.js/commits?author=History");
+    assert.equal(await page.locator("#hovercard-commit-message").textContent(), "Merge pull request #33 from Browser-Test/release/v3.0.7");
+    assert.equal(await page.locator("#hovercard-commit-body").textContent(), "authored");
+    assert.match(await page.locator("#unrelated-attribution").textContent(), /History authored /);
     await page.locator("#unstar").evaluate(() => {
       const tooltip = document.createElement("span");
       tooltip.id = "star-tip";

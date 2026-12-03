@@ -106,6 +106,12 @@
     function translateAuditUi(raw, el, source) {
       const text = norm(raw);
       const path = location.pathname;
+      if (source === "text" && text === "authored" && protection.isCommitHovercardAttribution(el)) {
+        return engine.lookupTranslation("[commit_hovercard] authored");
+      }
+      if (source === "text" && el.matches("relative-time") && protection.isCommitHovercardAttribution(el.parentElement)) {
+        return relativeTime.translateRelativeTimeFallback(text);
+      }
       if (source === "text" && protection.isRecentPushBanner(el)) {
         const message = text.match(/^had recent pushes(?: (.+))?$/i);
         if (!message) return relativeTime.translateRelativeTimeFallback(text);
