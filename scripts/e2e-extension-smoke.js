@@ -11,6 +11,7 @@ const { testBackgroundAudit } = require("../tests/e2e/background-audit.cjs");
 const { repositoryBrowseFixtureForPath, testRepositoryBrowse } = require("../tests/e2e/repository-browse.cjs");
 const { repositoryToolsFixtureForPath, repositoryToolsRoutes } = require("../tests/e2e/repository-tools.cjs");
 const { testPublicSurfaces } = require("../tests/e2e/public-surfaces.cjs");
+const { testRepositoryCodePopover } = require("../tests/e2e/repository-code-popover.cjs");
 const { testRepositoryActionTooltips } = require("../tests/e2e/repo-action-tooltips.cjs");
 const { testGlobalQuickControls } = require("../tests/e2e/global-quick-controls.cjs");
 const { repoSidebarFixtureForPath, testRepoSidebarControls } = require("../tests/e2e/repo-sidebar-controls.cjs");
@@ -38,6 +39,7 @@ const { testRepositorySurfaceAudit } = require("../tests/e2e/repository-surface-
 const { testDiscoverySurfaceAudit } = require("../tests/e2e/discovery-surface-audit.cjs");
 const { testInterfaceAuditSurfaces } = require("../tests/e2e/interface-audit.cjs");
 const { testDashboardLocale } = require("../tests/e2e/dashboard-locale.cjs");
+const { testDashboardFeedFilters } = require("../tests/e2e/dashboard-feed-filters.cjs");
 const { discoveryFixtureForPath, testDiscoveryUi } = require("../tests/e2e/discovery-ui.cjs");
 
 const rootDir = path.resolve(__dirname, "..");
@@ -566,6 +568,7 @@ async function runSmoke() {
     await expectTranslated(page, "#public-repositories", publicRepositories);
     await testPublicSurfaces(context);
     await testRepositoryActionTooltips(context, expectTranslated);
+    await testRepositoryCodePopover(context, expectTranslated);
     await testGlobalQuickControls(context, expectTranslated);
     await testRepoSidebarControls(page, baseUrl, expectTranslated);
     await testWatchStarControls(context, expectTranslated);
@@ -576,7 +579,7 @@ async function runSmoke() {
       testRepositoryDependencyGraph, testRepositoryNetworkAndForks, testRepositoryActionsMetrics,
       testRepositoryInsights, testRepositorySecuritySurfaces, testRepositoryIssueViews,
       testRepositoryIssuesList, testProfileActivity, testReleaseAndAchievements,
-      testNotificationsInbox, testDashboardLocale,
+      testNotificationsInbox, testDashboardLocale, testDashboardFeedFilters,
       testRepositorySurfaceAudit, testDiscoverySurfaceAudit, testInterfaceAuditSurfaces
     ]) {
       await test(context, expectTranslated);

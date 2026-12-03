@@ -244,5 +244,12 @@
   "Support the developers who power open source": "Поддержите разработчиков проектов с открытым кодом",
   "Sponsor": "Поддержать",
   "Sponsor @USERNAME": "Поддержать @USERNAME",
-  "Contribution activity in {YEAR}, {N} of {N}": "Активность за {YEAR} год, {N} из {N}"
+  "Contribution activity in {YEAR}, {N} of {N}": "Активность за {YEAR} год, {N} из {N}",
+  "Which remote URL should I use?": "Какой адрес удалённого репозитория выбрать?",
+  "Copy URL to clipboard": "Скопировать URL в буфер обмена",
+  "Copy command to clipboard": "Скопировать команду в буфер обмена",
+  "Clone with GitHub CLI command": "Команда для клонирования через GitHub CLI",
+  "Work fast with our official CLI": "Работайте быстрее с официальным GitHub CLI",
+  "Learn more about the GitHub CLI": "Подробнее о GitHub CLI",
+  "Use a password-protected SSH key": "Используйте SSH-ключ, защищённый парольной фразой"
 }

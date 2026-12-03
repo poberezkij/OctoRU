@@ -6,6 +6,7 @@ async function testDashboardLocale(context, expectTranslated) {
   const page = await context.newPage();
   const url = "https://github.com/";
   const headline = "Per-model token breakdown in the AI usage REST API";
+  const headlineUrl = "https://github.blog/changelog/2026-12-02-token-breakdown/";
   const billingUrl = "https://github.blog/changelog/2026-12-02-billing-usage-report-api-limited-to-the-past-24-months/";
   try {
     await page.route(url, (request) => request.fulfill({
@@ -38,10 +39,10 @@ async function testDashboardLocale(context, expectTranslated) {
           <div><div class="markdown-body"><p id="release-text">Read more</p><a id="authored-release-link" href="/example/project/releases/tag/another">Read more</a></div>
           <a id="release-more" href="/example/project/releases/tag/v1">Read more</a></div>
         </article>
-        <aside>
+        <aside id="changelog-panel">
           <div>Последние записи в журнале изменений</div>
           <ul>
-            <li><span id="hours">15 hours ago</span><a id="tokens" href="https://github.blog/changelog/2026-12-02-token-breakdown/">${headline}</a></li>
+            <li><span id="hours">15 hours ago</span><a id="tokens" href="${headlineUrl}">${headline}</a></li>
             <li><span id="hours-billing">17 hours ago</span><a id="billing" href="${billingUrl}">Billing usage report API limited to the past 24 months</a></li>
             <li><span id="hours-reports">17 hours ago</span><a id="reports" href="https://blog.github.com/changelog/2026-12-02-usage-reports-now-include-a-user-id-column/">Usage reports now include a user ID column</a></li>
             <li><span id="hours-actions">19 hours ago</span><a id="actions" href="https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/">pull_request_target enforcement begins December 2</a></li>
@@ -50,13 +51,38 @@ async function testDashboardLocale(context, expectTranslated) {
             <li><a id="not-changelog" href="https://github.blog/news-insights/tokens/">${headline}</a></li>
             <li><a id="unknown-article" href="https://github.blog/changelog/other-entry/">Settings</a></li>
           </ul>
-          <div><a id="changelog" href="https://github.blog/changelog?utm_source=github#updates">Журнал изменений →</a></div>
+          <nav><a id="changelog" href="https://github.blog/changelog?utm_source=github#updates">Журнал изменений →</a></nav>
         </aside>
         <section>
           <p id="feed-date">5 hours ago</p>
           <a id="feed-article" href="${billingUrl}">Billing usage report API limited to the past 24 months</a>
         </section>
-      </main><div id="pull-options" data-component="Tooltip" role="tooltip">Pull request options</div>
+      </main>
+      <template id="late-release-cards">
+        <article class="feed-item">
+          <div><a id="absolute-repo" href="https://github.com/example/project"><span>example</span>/<span>project</span></a>
+          <span id="release-status-with-dot">published 2 releases ·</span> <button>Show more</button></div>
+          <h3><a id="late-release-title" href="/example/project/releases/tag/v2">Read more</a></h3>
+          <div>
+            <div class="markdown-body"><p id="late-release-notes">published 2 releases ·</p><a id="late-authored-release-link" href="/example/project/releases/tag/v2">Read more</a></div>
+            <div><button id="release-more-button" type="button">Read more</button></div>
+          </div>
+        </article>
+        <article class="feed-item">
+          <div><a href="https://github.com/example/project">example/project</a>
+          <span id="split-release-status"><span>published</span> <strong id="release-count">3</strong> <span>releases</span></span></div>
+          <div><a href="/example/project/releases/tag/v3">Example release</a></div>
+        </article>
+      </template>
+      <template id="changelog-without-index">
+        <aside>
+          <div id="changelog-heading-no-index">Latest from our changelog</div>
+          <ul><li><a id="tokens-wrapped" href="${headlineUrl}">
+            <span id="hours-wrapped">20 hours ago</span><span id="tokens-wrapped-title">${headline}</span>
+          </a></li></ul>
+        </aside>
+      </template>
+      <div id="pull-options" data-component="Tooltip" role="tooltip">Pull request options</div>
       <div id="issue-options" data-component="Tooltip" role="tooltip">Issue options</div>`
     }));
     await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -100,6 +126,28 @@ async function testDashboardLocale(context, expectTranslated) {
     await expectTranslated(page, "#published", "опубликовано 21 релиз");
     await page.locator("#billing").evaluate((link) => { link.href = "https://example.com/changelog/billing/"; });
     await expectTranslated(page, "#billing", "Billing usage report API limited to the past 24 months");
+
+    await page.locator("main").evaluate((main) => {
+      main.append(document.querySelector("#late-release-cards").content.cloneNode(true));
+      document.querySelector("#changelog-panel").replaceWith(document.querySelector("#changelog-without-index").content.cloneNode(true));
+    });
+    for (const [id, text] of Object.entries({
+      "absolute-repo": "example/project",
+      "release-status-with-dot": "опубликовано 2 релиза ·",
+      "split-release-status": "опубликовано 3 релиза",
+      "release-more-button": "Читать далее",
+      "late-release-title": "Read more",
+      "late-release-notes": "published 2 releases ·",
+      "late-authored-release-link": "Read more",
+      "changelog-heading-no-index": "Последние записи в журнале изменений",
+      "hours-wrapped": "20 часов назад",
+      "tokens-wrapped-title": "Разбивка токенов по моделям в REST API статистики использования ИИ",
+      "feed-date": "5 hours ago",
+      "feed-article": "Billing usage report API limited to the past 24 months"
+    })) await expectTranslated(page, `#${id}`, text);
+    assert.equal(await page.locator("#absolute-repo").getAttribute("href"), "https://github.com/example/project");
+    assert.equal(await page.locator("#release-count").textContent(), "3");
+    assert.equal(await page.locator("#tokens-wrapped").getAttribute("href"), headlineUrl);
   } finally {
     await page.close();
   }

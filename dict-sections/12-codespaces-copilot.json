@@ -36,5 +36,12 @@
   "Get hands-on training with the Copilot App": "Попрактикуйтесь в приложении Copilot",
   "See Copilot in action": "Посмотрите, как работает Copilot",
   "Explore the latest releases": "Посмотреть последние релизы",
-  "Open in VS Code": "Открыть в VS Code"
+  "Open in VS Code": "Открыть в VS Code",
+  "[repo_code] Your workspaces in the cloud": "Ваши рабочие среды в облаке",
+  "[repo_code] No codespaces": "Рабочих сред нет",
+  "[repo_code] You don't have any codespaces with this repository checked out": "У вас нет рабочих сред с этим репозиторием",
+  "[repo_code] Learn more about Codespaces": "Подробнее о Codespaces",
+  "[repo_code] You are out of monthly free usage or have exceeded your budget for Codespaces": "Вы исчерпали месячный бесплатный лимит или превысили бюджет Codespaces",
+  "[repo_code] Increase your budget to continue using Codespaces": "Увеличьте бюджет, чтобы продолжить работу с Codespaces",
+  "[repo_code] You are out of monthly free usage or have exceeded your budget for Codespaces. Increase your budget to continue using Codespaces.": "Вы исчерпали месячный бесплатный лимит или превысили бюджет Codespaces. Увеличьте бюджет, чтобы продолжить работу с Codespaces."
 }
