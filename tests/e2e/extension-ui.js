@@ -71,6 +71,17 @@ async function smoke() {
     await popup.setViewportSize({ width: 350, height: 760 });
     await popup.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await popup.goto(`${origin}/popup.html`);
+    const iconSizes = [16, 32, 48, 128];
+    const packagedIcons = await popup.evaluate(async (sizes) => {
+      const { icons, action } = chrome.runtime.getManifest();
+      return Promise.all(sizes.map(async (size) => {
+        const icon = new Image();
+        icon.src = chrome.runtime.getURL(icons[size]);
+        await icon.decode();
+        return { width: icon.naturalWidth, height: icon.naturalHeight, matchesToolbar: icons[size] === action.default_icon[size] };
+      }));
+    }, iconSizes);
+    assert.deepEqual(packagedIcons, iconSizes.map((size) => ({ width: size, height: size, matchesToolbar: true })));
     await verifyText(popup, "#enabledState", "Включён");
     await verifyText(popup, "#percent", "—");
     await popup.locator("#dictionaryState").waitFor({ state: "visible" });
