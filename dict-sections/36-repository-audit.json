@@ -20,5 +20,6 @@
   "Unresolved conversations": "Незавершённые обсуждения",
   "View known security vulnerabilities and report new vulnerabilities privately to maintainers.": "Просматривайте известные уязвимости и сообщайте о новых сопровождающим проекта в закрытом порядке.",
   "Wiki pages": "Страницы вики",
+  "[commit_hovercard] authored": "· коммит создан",
   "[wiki_sidebar] Pages": "Страницы"
 }
