@@ -29,6 +29,17 @@
     return key ? lookup(key) : null;
   }
 
+  function localizeDashboardIssueMetadata(text, engine, relativeTime) {
+    const metadata = text.match(/^(?:([\w.-]+\/[\w.-]+#\d+) )?((?:· )?(?:Opened by [A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot\])?(?: · Updated)?|Updated))(?: (.+))?$/i);
+    if (!metadata) return null;
+    const [, reference, status, time] = metadata;
+    const localized = engine.lookupTranslation(status);
+    if (!localized) return null;
+    if (!time) return [reference, localized].filter(Boolean).join(" ");
+    const date = relativeTime.translateRelativeTimeFallback(time) || (/^[\d\p{Script=Cyrillic}\s]+$/u.test(time) ? time : null);
+    return date && [reference, localized, date].filter(Boolean).join(" ");
+  }
+
   function localizeActionsMetric(raw, el, source, engine, norm) {
     const text = norm(raw);
     const lookup = (key) => engine.lookupTranslation(`[actions_metrics] ${key}`);
@@ -92,6 +103,66 @@
       return null;
     }
 
+    function translateAuditUi(raw, el, source) {
+      const text = norm(raw);
+      const path = location.pathname;
+      if (/^\/search\/?$/i.test(path) && el.closest(".search-results-page")) {
+        if (source === "text" && el.matches("h1.sr-only")) {
+          const summary = raw.trim().match(/^(repositories|code|issues|pull requests|users|commits|topics|wikis|discussions|packages) Search Results · (.+)$/i);
+          if (summary) {
+            const type = engine.lookupTranslation(summary[1]);
+            const heading = engine.lookupTranslation("[search] Search Results");
+            if (type && heading) return [heading, type, summary[2]].join(" · ");
+          }
+        }
+        if (el.closest("[data-testid='desktop-filters'], [class*='headerContent__'], [class*='proTipLabel__'], [class*='container__']:has(> [class*='proTipLabel__'])")) {
+          return engine.analyzeText("[search] " + text).translation;
+        }
+      }
+      if (protection.isRepositoryIssueListPage()) {
+        if (source === "text" && text === "Unread" && el.matches("li[class*='unreadBorder__'] span.sr-only")) {
+          return engine.lookupTranslation("[issue_row] Unread");
+        }
+        if (source === "text" && text === "for" && el.closest("[data-component='Banner.Content'] li")) {
+          return engine.lookupTranslation("[filter_error] for");
+        }
+      }
+      if (source === "attr:aria-label" && /^\/[^/]+\/[^/]+\/(?:issues|pulls)\/?$/i.test(path) && el.matches("li[class*='listItem__']")) {
+        const suffix = ". More information available below.";
+        if (raw.trimEnd().endsWith(suffix)) {
+          const hint = engine.lookupTranslation("[list_row] More information available below");
+          if (hint) return raw.trimEnd().slice(0, -suffix.length) + ". " + hint + ".";
+        }
+      }
+      if (el.closest("[data-component='ActionList.Item.Label']") && /^\/(?:orgs|users)\/[^/]+\/projects\/\d+(?:\/|$)/i.test(path)) {
+        const setting = engine.lookupTranslation("[project_board] " + text);
+        if (setting) return setting;
+      }
+      if (/^\/trending(?:\/|$)/i.test(path) && el.matches("main article span.d-inline-block.float-sm-right")) {
+        const stars = text.match(/^(\d[\d,]*) stars? (today|this week|this month)$/i);
+        const template = stars && engine.lookupTranslation("{N} stars " + stars[2].toLowerCase());
+        if (template) return template.replace("{N}", stars[1]);
+      }
+      if (text === "Pages" && source === "text" && /\/wiki(?:\/|$)/i.test(path) && el.closest("#wiki-pages-box-heading")) {
+        return engine.lookupTranslation("[wiki_sidebar] Pages");
+      }
+      if (text === "Raw" && location.hostname === "gist.github.com" && el.closest(".gist-content .file-header a[href*='/raw/']")) {
+        return engine.lookupTranslation("[gist] Raw");
+      }
+      if (source === "attr:aria-label" && /^\/[^/]+\/[^/]+\/actions(?:\/|$)/i.test(path) && el.matches("li[class*='ListItem__'][class*='listItem__']")) {
+        const run = raw.trim().match(/^(completed successfully|failed|cancelled|skipped|in progress|queued): Run (\d+) of (.+)$/i);
+        if (run) {
+          const state = engine.lookupTranslation("[workflow_run] " + run[1].toLowerCase());
+          if (state) return state + ". Запуск " + run[2] + " · " + run[3];
+        }
+      }
+      if (source === "text" && /\/releases(?:\/|$)/i.test(path) && el.closest(".Box-body div:has(> a[href*='/compare/'])")) {
+        const comparison = text.match(/^to (\S+) since this release$/);
+        if (comparison) return "в ветке " + comparison[1] + " после этого релиза";
+      }
+      return null;
+    }
+
     function translateCandidate(raw, el, source, count = null) {
       const isUi = protection.isAllowedUiContext(el);
       if (!isUi && !getSettings().collectUntranslated) return null;
@@ -104,15 +175,27 @@
         let localized = engine.analyzeText(`[dashboard] ${text}`).translation;
         if (source === "text" && protection.isDashboardChangelog(el)) {
           const entry = protection.dashboardChangelogEntry(el);
-          if (entry) {
+          const time = el.closest("relative-time, time") || !entry;
+          if (entry && !time) {
             if (entry !== "official" || !dashboardChangelogHeadlines.has(text)) return null;
             localized = engine.lookupTranslation(`[dashboard_changelog] ${text}`);
           } else {
             localized ||= relativeTime.translateRelativeTimeFallback(text);
           }
         }
+        if (source === "text" && !localized && protection.isDashboardWorkList(el, "issues")) {
+          localized = el.closest("time, relative-time") ? relativeTime.translateRelativeTimeFallback(text) :
+            localizeDashboardIssueMetadata(text, engine, relativeTime);
+        }
         if (localized) {
           base ||= text;
+          translation = raw.replace(/\S(?:.*\S)?/s, () => localized);
+        }
+      }
+      if (isUi && !count) {
+        const localized = translateAuditUi(raw, el, source);
+        if (localized) {
+          base ||= norm(raw);
           translation = raw.replace(/\S(?:.*\S)?/s, () => localized);
         }
       }
@@ -256,7 +339,7 @@
         const original = el.getAttribute(attr);
         const translation = translateCandidate(original, el, `attr:${attr}`);
         if (translation == null) continue;
-        const translated = norm(translation);
+        const translated = translation.trim();
         if (original === translated) continue;
         const changes = attributeChanges.get(el) || new Map();
         changes.set(attr, { original, translated });
@@ -265,18 +348,18 @@
       }
     }
 
-    function translateCommentTooltips(el, repairContext) {
+    function translateProtectedControls(el, repairContext) {
       if (repairContext) revertSubtree(el);
-      // Comment text is protected, but GitHub also puts its reaction tooltip inside the comment chrome.
-      for (const tooltip of protection.commentReactionTooltips(el)) {
-        translateSubtree(tooltip, { repairContext });
+      // Only revisit interface controls embedded within protected comments and diffs.
+      for (const control of [...protection.commentReactionTooltips(el), ...protection.legacyDiffUiWithin(el)]) {
+        translateSubtree(control, { repairContext });
       }
     }
 
     function translateSubtree(el, { repairContext = false } = {}) {
       if (!el || el.nodeType !== Node.ELEMENT_NODE) return;
       if (protection.isBlacklistedElement(el)) {
-        translateCommentTooltips(el, repairContext);
+        translateProtectedControls(el, repairContext);
         return;
       }
       relativeTime.localize(el);
@@ -292,7 +375,7 @@
             if (node.nodeType !== Node.ELEMENT_NODE || !protection.isBlacklistedElement(node)) {
               return NodeFilter.FILTER_ACCEPT;
             }
-            translateCommentTooltips(node, repairContext);
+            translateProtectedControls(node, repairContext);
             return NodeFilter.FILTER_REJECT;
           }
         }

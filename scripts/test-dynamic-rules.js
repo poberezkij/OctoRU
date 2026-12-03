@@ -38,6 +38,10 @@ const ctx = { norm, translations, translationsCI };
 const applyDynamicRule = loadDynamicRules();
 
 const cases = [
+  ["1 change: 1 addition & 0 deletions", "1 изменение, добавлено строк: 1, удалено строк: 0"],
+  ["22 changes: 2 additions & 20 deletions", "22 изменения, добавлено строк: 2, удалено строк: 20"],
+  ["21 comments", "21 комментарий"],
+  ["[dashboard] published 21 releases", "опубликовано 21 релиз"],
   ["Welcome to the Demo.Project-2 wiki!", "Добро пожаловать в вики Demo.Project-2!"],
   ["Welcome to the another_repo wiki", "Добро пожаловать в вики another_repo"],
   ["Opened by 7biker7-jpg", "Открыто пользователем 7biker7-jpg"],

@@ -28,6 +28,7 @@
   const ACCOUNTS = ["аккаунт", "аккаунта", "аккаунтов"];
   const COUNT_LABELS = [
     [/^authors?$/i, ["автор", "автора", "авторов"]],
+    [/^comments?$/i, ["комментарий", "комментария", "комментариев"]],
     [/^files?$/i, ["файл", "файла", "файлов"]],
     [/^clones?$/i, ["клонирование", "клонирования", "клонирований"]],
     [/^views?$/i, ["просмотр", "просмотра", "просмотров"]],
@@ -120,6 +121,18 @@
 
     let m;
 
+    m = t.match(/^Filter contains (\d+) issues?$/i);
+    if (m) return "Ошибки в фильтре (" + m[1] + ")";
+
+    m = t.match(/^All (\d+) file types? selected$/i);
+    if (m) return "Выбраны все типы файлов (" + m[1] + ")";
+
+    m = t.match(/^(\d+) changes?: (\d+) additions? & (\d+) deletions?$/i);
+    if (m) {
+      const changes = formatCount(m[1], ["изменение", "изменения", "изменений"]);
+      return changes + ", добавлено строк: " + m[2] + ", удалено строк: " + m[3];
+    }
+
     m = t.match(/^Weekly from (\d.+) to (\d.+)$/i);
     if (m) return `По неделям с ${m[1]} по ${m[2]}`;
 
@@ -128,6 +141,12 @@
 
     m = t.match(/^(· )?Opened by ([A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot\])?)( · Updated)?$/i);
     if (m) return `${m[1] || ""}Открыто пользователем ${m[2]}${m[3] ? " · Обновлено" : ""}`;
+
+    m = t.match(/^\[dashboard\] published (\d[\d,]*) releases?$/i);
+    if (m) {
+      const count = formatCount(m[1], ["релиз", "релиза", "релизов"]);
+      if (count) return `опубликовано ${count}`;
+    }
 
     m = t.match(/^Here (?:are|is)\s+(\d+(?:,\d{3})*)\s+public repositor(?:y|ies) matching this topic$/i);
     if (m) return "Публичные репозитории по этой теме: " + m[1];
