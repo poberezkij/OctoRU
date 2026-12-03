@@ -110,6 +110,24 @@
         const localized = engine.analyzeText("[repo_code] " + text).translation;
         if (localized) return localized;
       }
+      if (protection.isDashboardPage()) {
+        if (protection.isDashboardFeedFilter(el) || protection.isDashboardPopularTitle(el)) {
+          const localized = engine.lookupTranslation("[dashboard_feed] " + text);
+          if (localized) return localized;
+        }
+        if (source === "text" && /^(?:published\b|releases?$)/i.test(text)) {
+          const match = text.match(/^(published|releases?|published \d[\d,]* releases?)(\s*·)?$/i);
+          const count = match && protection.dashboardReleaseCount(el);
+          if (count) {
+            const full = engine.analyzeText("[dashboard] published " + count + " releases").translation;
+            if (full) {
+              const parts = full.split(" ");
+              const label = /^published$/i.test(match[1]) ? parts[0] : /^releases?$/i.test(match[1]) ? parts.at(-1) : full;
+              return label + (match[2] || "");
+            }
+          }
+        }
+      }
       if (/^\/search\/?$/i.test(path) && el.closest(".search-results-page")) {
         if (source === "text" && el.matches("h1.sr-only")) {
           const summary = raw.trim().match(/^(repositories|code|issues|pull requests|users|commits|topics|wikis|discussions|packages) Search Results · (.+)$/i);
@@ -179,12 +197,12 @@
         let localized = engine.analyzeText(`[dashboard] ${text}`).translation;
         if (source === "text" && protection.isDashboardChangelog(el)) {
           const entry = protection.dashboardChangelogEntry(el);
-          const time = el.closest("relative-time, time") || !entry;
-          if (entry && !time) {
+          const time = entry !== "other" && relativeTime.translateRelativeTimeFallback(text);
+          if (time) {
+            localized ||= time;
+          } else if (entry) {
             if (entry !== "official" || !dashboardChangelogHeadlines.has(text)) return null;
             localized = engine.lookupTranslation(`[dashboard_changelog] ${text}`);
-          } else {
-            localized ||= relativeTime.translateRelativeTimeFallback(text);
           }
         }
         if (source === "text" && !localized && protection.isDashboardWorkList(el, "issues")) {

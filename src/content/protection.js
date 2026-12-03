@@ -41,7 +41,14 @@
   const dashboardItemLinks = "a:is([href*='/issues/'], [href*='/pull/'], [href*='/releases/tag/'])";
   const dashboardFilter = "button:is([aria-label='Issue options' i], [aria-label='Pull request options' i], [aria-label='Параметры задач'], [aria-label='Параметры запросов на слияние'], [aria-haspopup='menu'], :has(svg.octicon-filter))";
   const dashboardContentBoundary = "body, main, [role='main']";
-  const dashboardReleaseStatus = /(?:published|опубликовано)\s+\d[\d,]*\s+(?:releases?|релиз(?:а|ов)?)(?![\p{L}\p{N}])/iu;
+  const dashboardReleaseStatus = /(?:^|\s)(?:published|опубликовано)\s+(\d[\d,]*)\s+(?:releases?|релиз(?:а|ов)?)(?![\p{L}\p{N}])/iu;
+  const dashboardFeedFilter = ":is([data-component='AnchoredOverlay'], [data-component='Overlay'], [role='dialog'], [role='menu'], dialog, details-dialog):has(input[type='checkbox'], [role='checkbox'], [role='menuitemcheckbox'])";
+  const dashboardFeedFilterIntro = /Activity you want to see on your feed|Активность, которую вы хотите видеть в своей ленте/i;
+  const dashboardPopularTitle = /^(?:Popular projects among|Популярные проекты среди)\s*(?:people you follow|тех, на кого вы подписаны)$/i;
+  const dashboardCard = "article, .feed-item, [data-testid*='feed-item'], [data-testid*='feed-card']";
+  const dashboardChangelogHeading = /^(?:Latest from our changelog|Последние записи в журнале изменений)$/i;
+  const notificationTip = ":is(p, .color-fg-muted):has(> svg.octicon-light-bulb)";
+  const notificationRange = ":is(.text-small, .f6, [data-component='Text']):has(+ .BtnGroup, + [data-component='ButtonGroup'])";
   const insightsRoute = /^\/[^/]+\/[^/]+\/(?:pulse|graphs|community|network|forks)(?:\/|$)/i;
   const pulseRoute = /^\/[^/]+\/[^/]+\/pulse(?:\/|$)/i;
   const pulseCounters = "[class*='summaryBox__'], [class*='conversationListHeading__']";
@@ -504,6 +511,8 @@
           "[data-component='Pagination'], [aria-label='Pagination']",
           "[data-component='ActionList.Item'][role='menuitemradio']",
           "p:has(a[href*='com.github.android'])",
+          notificationTip,
+          notificationRange,
           ":is(p, small, [data-testid='notification-metadata']):has(> relative-time)"
         ]
       },
@@ -741,9 +750,28 @@
     }
 
     function isDashboardChangelog(el) {
-      return isDashboardPage() && !!findDashboardPanel("changelog", changelogLinks,
-        (link) => changelogLinkKind(link) === "index",
-        (panel) => Array.from(panel.querySelectorAll(changelogLinks)).some((link) => changelogLinkKind(link) === "official"))?.contains(el);
+      return isDashboardPage() && !!getDashboardChangelogPanel()?.contains(el);
+    }
+
+    function getDashboardChangelogPanel() {
+      if (dashboardPanelCache.has("changelog")) return dashboardPanelCache.get("changelog");
+      let result = null;
+      for (const link of document.querySelectorAll(changelogLinks)) {
+        if (changelogLinkKind(link) !== "official" || link.closest(commentContent)) continue;
+        for (let panel = link.parentElement; panel && !panel.matches(dashboardContentBoundary); panel = panel.parentElement) {
+          if (panel.closest(dashboardCard)) break;
+          const hasHeading = Array.from(panel.querySelectorAll(dashboardHeading + ", div, span")).some((heading) =>
+            !heading.closest("a, " + commentContent) && dashboardChangelogHeading.test(norm(heading.textContent)));
+          if (hasHeading || (panel.matches("aside, [class*='changelog' i]") &&
+            Array.from(panel.querySelectorAll(changelogLinks)).some((candidate) => changelogLinkKind(candidate) === "index"))) {
+            result = panel;
+            break;
+          }
+        }
+        if (result) break;
+      }
+      dashboardPanelCache.set("changelog", result);
+      return result;
     }
 
     function dashboardChangelogEntry(el) {
@@ -781,22 +809,42 @@
         (isDashboardWorkList(trigger, "pulls") || isDashboardWorkList(trigger, "issues"));
     }
 
-    function dashboardReleaseHeader(el) {
-      if (!isDashboardPage() || el.matches(dashboardContentBoundary) || !dashboardReleaseStatus.test(norm(el.textContent))) return null;
+    function dashboardReleaseCount(el) {
+      if (!isDashboardPage() || el.closest(commentContent)) return null;
       for (let row = el; row && !row.matches(dashboardContentBoundary); row = row.parentElement) {
+        if (row.matches(dashboardCard)) return null;
+        const status = norm(row.textContent).match(dashboardReleaseStatus);
+        if (!status) continue;
         if (row.querySelector(dashboardItemLinks)) return null;
-        if (hasOwnerRepoLink(row)) return row;
+        if (Array.from(row.querySelectorAll("a[href]")).some(isDashboardRepositoryLink)) return status[1];
       }
       return null;
     }
 
     function isDashboardReleaseReadMore(el) {
       if (!isDashboardPage()) return false;
-      const link = el.closest("a[href]");
-      if (dashboardItemKind(link) !== "releases" || link.closest(`.markdown-body, ${dashboardHeading}`) ||
-          !["Read more", "Читать далее"].includes(norm(link.textContent))) return false;
-      return !!link.parentElement?.querySelector(".markdown-body") ||
-        !!link.parentElement?.parentElement?.querySelector(".markdown-body");
+      const control = el.closest("a[href], button, [role='button']");
+      if (!control || control.closest(".markdown-body, " + dashboardHeading) ||
+          !["Read more", "Читать далее"].includes(norm(control.textContent))) return false;
+      const card = control.closest(dashboardCard);
+      const releaseLink = dashboardItemKind(control) === "releases";
+      if (releaseLink && (control.parentElement?.querySelector(".markdown-body") ||
+          control.parentElement?.parentElement?.querySelector(".markdown-body"))) return true;
+      if (!card?.querySelector(".markdown-body")) return false;
+      return Array.from(card.querySelectorAll(dashboardItemLinks)).some((link) =>
+        link !== control && dashboardItemKind(link) === "releases" && !link.closest(commentContent) &&
+        (releaseLink ? link.pathname === control.pathname : !!link.closest(dashboardHeading)));
+    }
+
+    function isDashboardFeedFilter(el) {
+      const panel = isDashboardPage() && el.closest(dashboardFeedFilter);
+      return !!panel && dashboardFeedFilterIntro.test(norm(panel.textContent));
+    }
+
+    function isDashboardPopularTitle(el) {
+      if (!isDashboardPage() || el.closest(commentContent)) return false;
+      const header = el.closest(":has(> svg.octicon-flame)");
+      return !!header && dashboardPopularTitle.test(norm(header.textContent));
     }
 
     function isCommentReactionControl(trigger) {
@@ -870,7 +918,7 @@
       if (allowedUiContextCache.has(el)) return allowedUiContextCache.get(el);
       const result = !!el.closest(getActiveStrictUiSelectors()) || isAnchoredQuickControlTooltip(el) ||
         isDashboardChangelog(el) || isDashboardWorkList(el, "issues") || isDashboardWorkList(el, "pulls") ||
-        !!dashboardReleaseHeader(el) || isDashboardReleaseReadMore(el);
+        !!dashboardReleaseCount(el) || isDashboardReleaseReadMore(el) || isDashboardFeedFilter(el) || isDashboardPopularTitle(el);
       allowedUiContextCache.set(el, result);
       return result;
     }
@@ -1025,6 +1073,13 @@
       return false;
     }
 
+    function isDashboardRepositoryLink(link) {
+      if (link.origin !== location.origin || !looksLikeOwnerRepoPath(link.pathname)) return false;
+      const slug = link.pathname.replace(/^\/|\/$/g, "");
+      const label = norm(link.textContent || link.getAttribute("aria-label")).replace(/\s*\/\s*/g, "/");
+      return label.toLowerCase() === slug.toLowerCase();
+    }
+
     function isInteractiveUiElementContext(el) {
       if (!el?.closest) return false;
       return !!el.closest(
@@ -1035,7 +1090,8 @@
     function isRepositoryCardUserContentContext(el) {
       if (!el) return false;
       if (repoUserContentContextCache.has(el)) return repoUserContentContextCache.get(el);
-      if (dashboardReleaseHeader(el) || (isDashboardWorkList(el, "issues") && el.matches(":has(relative-time, time)"))) return false;
+      if (dashboardReleaseCount(el) || isDashboardPopularTitle(el) || isDashboardReleaseReadMore(el) ||
+        (isDashboardWorkList(el, "issues") && el.matches(":has(relative-time, time)"))) return false;
       const container = el?.closest?.(
         "article, li, .Box-row, .feed-item, [data-testid*='feed'], [data-testid*='repository']"
       );
@@ -1081,7 +1137,13 @@
 
     function hasAllowedDescendant(el) {
       return !!el.querySelector(getActiveStrictUiSelectors()) ||
-        Array.from(el.querySelectorAll(primerTooltip)).some(isAnchoredQuickControlTooltip);
+        Array.from(el.querySelectorAll(primerTooltip)).some(isAnchoredQuickControlTooltip) ||
+        (isDashboardPage() && (
+          el.contains(getDashboardChangelogPanel()) ||
+          Array.from(el.querySelectorAll(dashboardFeedFilter)).some(isDashboardFeedFilter) ||
+          Array.from(el.querySelectorAll("svg.octicon-flame")).some(isDashboardPopularTitle) ||
+          Array.from(el.querySelectorAll(dashboardItemLinks)).some((link) => dashboardItemKind(link) === "releases")
+        ));
     }
 
     function isActionsMetricsPage() {
@@ -1100,7 +1162,7 @@
       return dashboardRoute.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseHeader, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu };
   }
 
   const content = root.OctoRUContent ||= {};

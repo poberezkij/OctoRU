@@ -39,6 +39,7 @@ const { testRepositorySurfaceAudit } = require("../tests/e2e/repository-surface-
 const { testDiscoverySurfaceAudit } = require("../tests/e2e/discovery-surface-audit.cjs");
 const { testInterfaceAuditSurfaces } = require("../tests/e2e/interface-audit.cjs");
 const { testDashboardLocale } = require("../tests/e2e/dashboard-locale.cjs");
+const { testDashboardFeedFilters } = require("../tests/e2e/dashboard-feed-filters.cjs");
 const { discoveryFixtureForPath, testDiscoveryUi } = require("../tests/e2e/discovery-ui.cjs");
 
 const rootDir = path.resolve(__dirname, "..");
@@ -578,7 +579,7 @@ async function runSmoke() {
       testRepositoryDependencyGraph, testRepositoryNetworkAndForks, testRepositoryActionsMetrics,
       testRepositoryInsights, testRepositorySecuritySurfaces, testRepositoryIssueViews,
       testRepositoryIssuesList, testProfileActivity, testReleaseAndAchievements,
-      testNotificationsInbox, testDashboardLocale,
+      testNotificationsInbox, testDashboardLocale, testDashboardFeedFilters,
       testRepositorySurfaceAudit, testDiscoverySurfaceAudit, testInterfaceAuditSurfaces
     ]) {
       await test(context, expectTranslated);

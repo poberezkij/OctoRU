@@ -3916,6 +3916,7 @@
   "{N}-{N} of {N}": "{N}–{N} из {N}",
   "{N}–{N} of {N}": "{N}–{N} из {N}",
   "Triage notifications on the go with GitHub Mobile for": "Управляйте уведомлениями в приложении GitHub Mobile для",
+  "Create custom filters to quickly access your most important notifications.": "Создавайте свои фильтры, чтобы быстро находить самые важные уведомления.",
   "Team mentioned": "Упомянута команда",
   "Review requested": "Запрошено ревью",
   "Opened by": "Открыто пользователем",
@@ -4104,5 +4105,9 @@
   "[list_row] More information available below": "Подробности ниже",
   "[project_board] Fields": "Поля",
   "[pr] Status: Merged": "Статус: объединён",
-  "Invalid value": "Недопустимое значение"
+  "Invalid value": "Недопустимое значение",
+  "[dashboard_feed] Popular projects among": "Популярные проекты среди",
+  "[dashboard_feed] people you follow": "тех, на кого вы подписаны",
+  "[dashboard_feed] Popular projects among people you follow": "Популярные проекты среди тех, на кого вы подписаны",
+  "[dashboard_feed] Reset to default": "Сбросить фильтры"
 }
