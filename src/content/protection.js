@@ -31,6 +31,8 @@
   const quickSearchCopilotLink = ":is([href='/copilot'], :has(a[href='/copilot']))";
   const quickSearchSuggestionName = "[class*='suggestionName__']";
   const repositoryActions = "[data-testid='repo-header-actions'], .pagehead-actions";
+  const recentPushBanner = ":is([data-component='Flash'][class*='RecentlyTouchedBranches-'], .flash.flash-warn):has(a[href*='/tree/']):has(a:is([href*='/compare/'], [href*='/pull/new/']))";
+  const latestCommitIdentity = ":is([data-testid='latest-commit'] [data-testid='author-avatar'] a[href*='/commits?author='], [data-testid='latest-commit-details'] a[href*='/commit/'])";
   const conversationRoute = /^\/[^/]+\/[^/]+\/(?:(?:issues|pull|discussions)\/\d+|commit\/[\da-f]+)(?:\/|$)/i;
   const reactionControl = ".js-comment-header-reaction-button, .js-comment-header-reaction-button :is(button, summary), .js-reaction-popover-container > summary, button[class*='ReactionViewerAnchorButton__']";
   const commentContent = ".markdown-body, .comment-body, .js-comment-body, .js-issue-body, [data-no-translate], [translate='no' i], [contenteditable]:not([contenteditable='false' i]), pre, code, kbd, textarea";
@@ -96,6 +98,7 @@
       "[data-testid='author-filter-link']",
       "[class*='markdownTitle__']",
       "a[data-component='BranchName']",
+      recentPushBanner + " a[href*='/tree/']",
       ".commit-ref > a",
       "file-tree [role='treeitem'] > :is(a, button).ActionList-content",
       ".file-header a.Truncate-text",
@@ -145,7 +148,7 @@
       ".user-profile-bio",
       "[data-testid='featured-item'] :is(h3, p)",
       "[data-testid='non-featured-item'] :is(h3, p)",
-      "a[data-hovercard-type='user']",
+      "a[data-hovercard-type='user']:not(" + latestCommitIdentity + ")",
       ".gh-header-title",
       ".js-issue-title",
       ".ref-selector-button-text-container",
@@ -273,6 +276,7 @@
         test: repositoryCode,
         selectors: [
           ...repositoryCounters,
+          recentPushBanner,
           "thead[class*='OverviewHeaderRow__']",
           ":is([class*='FileResultsList__'], [class*='FilesSearchBox__']) input",
           "[data-telemetry-action='repo.overview.open_file_search']",
@@ -293,6 +297,8 @@
           repositoryCodeMenu,
           ".get-repo :is(.dropdown-menu, details-dialog), .js-clone-options",
           "[class*='insightStats__'] h3[data-component='Heading']",
+          latestCommitIdentity,
+          ":is([data-testid='latest-commit'], [data-testid='latest-commit-details']) relative-time",
           "[data-testid='latest-commit'] button[data-testid='checks-status-badge-icon'] + [data-component='Tooltip']",
           "button[data-testid='latest-commit-details-toggle'] + [data-component='Tooltip']",
           "button[data-telemetry-action='repo.overview.open_more_actions_menu'] + [data-component='Tooltip']",
@@ -975,6 +981,7 @@
       if (textMatchesRepoSlug(token, currentRepo)) return true;
 
       const link = el?.closest?.("a[href]");
+      if (isLatestCommitIdentity(el) && token === norm(link?.textContent)) return true;
       if (isDashboardPage() && dashboardItemKind(link) && !isDashboardReleaseReadMore(el)) return true;
       const linkedRepo = parseRepoSlugFromHref(link?.getAttribute("href"));
       if (textMatchesRepoSlug(token, linkedRepo)) return true;
@@ -1158,11 +1165,19 @@
       return repositoryCode.test(location.pathname) && !!el.closest(repositoryCodeMenu);
     }
 
+    function isRecentPushBanner(el) {
+      return repositoryCode.test(location.pathname) && !!el.closest(recentPushBanner);
+    }
+
+    function isLatestCommitIdentity(el) {
+      return repositoryCode.test(location.pathname) && !!el?.closest(latestCommitIdentity);
+    }
+
     function isDashboardPage() {
       return dashboardRoute.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRecentPushBanner, isLatestCommitIdentity };
   }
 
   const content = root.OctoRUContent ||= {};

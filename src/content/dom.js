@@ -106,6 +106,26 @@
     function translateAuditUi(raw, el, source) {
       const text = norm(raw);
       const path = location.pathname;
+      if (source === "text" && protection.isRecentPushBanner(el)) {
+        const message = text.match(/^had recent pushes(?: (.+))?$/i);
+        if (!message) return relativeTime.translateRelativeTimeFallback(text);
+        const label = engine.lookupTranslation("[repo_recent_push] had recent pushes");
+        if (!message[1]) return label;
+        const timestamp = relativeTime.translateRelativeTimeFallback(message[1]);
+        if (label && timestamp) return label + " " + timestamp;
+      }
+      if (source === "attr:aria-label" && protection.isLatestCommitIdentity(el)) {
+        const author = text.match(/^commits by ([\w-]+(?:\[bot\])?)$/i);
+        if (author) {
+          const label = engine.lookupTranslation("[repo_latest_commit] commits by");
+          if (label) return label + " " + author[1];
+        }
+        const commit = text.match(/^Commit ([a-f\d]{7,40})$/i);
+        if (commit) {
+          const label = engine.lookupTranslation("Commit");
+          if (label) return label + " " + commit[1];
+        }
+      }
       if (protection.isRepositoryCodeMenu(el)) {
         const localized = engine.analyzeText("[repo_code] " + text).translation;
         if (localized) return localized;

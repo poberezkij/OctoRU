@@ -6,6 +6,8 @@
 
     const RELATIVE_TIME_SINGLE_TRANSLATIONS = new Map([
       ["just now", "только что"],
+      ["less than a second ago", "меньше секунды назад"],
+      ["less than a minute ago", "меньше минуты назад"],
       ["a minute ago", "минуту назад"],
       ["an hour ago", "час назад"],
       ["a day ago", "день назад"],

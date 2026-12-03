@@ -2,6 +2,8 @@
   "Download": "Скачать",
   "// section": "",
   "// Auto-split from 00-overrides.json for maintainability.": "",
+  "[repo_latest_commit] commits by": "Коммиты пользователя",
+  "[repo_recent_push] had recent pushes": "— изменения отправлены",
   "{N} Closed": "{N} Закрыто",
   "{N} Open": "{N} Открыто",
   "✋ Mentioned": "✋ Упомянут",

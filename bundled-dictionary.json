@@ -3215,6 +3215,8 @@
   "[settings] Protected tags have been deprecated": "Поддержка защищённых тегов прекращена",
   "[settings] Go to rulesets to create new tag rules": "Перейти к наборам правил, чтобы настроить защиту тегов",
   "Download": "Скачать",
+  "[repo_latest_commit] commits by": "Коммиты пользователя",
+  "[repo_recent_push] had recent pushes": "— изменения отправлены",
   "{N} Closed": "{N} Закрыто",
   "{N} Open": "{N} Открыто",
   "✋ Mentioned": "✋ Упомянут",
