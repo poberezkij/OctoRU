@@ -11,6 +11,7 @@ const { testBackgroundAudit } = require("../tests/e2e/background-audit.cjs");
 const { repositoryBrowseFixtureForPath, testRepositoryBrowse } = require("../tests/e2e/repository-browse.cjs");
 const { repositoryToolsFixtureForPath, repositoryToolsRoutes } = require("../tests/e2e/repository-tools.cjs");
 const { testPublicSurfaces } = require("../tests/e2e/public-surfaces.cjs");
+const { testRepositoryCodePopover } = require("../tests/e2e/repository-code-popover.cjs");
 const { testRepositoryActionTooltips } = require("../tests/e2e/repo-action-tooltips.cjs");
 const { testGlobalQuickControls } = require("../tests/e2e/global-quick-controls.cjs");
 const { repoSidebarFixtureForPath, testRepoSidebarControls } = require("../tests/e2e/repo-sidebar-controls.cjs");
@@ -566,6 +567,7 @@ async function runSmoke() {
     await expectTranslated(page, "#public-repositories", publicRepositories);
     await testPublicSurfaces(context);
     await testRepositoryActionTooltips(context, expectTranslated);
+    await testRepositoryCodePopover(context, expectTranslated);
     await testGlobalQuickControls(context, expectTranslated);
     await testRepoSidebarControls(page, baseUrl, expectTranslated);
     await testWatchStarControls(context, expectTranslated);

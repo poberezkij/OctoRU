@@ -12,8 +12,10 @@
   const actionsMetricsRoute = /^\/[^/]+\/[^/]+\/actions\/metrics\/(?:usage|performance)(?:\/|$)/i;
   const repositoryIssueList = /^\/[^/]+\/[^/]+\/issues\/?$/i;
   const issueResultsCount = "[data-testid='results-count']";
-  const repositorySidebar = ":is(.Layout-sidebar, [class*='borderGrid__'], [class*='sidebarSection__'], [data-testid='repository-sidebar'], [data-testid='repo-sidebar'])";
-  const sidebarCounterLink = ":is(" + repositorySidebar + ", [class*='insightStats__']) a:is([href$='/stargazers'], [href$='/watchers'], [href$='/forks'])";
+  const repositorySidebar = ":is(.Layout-sidebar, .BorderGrid, [class*='borderGrid__' i], [class*='sidebarSection__' i], [data-testid='repository-sidebar'], [data-testid='repo-sidebar'], [data-testid='repo-about'])";
+  const repositoryCodeMenu = ":is([data-component='AnchoredOverlay'], [data-component='Overlay'], [role='dialog']):has(:is([class*='CloneContainer__'], [id^='clone-with-'], [class*='CodespacesBelowSession__'], [class*='CodespacesSkeletonWrapper__'], [role='tabpanel'] a[href^='https://docs.github.com/'][href*='/codespaces']))";
+  const codespaceIdentity = ":is([class*='CodespaceName__' i], [data-testid='codespace-name'], [data-testid='codespace-display-name'], a[href^='https://'][href*='.app.github.dev'], a[href^='/codespaces/']:not([href^='/codespaces/new']))";
+  const sidebarCounterLink = ":is(" + repositorySidebar + ", [class*='insightStats__']) a:is([href$='/stargazers'], [href$='/watchers'], [href$='/forks'], [href$='/network/members'], [href*='/stargazers?'], [href*='/watchers?'], [href*='/forks?'])";
   const repositoryStat = "[class*='insightStats__'] [class*='socialStat__']";
   const refCounterLink = "a[data-component='Button']:is([href$='/branches'], [href$='/tags'])";
   const commitHistoryLink = "a[data-component='LinkButton'][href*='/commits/']";
@@ -266,10 +268,12 @@
           ...repositoryCounters,
           "thead[class*='OverviewHeaderRow__']",
           ":is([class*='FileResultsList__'], [class*='FilesSearchBox__']) input",
-          "a[data-telemetry-action='repo.overview.open_file_search']",
+          "[data-telemetry-action='repo.overview.open_file_search']",
+          "input:is([aria-controls='file-results-list'], [aria-label='Go to file' i], [placeholder='Go to file' i], [aria-label='Перейти к файлу'], [placeholder='Перейти к файлу'])",
           "a[data-hotkey='t'][href*='/find/']",
           repositorySidebar + " a:is([href='#readme' i], [href='#license' i], [href='#contributing' i], [href='#security' i], [href$='-ov-file' i]:is([href^='#readme-' i], [href^='#license-' i], [href^='#contributing-' i], [href^='#security-' i]))",
-          repositorySidebar + " a:is([href$='#coc-ov-file'], [href='#MIT-1-ov-file' i], [href^='/contact/report-content'])",
+          repositorySidebar + " a:is([href$='#readme-ov-file' i], [href$='#license-ov-file' i], [href$='#contributing-ov-file' i], [href$='#security-ov-file' i], [href$='#coc-ov-file' i], [href$='#MIT-1-ov-file' i], [href^='/contact/report-content'])",
+          repositorySidebar + " a[href*='/blob/']:is([href$='/README.md' i], [href$='/LICENSE' i], [href$='/CODE_OF_CONDUCT.md' i], [href$='/CONTRIBUTING.md' i], [href$='/SECURITY.md' i])",
           repositorySidebar + " a[href$='/activity']",
           "[class*='insightLinks__'] a[href$='/activity']",
           repositorySidebar + " a[href$='/releases']",
@@ -279,7 +283,8 @@
           repositorySidebar + " " + packageEmptyState,
           "[data-testid='repo-header-actions'] a[data-testid='notifications-sign-in-button']",
           "[data-testid='repo-header-actions'] a[data-testid='fork-button']",
-          "[data-component='AnchoredOverlay']:has([class*='CloneContainer__'])",
+          repositoryCodeMenu,
+          ".get-repo :is(.dropdown-menu, details-dialog), .js-clone-options",
           "[class*='insightStats__'] h3[data-component='Heading']",
           "[data-testid='latest-commit'] button[data-testid='checks-status-badge-icon'] + [data-component='Tooltip']",
           "button[data-testid='latest-commit-details-toggle'] + [data-component='Tooltip']",
@@ -679,6 +684,7 @@
       if (!el) return true;
       if (!fresh && blacklistedElementCache.has(el)) return blacklistedElementCache.get(el);
       const result = (!!el.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) && !isCommentReactionTooltip(el) && !isLegacyDiffControl(el) && !isGistRevisionHeading(el)) ||
+        (repositoryCode.test(location.pathname) && !!el.closest(codespaceIdentity) && !!el.closest(repositoryCodeMenu)) ||
         (searchRoute.test(location.pathname) && !!el.closest(".search-title, .search-match, [class*='topicLabel__']")) ||
         (projectBoardRoute.test(location.pathname) && !!el.closest("[class*='SanitizedHtml'], [data-component='TabNav.Link'], [class*='IssueLabelToken__']")) ||
         (discussionListRoute.test(location.pathname) && !!el.closest("a[href*='/discussions/categories/'], a.markdown-title")) ||
@@ -889,7 +895,7 @@
         return counter?.nodeName === "STRONG" ? norm(counter.textContent).replace(/\s+/g, "") : null;
       }
       if (!/^(?:branch(?:es)?|tags?|commits?|stargazers?|stars?|watch(?:ers?|ing)|forks?|followers?|following)$/i.test(norm(raw))) return null;
-      return norm(repositoryStatContainer(el)?.querySelector("strong, .text-bold, .Counter")?.textContent) || null;
+      return norm(repositoryStatContainer(el)?.querySelector("strong, .text-bold, .Counter, [data-component='CounterLabel']")?.textContent) || null;
     }
 
     function normalizeRepoIdentityText(raw) {
@@ -1086,11 +1092,15 @@
       return repositoryIssueList.test(location.pathname);
     }
 
+    function isRepositoryCodeMenu(el) {
+      return repositoryCode.test(location.pathname) && !!el.closest(repositoryCodeMenu);
+    }
+
     function isDashboardPage() {
       return dashboardRoute.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseHeader, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseHeader, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu };
   }
 
   const content = root.OctoRUContent ||= {};

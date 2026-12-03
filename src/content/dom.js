@@ -106,6 +106,10 @@
     function translateAuditUi(raw, el, source) {
       const text = norm(raw);
       const path = location.pathname;
+      if (protection.isRepositoryCodeMenu(el)) {
+        const localized = engine.analyzeText("[repo_code] " + text).translation;
+        if (localized) return localized;
+      }
       if (/^\/search\/?$/i.test(path) && el.closest(".search-results-page")) {
         if (source === "text" && el.matches("h1.sr-only")) {
           const summary = raw.trim().match(/^(repositories|code|issues|pull requests|users|commits|topics|wikis|discussions|packages) Search Results · (.+)$/i);
