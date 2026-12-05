@@ -1264,5 +1264,14 @@
   "Jump to": "Перейти к",
   "Top": "Популярные",
   "Category": "Категория",
-  "Upvote: {N}": "Голосов «за»: {N}"
+  "Upvote: {N}": "Голосов «за»: {N}",
+  "[repo_details] Edit repository details": "Изменить сведения о репозитории",
+  "[repo_details] Edit repository metadata": "Изменить сведения о репозитории",
+  "[repo_details] characters remaining": "симв. до лимита",
+  "[repo_details] Include in the home page": "Показывать на главной странице репозитория",
+  "[repo_details] Deployments": "Развёртывания",
+  "[repo_details] Short description of this repository": "Краткое описание репозитория",
+  "[repo_details] Enter a valid URL": "Введите корректный URL",
+  "[repo_details] Use your GitHub Pages website": "Использовать сайт GitHub Pages",
+  "[repo_details] Add topics": "Добавить темы"
 }

@@ -29,7 +29,9 @@ async function testRepositoryActionTooltips(context, expectTranslated) {
         '<a href="/Browser-Test/Quick.js/pull/new/Code">Compare &amp; pull request</a></div>',
         '<p id="authored-push-text" class="markdown-body">had recent pushes 2 seconds ago</p>',
         '<div data-testid="latest-commit"><div data-testid="author-avatar"><a id="latest-author" data-hovercard-type="user" href="/Browser-Test/Quick.js/commits?author=History" aria-label="commits by History">History</a></div>',
-        '<span id="latest-authored-commit" data-testid="latest-commit-html"><a href="/Browser-Test/Quick.js/commit/5fae7c8">Merge pull request</a> <a href="/Browser-Test/Quick.js/pull/33">#33</a> <a href="/Browser-Test/Quick.js/commit/5fae7c8">from Browser-Test/release/v3.0.7</a></span>',
+        '<span id="latest-merge-commit" data-testid="latest-commit-html"><a id="merge-commit-link" data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">Merge pull request</a> <a id="merge-pull-link" class="issue-link" data-hovercard-type="pull_request" href="https://github.com/Browser-Test/Quick.js/pull/33">#33</a> <a id="merge-branch-link" data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">from Browser-Test/release/v3.0.7</a></span>',
+        '<span id="latest-authored-commit" data-testid="latest-commit-html"><a data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">Merge pull request draft</a> <a data-hovercard-type="pull_request" href="/Browser-Test/Quick.js/pull/33">#33</a> <a data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">from Browser-Test/release/v3.0.7</a></span>',
+        '<span id="latest-cross-repo-commit" data-testid="latest-commit-html"><a data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">Merge pull request</a> <a data-hovercard-type="pull_request" href="/Other/Repo/pull/33">#33</a> <a data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">from Browser-Test/release/v3.0.7</a></span>',
         '<relative-time id="latest-mobile-date" datetime="2026-12-03T10:24:42.000Z" lang="ru">Dec 3, 2026</relative-time></div>',
         '<div data-testid="latest-commit-details"><a id="latest-hash" href="/Browser-Test/Quick.js/commit/5fae7c8" aria-label="Commit 5fae7c8">5fae7c8</a>',
         '<relative-time id="latest-desktop-date" datetime="2026-12-03T10:24:42.000Z" lang="ru">Dec 3, 2026</relative-time></div>',
@@ -65,7 +67,17 @@ async function testRepositoryActionTooltips(context, expectTranslated) {
     await expectTranslated(page, "#latest-desktop-date", "3 декабря 2026");
     await expectTranslated(page, "#latest-mobile-date", "3 декабря 2026");
     assert.equal(await page.locator("#latest-desktop-date").getAttribute("datetime"), "2026-12-03T10:24:42.000Z");
-    assert.equal(await page.locator("#latest-authored-commit").textContent(), "Merge pull request #33 from Browser-Test/release/v3.0.7");
+    const mergeMessage = "Слияние запроса #33 из Browser-Test/release/v3.0.7";
+    await expectTranslated(page, "#latest-merge-commit", mergeMessage);
+    assert.equal(await page.locator("#merge-commit-link").getAttribute("href"), "/Browser-Test/Quick.js/commit/5fae7c8");
+    assert.equal(await page.locator("#merge-pull-link").getAttribute("href"), "https://github.com/Browser-Test/Quick.js/pull/33");
+    assert.equal(await page.locator("#merge-branch-link").getAttribute("href"), "/Browser-Test/Quick.js/commit/5fae7c8");
+    assert.equal(await page.locator("#latest-authored-commit").textContent(), "Merge pull request draft #33 from Browser-Test/release/v3.0.7");
+    assert.equal(await page.locator("#latest-cross-repo-commit").textContent(), "Merge pull request #33 from Browser-Test/release/v3.0.7");
+    await page.locator("#merge-pull-link").evaluate((link) => { link.href = "/Browser-Test/Quick.js/issues/33"; });
+    await expectTranslated(page, "#latest-merge-commit", "Merge pull request #33 from Browser-Test/release/v3.0.7");
+    await page.locator("#merge-pull-link").evaluate((link) => { link.href = "/Browser-Test/Quick.js/pull/33"; });
+    await expectTranslated(page, "#latest-merge-commit", mergeMessage);
     await page.evaluate(() => document.body.append(document.querySelector("#commit-hovercard-template").content.cloneNode(true)));
     await expectTranslated(page, "#hovercard-attribution", "History · коммит создан 8 минут назад");
     assert.equal(await page.locator("#hovercard-author").textContent(), "History");
