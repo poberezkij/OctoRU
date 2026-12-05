@@ -28,6 +28,35 @@ async function testDashboardFeedFilters(context, expectTranslated) {
             <a href="/example/independent-project">example/independent-project</a>
             <p id="other-description">Activity you want to see on your feed</p>
           </article>
+          <div class="js-feed-item-component">
+            <div>
+              <a href="/example/releases-project">example/releases-project</a>
+              <span id="mixed-release-status"><span>опубликовано</span> <span id="grouped-release-count">4 releases ·</span></span>
+              <button id="feed-options" aria-label="Feed item options" type="button">
+                <svg class="octicon octicon-kebab-horizontal" aria-hidden="true"></svg>
+              </button>
+            </div>
+            <div class="f4 text-bold"><a id="release-headline" href="/example/releases-project/releases/tag/v4">Read more</a></div>
+            <div class="color-bg-subtle">
+              <p id="plain-release-notes">Read more about the project</p>
+              <div><a id="feed-read-more" href="/example/releases-project/releases/tag/v4">Read more</a></div>
+            </div>
+            <a id="different-release-link" href="/example/releases-project/releases/tag/v3">Read more</a>
+          </div>
+          <div class="js-feed-item-component">
+            <div><a href="/example/other-project">example/other-project</a>
+              <span id="standalone-release-count">опубликовано 11 releases</span></div>
+            <h3><a href="/example/other-project/releases/tag/v11">Example release</a></h3>
+            <div class="markdown-body">
+              <a id="release-notes-link" href="/example/other-project/releases/tag/v11">Read more</a>
+              <span id="release-notes-label">Feed item options</span>
+            </div>
+          </div>
+          <div class="js-feed-item-component">
+            <div><a href="/example/count-project">example/count-project</a>
+              <span id="split-release-count"><span>published 21</span> <span>releases</span></span></div>
+            <h3><a href="/example/count-project/releases/tag/v21">Example release</a></h3>
+          </div>
         </section>
         <div data-component="AnchoredOverlay">
           <div id="other-intro">Activity you want to see on your feed</div>
@@ -52,6 +81,15 @@ async function testDashboardFeedFilters(context, expectTranslated) {
           document.body.append(document.querySelector("#feed-filter-template").content.cloneNode(true));
           event.currentTarget.setAttribute("aria-expanded", "true");
         }, { once: true });
+        document.querySelector("#feed-options").addEventListener("mouseenter", (event) => {
+          const tooltip = document.createElement("div");
+          tooltip.id = "feed-options-tooltip";
+          tooltip.setAttribute("data-component", "Tooltip");
+          tooltip.setAttribute("role", "tooltip");
+          tooltip.textContent = "Feed item options";
+          document.body.append(tooltip);
+          event.currentTarget.setAttribute("aria-describedby", tooltip.id);
+        }, { once: true });
       </script>`
     }));
     await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -70,6 +108,22 @@ async function testDashboardFeedFilters(context, expectTranslated) {
     assert.equal(await page.locator("#recommended-project").getAttribute("href"), "/example/Events");
     await expectTranslated(page, "#project-description", recommendation);
     await expectTranslated(page, "#other-description", "Activity you want to see on your feed");
+    for (const [id, expected] of Object.entries({
+      "mixed-release-status": "опубликовано 4 релиза ·",
+      "grouped-release-count": "4 релиза ·",
+      "standalone-release-count": "опубликовано 11 релизов",
+      "split-release-count": "опубликовано 21 релиз",
+      "release-headline": "Read more",
+      "feed-read-more": "Читать далее",
+      "plain-release-notes": "Read more about the project",
+      "release-notes-link": "Read more",
+      "release-notes-label": "Feed item options",
+      "different-release-link": "Read more"
+    })) await expectTranslated(page, "#" + id, expected);
+    assert.equal(await page.locator("#feed-read-more").getAttribute("href"), "/example/releases-project/releases/tag/v4");
+    await expectTranslated(page, "#feed-options", "Параметры записи в ленте", "aria-label");
+    await page.locator("#feed-options").hover();
+    await expectTranslated(page, "#feed-options-tooltip", "Параметры записи в ленте");
     await expectTranslated(page, "#feed-filter-trigger", "Фильтр");
     await page.locator("#feed-filter-trigger").click();
     for (const [id, translated] of Object.entries({

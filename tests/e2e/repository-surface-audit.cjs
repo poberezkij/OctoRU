@@ -125,6 +125,61 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
     ]);
     assert.equal(await page.locator("#empty-releases-docs").getAttribute("href"), releasesDocs);
 
+    const repositoryPath = "/fixture-owner/interface-audit";
+    const editReleasePath = repositoryPath + "/releases/edit/v3.0.7";
+    const compareTagPath = repositoryPath + "/compare/Preview...v3.0.7";
+    const tagsPath = repositoryPath + "/tags";
+    await check("/releases/tag/v3.0.7", `
+      <div class="Box-body">
+        <div data-turbo-frame="repo-content-turbo-frame">
+          <h1 id="release-name" class="d-inline">Preview</h1>
+          <select-panel id="select-panel-fixture" data-view-component="true">
+            <dialog-helper>
+              <button id="select-panel-fixture-button" aria-controls="select-panel-fixture-dialog" aria-haspopup="dialog"><span class="Button-label">Compare</span></button>
+              <dialog id="select-panel-fixture-dialog" aria-labelledby="select-panel-fixture-dialog-title" data-target="select-panel.dialog" class="Overlay">
+                <div class="Overlay-header">
+                  <h1 class="Overlay-title" id="select-panel-fixture-dialog-title">Choose a tag to compare</h1>
+                </div>
+                <div class="Overlay-body">
+                  <ul id="compare-list" role="listbox" aria-label="Choose a tag to compare">
+                    <li role="none"><a id="compare-tag" role="option" href="${compareTagPath}"><span>Preview</span></a></li>
+                  </ul>
+                </div>
+                <div class="Overlay-footer"><a id="all-tags" href="${tagsPath}">View all tags</a></div>
+              </dialog>
+            </dialog-helper>
+          </select-panel>
+          <a id="release-edit" href="${editReleasePath}" aria-describedby="release-edit-tooltip" title="Edit: Preview"><svg class="octicon octicon-pencil"></svg></a>
+          <button id="release-delete" aria-label="Delete: Preview" aria-describedby="release-delete-tooltip"><svg class="octicon octicon-trash"></svg></button>
+        </div>
+        <div class="markdown-body">
+          <p id="release-notes-compare">Choose a tag to compare</p>
+          <button id="release-notes-edit" title="Edit: Preview"></button>
+        </div>
+      </div>`, [
+      ["#release-name", "Preview"],
+      ["#release-edit", "Редактировать: Preview", "title"],
+      ["#release-delete", "Удалить: Preview", "aria-label"],
+      ["#select-panel-fixture-dialog-title", "Выберите тег для сравнения"],
+      ["#compare-list", "Выберите тег для сравнения", "aria-label"],
+      ["#compare-tag", "Preview"],
+      ["#all-tags", "Посмотреть все теги"],
+      ["#release-notes-compare", "Choose a tag to compare"],
+      ["#release-notes-edit", "Edit: Preview", "title"]
+    ]);
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", `
+        <tool-tip id="release-edit-tooltip" for="release-edit" data-view-component="true">Edit: Preview</tool-tip>
+        <div id="release-delete-tooltip" role="tooltip" data-component="Tooltip">Delete: Preview</div>
+        <div id="other-tooltip" role="tooltip" data-component="Tooltip">Edit: Preview</div>`);
+    });
+    await expectTranslated(page, "#release-edit-tooltip", "Редактировать: Preview");
+    await expectTranslated(page, "#release-delete-tooltip", "Удалить: Preview");
+    await expectTranslated(page, "#other-tooltip", "Edit: Preview");
+    for (const [selector, href] of [["#release-edit", editReleasePath], ["#compare-tag", compareTagPath], ["#all-tags", tagsPath]]) {
+      assert.equal(await page.locator(selector).getAttribute("href"), href);
+    }
+
     await check("/wiki", `
       <div id="wiki-wrapper">
         <nav id="wiki-pages-box"><h2 id="wiki-pages-box-heading"><button id="wiki-pages-control"></button>

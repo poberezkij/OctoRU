@@ -3927,6 +3927,9 @@
   "Create custom filters to quickly access your most important notifications.": "Создавайте свои фильтры, чтобы быстро находить самые важные уведомления.",
   "Team mentioned": "Упомянута команда",
   "Review requested": "Запрошено ревью",
+  "[notification_reason] subscribed": "По подписке",
+  "[notification_reason] state change": "Изменение статуса",
+  "[notification_release] in": "в",
   "Opened by": "Открыто пользователем",
   "· Opened by": "· Открыто пользователем",
   "· Updated": "· Обновлено",
@@ -3939,8 +3942,13 @@
   "[dashboard_changelog] Billing usage report API limited to the past {N} months": "API отчётов о расходах возвращает данные только за последние {N} месяца",
   "[dashboard_changelog] Usage reports now include a user ID column": "В отчётах об использовании появился столбец с ID пользователя",
   "[dashboard_changelog] pull_request_target enforcement begins December {N}": "Ограничения для pull_request_target вступают в силу {N} декабря",
+  "[dashboard_changelog] Billing contact email verification is now available": "Теперь можно подтвердить адрес электронной почты для связи по вопросам оплаты",
+  "[dashboard_changelog] New GitHub Apps and OAuth apps require expiring user tokens": "Для новых приложений GitHub Apps и OAuth требуются пользовательские токены с ограниченным сроком действия",
+  "[dashboard_changelog] Copilot usage metrics API adds user pull request activity": "В API метрик использования Copilot появились данные о работе пользователей с запросами на слияние",
+  "[dashboard_changelog] GitHub Copilot in VS Code, November {YEAR} releases": "Выпуски GitHub Copilot для VS Code за ноябрь {YEAR} года",
   "All checks have passed": "Все проверки пройдены",
   "Blame": "История строк",
+  "Choose a tag to compare": "Выберите тег для сравнения",
   "Comments": "Комментарии",
   "Commit": "Коммит",
   "Directory actions": "Действия с папкой",
@@ -4121,5 +4129,6 @@
   "[dashboard_feed] Popular projects among": "Популярные проекты среди",
   "[dashboard_feed] people you follow": "тех, на кого вы подписаны",
   "[dashboard_feed] Popular projects among people you follow": "Популярные проекты среди тех, на кого вы подписаны",
-  "[dashboard_feed] Reset to default": "Сбросить фильтры"
+  "[dashboard_feed] Reset to default": "Сбросить фильтры",
+  "[dashboard_feed] Feed item options": "Параметры записи в ленте"
 }

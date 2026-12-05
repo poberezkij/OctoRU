@@ -2,5 +2,6 @@
   "[dashboard_feed] Popular projects among": "Популярные проекты среди",
   "[dashboard_feed] people you follow": "тех, на кого вы подписаны",
   "[dashboard_feed] Popular projects among people you follow": "Популярные проекты среди тех, на кого вы подписаны",
-  "[dashboard_feed] Reset to default": "Сбросить фильтры"
+  "[dashboard_feed] Reset to default": "Сбросить фильтры",
+  "[dashboard_feed] Feed item options": "Параметры записи в ленте"
 }
