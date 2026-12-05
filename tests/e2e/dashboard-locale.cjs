@@ -8,6 +8,8 @@ async function testDashboardLocale(context, expectTranslated) {
   const headline = "Per-model token breakdown in the AI usage REST API";
   const headlineUrl = "https://github.blog/changelog/2026-12-02-token-breakdown/";
   const billingUrl = "https://github.blog/changelog/2026-12-02-billing-usage-report-api-limited-to-the-past-24-months/";
+  const emailHeadline = "Billing contact email verification is now available";
+  const emailUrl = "https://github.blog/changelog/billing-contact-email-verification/";
   try {
     await page.route(url, (request) => request.fulfill({
       contentType: "text/html; charset=utf-8",
@@ -75,12 +77,20 @@ async function testDashboardLocale(context, expectTranslated) {
         </article>
       </template>
       <template id="changelog-without-index">
-        <aside>
+        <article>
           <div id="changelog-heading-no-index">Latest from our changelog</div>
-          <ul><li><a id="tokens-wrapped" href="${headlineUrl}">
+          <div><time id="email-hours">13 hours ago</time><a id="billing-email" href="${emailUrl}">${emailHeadline}</a></div>
+          <div><span id="apps-hours">14 hours ago</span><a id="app-tokens" href="https://github.blog/changelog/expiring-user-tokens/">New GitHub Apps and OAuth apps require expiring user tokens</a></div>
+          <div><span id="metrics-hours">14 hours ago</span><a id="copilot-metrics" href="https://github.blog/changelog/copilot-usage-metrics-api/">Copilot usage metrics API adds user pull request activity</a></div>
+          <div><span id="vscode-hours">16 hours ago</span><a id="vscode-release" href="https://github.blog/changelog/copilot-in-vscode-november/">GitHub Copilot in VS Code, November 2026 releases</a></div>
+          <div><a id="tokens-wrapped" href="${headlineUrl}">
             <span id="hours-wrapped">20 hours ago</span><span id="tokens-wrapped-title">${headline}</span>
-          </a></li></ul>
-        </aside>
+          </a></div>
+        </article>
+        <article class="feed-item">
+          <div>Latest from our changelog</div>
+          <div><time id="copied-hours">13 hours ago</time><a id="copied-headline" href="${emailUrl}">${emailHeadline}</a></div>
+        </article>
       </template>
       <div id="pull-options" data-component="Tooltip" role="tooltip">Pull request options</div>
       <div id="issue-options" data-component="Tooltip" role="tooltip">Issue options</div>`
@@ -140,6 +150,15 @@ async function testDashboardLocale(context, expectTranslated) {
       "late-release-notes": "published 2 releases ·",
       "late-authored-release-link": "Read more",
       "changelog-heading-no-index": "Последние записи в журнале изменений",
+      "email-hours": "13 часов назад",
+      "apps-hours": "14 часов назад",
+      "metrics-hours": "14 часов назад",
+      "vscode-hours": "16 часов назад",
+      "billing-email": "Теперь можно подтвердить адрес электронной почты для связи по вопросам оплаты",
+      "app-tokens": "Для новых приложений GitHub Apps и OAuth требуются пользовательские токены с ограниченным сроком действия",
+      "copilot-metrics": "В API метрик использования Copilot появились данные о работе пользователей с запросами на слияние",
+      "vscode-release": "Выпуски GitHub Copilot для VS Code за ноябрь 2026 года",
+      "copied-headline": emailHeadline,
       "hours-wrapped": "20 часов назад",
       "tokens-wrapped-title": "Разбивка токенов по моделям в REST API статистики использования ИИ",
       "feed-date": "5 hours ago",

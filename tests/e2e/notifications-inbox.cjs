@@ -16,6 +16,29 @@ async function testNotificationsInbox(context, expectTranslated) {
           <button aria-haspopup="menu" id="notification-actions">More</button>
           <button aria-haspopup="menu" id="notification-sort">Sort by: <strong>Newest to oldest</strong></button>
           <article class="notification-list-item"><a class="notification-list-item-link" href="/example/project/issues/1"><span class="text-bold" id="custom-title">Unsubscribe</span></a></article>
+          <ul>
+            <li class="notifications-list-item" data-notification-id="1">
+              <a class="notification-list-item-link" id="release-link" href="/Example/Project/releases/tag/v3.0.8?notification_referrer_id=NT_1">
+                <p class="m-0 f6" id="release-meta">v3.0.8 in Example/Project</p>
+                <span class="markdown-title" id="release-title">v3.0.8 in Example/Project</span>
+              </a>
+              <div class="AvatarStack"></div><span class="note" id="reason-subscribed">subscribed</span>
+            </li>
+            <li class="notifications-list-item" data-notification-id="2">
+              <a class="notification-list-item-link" href="/example/project/pull/16">
+                <p class="m-0 f6" id="pull-meta">example/project #16</p>
+                <span class="markdown-title" id="pull-title">state change</span>
+              </a>
+              <span class="notification-list-item-hide-on-hover" id="reason-state">state change</span>
+            </li>
+            <li class="notifications-list-item" data-notification-id="3">
+              <a class="notification-list-item-link" href="/example/project/releases/tag/v3.0.7">
+                <p class="m-0 f6" id="split-release-meta"><span id="release-tag">v3.0.7</span> <span>in</span> <span id="release-repo">example/project</span></p>
+                <span class="markdown-title">Unsubscribe</span>
+              </a>
+            </li>
+          </ul>
+          <span id="other-subscribed">subscribed</span>
         </div>
         <div data-component="Pagination">
           <span id="range">1-5 of 10</span> <button id="prev" disabled>Prev</button>
@@ -42,6 +65,10 @@ async function testNotificationsInbox(context, expectTranslated) {
     await expectTranslated(page, "#notification-sort strong", "Сначала новые");
     await expectTranslated(page, "#team-reason", "Упомянута команда");
     await expectTranslated(page, "#review-reason", "Запрошено ревью");
+    await expectTranslated(page, "#reason-subscribed", "По подписке");
+    await expectTranslated(page, "#reason-state", "Изменение статуса");
+    await expectTranslated(page, "#release-meta", "v3.0.8 в Example/Project");
+    await expectTranslated(page, "#split-release-meta", "v3.0.7 в example/project");
     await expectTranslated(page, "#range", "1–5 из 10");
     await expectTranslated(page, "#split-range", "1-2 из 2");
     await expectTranslated(page, "#split-next", "Далее");
@@ -54,6 +81,13 @@ async function testNotificationsInbox(context, expectTranslated) {
     assert.equal(await page.locator("#notification-query").inputValue(), "is:unread");
     assert.equal(await page.locator("#query-token").textContent(), "is:unread");
     assert.equal(await page.locator("#custom-title").textContent(), "Unsubscribe");
+    assert.equal(await page.locator("#release-title").textContent(), "v3.0.8 in Example/Project");
+    assert.equal(await page.locator("#release-link").getAttribute("href"), "/Example/Project/releases/tag/v3.0.8?notification_referrer_id=NT_1");
+    assert.equal(await page.locator("#release-tag").textContent(), "v3.0.7");
+    assert.equal(await page.locator("#release-repo").textContent(), "example/project");
+    assert.equal(await page.locator("#pull-meta").textContent(), "example/project #16");
+    assert.equal(await page.locator("#pull-title").textContent(), "state change");
+    assert.equal(await page.locator("#other-subscribed").textContent(), "subscribed");
     assert.equal(await page.locator("#author").getAttribute("href"), "/Open");
     assert.equal(await page.locator("#date").getAttribute("datetime"), "2026-12-02T20:15:00Z");
     assert.equal(await page.locator("#ios").getAttribute("href"), "https://apps.apple.com/app/id1477376905");

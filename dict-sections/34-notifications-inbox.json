@@ -11,6 +11,9 @@
   "Create custom filters to quickly access your most important notifications.": "Создавайте свои фильтры, чтобы быстро находить самые важные уведомления.",
   "Team mentioned": "Упомянута команда",
   "Review requested": "Запрошено ревью",
+  "[notification_reason] subscribed": "По подписке",
+  "[notification_reason] state change": "Изменение статуса",
+  "[notification_release] in": "в",
   "Opened by": "Открыто пользователем",
   "· Opened by": "· Открыто пользователем",
   "· Updated": "· Обновлено"

@@ -1,5 +1,7 @@
 "use strict";
 
+const assert = require("node:assert/strict");
+
 async function testRepositorySurfaceAudit(context, expectTranslated) {
   const root = "https://github.com/fixture-owner/interface-audit";
   const page = await context.newPage();
@@ -97,13 +99,86 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
       ["#checks-summary", "Все проверки пройдены"]
     ]);
 
+    const releasesDocs = "https://docs.github.com/repositories/releasing-projects-on-github/about-releases";
     await check("/releases", `
       <aside id="release-nav" aria-label="Releases and tags navigation">
         <nav id="release-tabs" data-component="Sidebar.Main" aria-label="Releases and tags"></nav>
-      </aside>`, [
+      </aside>
+      <div data-pjax data-hpc>
+        <div class="blankslate mx-auto tmp-mx-auto" data-view-component="true">
+          <svg class="octicon octicon-tag blankslate-icon" aria-hidden="true"></svg>
+          <h2 id="empty-releases-title" data-view-component="true">There aren’t any releases here</h2>
+          <p id="empty-releases-description">You can create a release to package software, along with release notes and links to binary files, for other people to use. Learn more about releases in <a id="empty-releases-docs" class="Link--inTextBlock" href="${releasesDocs}">our docs</a>.</p>
+        </div>
+        <div class="markdown-body">
+          <h2 id="release-notes-heading">There aren’t any releases here</h2>
+          <a id="release-notes-docs" href="${releasesDocs}">our docs</a>
+        </div>
+      </div>`, [
       ["#release-nav", "Навигация по релизам и тегам", "aria-label"],
-      ["#release-tabs", "Релизы и теги", "aria-label"]
+      ["#release-tabs", "Релизы и теги", "aria-label"],
+      ["#empty-releases-title", "Релизов пока нет"],
+      ["#empty-releases-description", "В релизе можно опубликовать готовую версию программы, примечания к выпуску и ссылки на файлы для скачивания. Подробнее о релизах читайте в документации GitHub."],
+      ["#empty-releases-docs", "документации GitHub"],
+      ["#release-notes-heading", "There aren’t any releases here"],
+      ["#release-notes-docs", "our docs"]
     ]);
+    assert.equal(await page.locator("#empty-releases-docs").getAttribute("href"), releasesDocs);
+
+    const repositoryPath = "/fixture-owner/interface-audit";
+    const editReleasePath = repositoryPath + "/releases/edit/v3.0.7";
+    const compareTagPath = repositoryPath + "/compare/Preview...v3.0.7";
+    const tagsPath = repositoryPath + "/tags";
+    await check("/releases/tag/v3.0.7", `
+      <div class="Box-body">
+        <div data-turbo-frame="repo-content-turbo-frame">
+          <h1 id="release-name" class="d-inline">Preview</h1>
+          <select-panel id="select-panel-fixture" data-view-component="true">
+            <dialog-helper>
+              <button id="select-panel-fixture-button" aria-controls="select-panel-fixture-dialog" aria-haspopup="dialog"><span class="Button-label">Compare</span></button>
+              <dialog id="select-panel-fixture-dialog" aria-labelledby="select-panel-fixture-dialog-title" data-target="select-panel.dialog" class="Overlay">
+                <div class="Overlay-header">
+                  <h1 class="Overlay-title" id="select-panel-fixture-dialog-title">Choose a tag to compare</h1>
+                </div>
+                <div class="Overlay-body">
+                  <ul id="compare-list" role="listbox" aria-label="Choose a tag to compare">
+                    <li role="none"><a id="compare-tag" role="option" href="${compareTagPath}"><span>Preview</span></a></li>
+                  </ul>
+                </div>
+                <div class="Overlay-footer"><a id="all-tags" href="${tagsPath}">View all tags</a></div>
+              </dialog>
+            </dialog-helper>
+          </select-panel>
+          <a id="release-edit" href="${editReleasePath}" aria-describedby="release-edit-tooltip" title="Edit: Preview"><svg class="octicon octicon-pencil"></svg></a>
+          <button id="release-delete" aria-label="Delete: Preview" aria-describedby="release-delete-tooltip"><svg class="octicon octicon-trash"></svg></button>
+        </div>
+        <div class="markdown-body">
+          <p id="release-notes-compare">Choose a tag to compare</p>
+          <button id="release-notes-edit" title="Edit: Preview"></button>
+        </div>
+      </div>`, [
+      ["#release-name", "Preview"],
+      ["#release-edit", "Редактировать: Preview", "title"],
+      ["#release-delete", "Удалить: Preview", "aria-label"],
+      ["#select-panel-fixture-dialog-title", "Выберите тег для сравнения"],
+      ["#compare-list", "Выберите тег для сравнения", "aria-label"],
+      ["#compare-tag", "Preview"],
+      ["#all-tags", "Посмотреть все теги"],
+      ["#release-notes-compare", "Choose a tag to compare"],
+      ["#release-notes-edit", "Edit: Preview", "title"]
+    ]);
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", `
+        <tool-tip id="release-edit-tooltip" for="release-edit" data-view-component="true">Edit: Preview</tool-tip>
+        <div id="release-delete-tooltip" role="tooltip" data-component="Tooltip">Delete: Preview</div>
+        <div id="other-tooltip" role="tooltip" data-component="Tooltip">Edit: Preview</div>`);
+    });
+    await expectTranslated(page, "#release-edit-tooltip", "Редактировать: Preview");
+    await expectTranslated(page, "#release-delete-tooltip", "Удалить: Preview");
+    await expectTranslated(page, "#other-tooltip", "Edit: Preview");
+    for (const [selector, href] of [["#release-edit", editReleasePath], ["#compare-tag", compareTagPath], ["#all-tags", tagsPath]]) {
+      assert.equal(await page.locator(selector).getAttribute("href"), href);
+    }
 
     await check("/wiki", `
       <div id="wiki-wrapper">

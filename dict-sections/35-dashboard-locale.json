@@ -7,5 +7,9 @@
   "[dashboard_changelog] Per-model token breakdown in the AI usage REST API": "Разбивка токенов по моделям в REST API статистики использования ИИ",
   "[dashboard_changelog] Billing usage report API limited to the past {N} months": "API отчётов о расходах возвращает данные только за последние {N} месяца",
   "[dashboard_changelog] Usage reports now include a user ID column": "В отчётах об использовании появился столбец с ID пользователя",
-  "[dashboard_changelog] pull_request_target enforcement begins December {N}": "Ограничения для pull_request_target вступают в силу {N} декабря"
+  "[dashboard_changelog] pull_request_target enforcement begins December {N}": "Ограничения для pull_request_target вступают в силу {N} декабря",
+  "[dashboard_changelog] Billing contact email verification is now available": "Теперь можно подтвердить адрес электронной почты для связи по вопросам оплаты",
+  "[dashboard_changelog] New GitHub Apps and OAuth apps require expiring user tokens": "Для новых приложений GitHub Apps и OAuth требуются пользовательские токены с ограниченным сроком действия",
+  "[dashboard_changelog] Copilot usage metrics API adds user pull request activity": "В API метрик использования Copilot появились данные о работе пользователей с запросами на слияние",
+  "[dashboard_changelog] GitHub Copilot in VS Code, November {YEAR} releases": "Выпуски GitHub Copilot для VS Code за ноябрь {YEAR} года"
 }

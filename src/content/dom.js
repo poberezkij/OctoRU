@@ -6,12 +6,18 @@
   ];
   const refPickerFooterText = "[aria-labelledby^='ref-picker-'] [class*='ViewAllRefsActionText__']";
   const repositorySettingsPath = /^\/[^/]+\/[^/]+\/settings(?:\/|$)/i;
+  const repositoryReleasesPath = /^\/[^/]+\/[^/]+\/releases\/?$/i;
+  const emptyReleases = ".blankslate:has(> p > a[href^='https://docs.github.com/'][href$='/about-releases'])";
   const headerSearchPrompt = ".AppHeader :is(qbsearch-input, .AppHeader-search-whenRegular, .AppHeader-globalSearch), header[data-telemetry-action='global.header.region'] [data-testid='top-nav-center']";
   const dashboardChangelogHeadlines = new Set([
     "Per-model token breakdown in the AI usage REST API",
     "Billing usage report API limited to the past 24 months",
     "Usage reports now include a user ID column",
-    "pull_request_target enforcement begins December 2"
+    "pull_request_target enforcement begins December 2",
+    "Billing contact email verification is now available",
+    "New GitHub Apps and OAuth apps require expiring user tokens",
+    "Copilot usage metrics API adds user pull request activity",
+    "GitHub Copilot in VS Code, November 2026 releases"
   ]);
   const defaultIssueTypes = [
     ["Task", "A specific piece of work"],
@@ -38,6 +44,28 @@
     if (!time) return [reference, localized].filter(Boolean).join(" ");
     const date = relativeTime.translateRelativeTimeFallback(time) || (/^[\d\p{Script=Cyrillic}\s]+$/u.test(time) ? time : null);
     return date && [reference, localized, date].filter(Boolean).join(" ");
+  }
+
+  function localizeNotificationRow(text, el, engine, norm) {
+    if (!el.closest(".notifications-list-item, [data-notification-id]")) return null;
+    const reason = el.closest(".notification-list-item-hide-on-hover, .AvatarStack + *, :has(+ .AvatarStack)");
+    if (reason && norm(reason.textContent) === text) {
+      const label = engine.lookupTranslation("[notification_reason] " + text);
+      if (label) return label;
+    }
+
+    const link = el.closest("a.notification-list-item-link[href*='/releases/tag/']");
+    const releasePath = link?.pathname.match(/^\/([\w.-]+\/[\w.-]+)\/releases\/tag\/[^/]/);
+    if (!releasePath || link.origin !== location.origin) return null;
+
+    const fragment = text.match(/^(?:(\S+) )?in(?: ([\w.-]+\/[\w.-]+))?$/);
+    if (!fragment) return null;
+
+    const repository = releasePath[1].toLowerCase();
+    const isReleaseMetadata = [el, el.parentElement].some((container) =>
+      norm(container?.textContent).match(/^\S+ in ([\w.-]+\/[\w.-]+)$/)?.[1].toLowerCase() === repository);
+    const connector = isReleaseMetadata && engine.lookupTranslation("[notification_release] in");
+    return connector ? [fragment[1], connector, fragment[2]].filter(Boolean).join(" ") : null;
   }
 
   function localizeActionsMetric(raw, el, source, engine, norm) {
@@ -106,6 +134,16 @@
     function translateAuditUi(raw, el, source) {
       const text = norm(raw);
       const path = location.pathname;
+      if (source === "text" && repositoryReleasesPath.test(path) && el.closest(emptyReleases)) {
+        return engine.lookupTranslation("[releases_empty] " + text);
+      }
+      if (/^(?:text|attr:(?:aria-label|title))$/.test(source) && protection.isRepositoryReleaseAction(el)) {
+        const action = raw.trim().match(/^(Edit|Delete):\s+(.+)$/s);
+        if (action) {
+          const label = engine.lookupTranslation(action[1]);
+          if (label) return label + ": " + action[2];
+        }
+      }
       if (source === "text" && text === "authored" && protection.isCommitHovercardAttribution(el)) {
         return engine.lookupTranslation("[commit_hovercard] authored");
       }
@@ -137,22 +175,25 @@
         if (localized) return localized;
       }
       if (protection.isDashboardPage()) {
-        if (protection.isDashboardFeedFilter(el) || protection.isDashboardPopularTitle(el)) {
+        if (protection.isDashboardFeedFilter(el) || protection.isDashboardPopularTitle(el) ||
+            (text === "Feed item options" && protection.isDashboardFeedOptions(el))) {
           const localized = engine.lookupTranslation("[dashboard_feed] " + text);
           if (localized) return localized;
         }
-        if (source === "text" && /^(?:published\b|releases?$)/i.test(text)) {
-          const match = text.match(/^(published|releases?|published \d[\d,]* releases?)(\s*·)?$/i);
+        if (source === "text") {
+          const match = text.match(/^((?:(?:published|опубликовано) )?(?:\d[\d,]* )?releases?|published(?: \d[\d,]*)?)(\s*·)?$/iu);
           const count = match && protection.dashboardReleaseCount(el);
-          if (count) {
-            const full = engine.analyzeText("[dashboard] published " + count + " releases").translation;
-            if (full) {
-              const parts = full.split(" ");
-              const label = /^published$/i.test(match[1]) ? parts[0] : /^releases?$/i.test(match[1]) ? parts.at(-1) : full;
-              return label + (match[2] || "");
-            }
+          const translation = count && engine.analyzeText("[dashboard] published " + count + " releases").translation;
+          if (translation) {
+            const [verb, , noun] = translation.split(" ");
+            const label = match[1].replace(/\b(?:published|releases?)\b/gi, (word) => /^published$/i.test(word) ? verb : noun);
+            return label + (match[2] || "");
           }
         }
+      }
+      if (source === "text" && /^\/notifications(?:\/|$)/i.test(path)) {
+        const localized = localizeNotificationRow(text, el, engine, norm);
+        if (localized) return localized;
       }
       if (/^\/search\/?$/i.test(path) && el.closest(".search-results-page")) {
         if (source === "text" && el.matches("h1.sr-only")) {
