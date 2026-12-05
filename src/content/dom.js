@@ -6,6 +6,8 @@
   ];
   const refPickerFooterText = "[aria-labelledby^='ref-picker-'] [class*='ViewAllRefsActionText__']";
   const repositorySettingsPath = /^\/[^/]+\/[^/]+\/settings(?:\/|$)/i;
+  const repositoryReleasesPath = /^\/[^/]+\/[^/]+\/releases\/?$/i;
+  const emptyReleases = ".blankslate:has(> p > a[href^='https://docs.github.com/'][href$='/about-releases'])";
   const headerSearchPrompt = ".AppHeader :is(qbsearch-input, .AppHeader-search-whenRegular, .AppHeader-globalSearch), header[data-telemetry-action='global.header.region'] [data-testid='top-nav-center']";
   const dashboardChangelogHeadlines = new Set([
     "Per-model token breakdown in the AI usage REST API",
@@ -106,6 +108,9 @@
     function translateAuditUi(raw, el, source) {
       const text = norm(raw);
       const path = location.pathname;
+      if (source === "text" && repositoryReleasesPath.test(path) && el.closest(emptyReleases)) {
+        return engine.lookupTranslation("[releases_empty] " + text);
+      }
       if (source === "text" && text === "authored" && protection.isCommitHovercardAttribution(el)) {
         return engine.lookupTranslation("[commit_hovercard] authored");
       }

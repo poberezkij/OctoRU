@@ -1,5 +1,7 @@
 "use strict";
 
+const assert = require("node:assert/strict");
+
 async function testRepositorySurfaceAudit(context, expectTranslated) {
   const root = "https://github.com/fixture-owner/interface-audit";
   const page = await context.newPage();
@@ -97,13 +99,31 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
       ["#checks-summary", "Все проверки пройдены"]
     ]);
 
+    const releasesDocs = "https://docs.github.com/repositories/releasing-projects-on-github/about-releases";
     await check("/releases", `
       <aside id="release-nav" aria-label="Releases and tags navigation">
         <nav id="release-tabs" data-component="Sidebar.Main" aria-label="Releases and tags"></nav>
-      </aside>`, [
+      </aside>
+      <div data-pjax data-hpc>
+        <div class="blankslate mx-auto tmp-mx-auto" data-view-component="true">
+          <svg class="octicon octicon-tag blankslate-icon" aria-hidden="true"></svg>
+          <h2 id="empty-releases-title" data-view-component="true">There aren’t any releases here</h2>
+          <p id="empty-releases-description">You can create a release to package software, along with release notes and links to binary files, for other people to use. Learn more about releases in <a id="empty-releases-docs" class="Link--inTextBlock" href="${releasesDocs}">our docs</a>.</p>
+        </div>
+        <div class="markdown-body">
+          <h2 id="release-notes-heading">There aren’t any releases here</h2>
+          <a id="release-notes-docs" href="${releasesDocs}">our docs</a>
+        </div>
+      </div>`, [
       ["#release-nav", "Навигация по релизам и тегам", "aria-label"],
-      ["#release-tabs", "Релизы и теги", "aria-label"]
+      ["#release-tabs", "Релизы и теги", "aria-label"],
+      ["#empty-releases-title", "Релизов пока нет"],
+      ["#empty-releases-description", "В релизе можно опубликовать готовую версию программы, примечания к выпуску и ссылки на файлы для скачивания. Подробнее о релизах читайте в документации GitHub."],
+      ["#empty-releases-docs", "документации GitHub"],
+      ["#release-notes-heading", "There aren’t any releases here"],
+      ["#release-notes-docs", "our docs"]
     ]);
+    assert.equal(await page.locator("#empty-releases-docs").getAttribute("href"), releasesDocs);
 
     await check("/wiki", `
       <div id="wiki-wrapper">
