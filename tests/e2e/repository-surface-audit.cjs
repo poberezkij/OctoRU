@@ -24,13 +24,60 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
         <a id="conduct" href="/fixture-owner/interface-audit#coc-ov-file"><span>Code of conduct</span></a>
         <a id="repo-report" href="/contact/report-content?report=repository"><span>Report repository</span></a>
         <a id="license" href="#MIT-1-ov-file"><span>MIT license</span></a>
+        <button id="repo-details-trigger" data-telemetry-action="code_view.sidebar.open_edit_about_dialog" aria-label="Edit repository metadata"></button>
       </div>
-      <article class="markdown-body"><p id="project-content">Report repository</p></article>`, [
+      <article class="markdown-body"><p id="project-content">Report repository</p></article>
+      <div role="dialog" aria-labelledby="repo-details-title">
+        <h2 id="repo-details-title">Edit repository details</h2>
+        <div>
+          <label for="repo-description-input">Description</label>
+          <input id="repo-description-input" maxlength="350" value="Edit repository details" placeholder="Short description of this repository">
+          <span id="repo-description-counter" aria-live="polite">187<!-- --> characters remaining</span>
+        </div>
+        <div>
+          <label for="repo-website-input">Website</label>
+          <input id="repo-website-input" type="url" value="https://example.org/releases" placeholder="Enter a valid URL">
+          <label><input type="checkbox"><span id="repo-pages-label">Use your GitHub Pages website</span></label>
+        </div>
+        <div>
+          <label id="topicAutocompleteLabel">Topics</label>
+          <span id="repo-topic-chip" data-is-remove-btn="true">Deployments</span>
+          <input id="repo-topic-input" role="combobox" placeholder="Add topics" aria-label="Add topics" value="Releases">
+        </div>
+        <fieldset>
+          <legend id="repo-details-sections">Include in the home page</legend>
+          <label><input type="checkbox" checked>Releases</label>
+          <label id="repo-deployments-label"><input id="repo-deployments" type="checkbox">Deployments</label>
+          <label><input type="checkbox" checked>Packages</label>
+        </fieldset>
+      </div>
+      <ul role="listbox" aria-labelledby="topicAutocompleteLabel"><li id="repo-topic-option" role="option">Releases</li></ul>
+      <div role="dialog"><h2 id="other-dialog-title">Edit repository details</h2><label id="other-deployments">Deployments</label></div>`, [
       ["#conduct", "Кодекс поведения"],
       ["#repo-report", "Пожаловаться на репозиторий"],
       ["#license", "Лицензия MIT"],
-      ["#project-content", "Report repository"]
+      ["#project-content", "Report repository"],
+      ["#repo-details-trigger", "Изменить сведения о репозитории", "aria-label"],
+      ["#repo-details-title", "Изменить сведения о репозитории"],
+      ["#repo-description-input", "Краткое описание репозитория", "placeholder"],
+      ["#repo-website-input", "Введите корректный URL", "placeholder"],
+      ["#repo-topic-input", "Добавить темы", "placeholder"],
+      ["#repo-topic-input", "Добавить темы", "aria-label"],
+      ["#repo-pages-label", "Использовать сайт GitHub Pages"],
+      ["#repo-description-counter", "187 симв. до лимита"],
+      ["#repo-details-sections", "Показывать на главной странице репозитория"],
+      ["#repo-deployments-label", "Развёртывания"],
+      ["#repo-topic-chip", "Deployments"],
+      ["#repo-topic-option", "Releases"],
+      ["#other-dialog-title", "Edit repository details"],
+      ["#other-deployments", "Deployments"]
     ]);
+    assert.equal(await page.locator("#repo-description-input").inputValue(), "Edit repository details");
+    assert.equal(await page.locator("#repo-website-input").inputValue(), "https://example.org/releases");
+    assert.equal(await page.locator("#repo-topic-input").inputValue(), "Releases");
+    assert.equal(await page.locator("#repo-deployments").isChecked(), false);
+    await page.locator("#repo-description-counter").evaluate((counter) => { counter.firstChild.data = "21"; });
+    await expectTranslated(page, "#repo-description-counter", "21 симв. до лимита");
 
     await check("/tree/main/src", `
       <div id="repos-split-pane-content">

@@ -61,13 +61,17 @@
       return false;
     }
 
+    function mutationGroup(el) {
+      return protection.repositoryStatContainer(el) || protection.getLatestCommitSummary(el);
+    }
+
     function collectMutations(mutations) {
       let removeRelativeTime = false;
       for (const change of mutations) {
         if (change.type === "childList") {
           if (change.addedNodes.length || change.removedNodes.length) {
-            const stat = protection.repositoryStatContainer(change.target);
-            if (stat) enqueue(stat);
+            const group = mutationGroup(change.target);
+            if (group) enqueue(group);
           }
           for (const node of change.addedNodes) {
             if (node.nodeType === Node.ELEMENT_NODE) enqueue(node);
@@ -77,10 +81,10 @@
         } else if (change.type === "characterData") {
           if (!dom.isOwnText(change.target)) {
             const element = change.target.parentElement;
-            enqueue(protection.repositoryStatContainer(element) || element);
+            enqueue(mutationGroup(element) || element);
           }
         } else if (!dom.isOwnAttribute(change.target, change.attributeName)) {
-          enqueue(change.target);
+          enqueue(protection.getLatestCommitSummary(change.target) || change.target);
           if (TOOLTIP_REFERENCE_ATTRIBUTES.has(change.attributeName)) {
             // A trigger and its tooltip can live in separate subtrees.
             const ids = `${change.oldValue || ""} ${change.target.getAttribute(change.attributeName) || ""}`.trim();

@@ -174,6 +174,10 @@
         const localized = engine.analyzeText("[repo_code] " + text).translation;
         if (localized) return localized;
       }
+      if (protection.isRepositoryDetailsUi(el)) {
+        const localized = engine.lookupTranslation("[repo_details] " + text);
+        if (localized) return localized;
+      }
       if (protection.isDashboardPage()) {
         if (protection.isDashboardFeedFilter(el) || protection.isDashboardPopularTitle(el) ||
             (text === "Feed item options" && protection.isDashboardFeedOptions(el))) {
@@ -396,6 +400,10 @@
         revertText(node);
         return;
       }
+      writeTextTranslation(node, original, translated, count);
+    }
+
+    function writeTextTranslation(node, original, translated, count = null) {
       textChanges.set(node, { original, translated, count });
       if (node.nodeValue !== translated) node.nodeValue = translated;
     }
@@ -437,7 +445,41 @@
       }
     }
 
+    function translateLatestMergeSummary(summary) {
+      const links = Array.from(summary.children);
+      if (links.length !== 3 || !links.every((link) =>
+        link.matches("a[href]") && link.origin === location.origin &&
+        link.childNodes.length === 1 && link.firstChild.nodeType === Node.TEXT_NODE)) return;
+
+      const [commit, pull, branch] = links;
+      const prefix = "Merge pull request";
+      const sourceBranch = norm(branch.textContent);
+      const number = norm(pull.textContent).match(/^#(\d+)$/)?.[1];
+      const repoPath = location.pathname.split("/").slice(0, 3).join("/").toLowerCase();
+      const commitRepo = commit.pathname.match(/^(.+)\/commit\/[a-f\d]{7,40}$/i)?.[1];
+      if (!number || norm(commit.textContent) !== prefix || !/^from [^/\s]+\/\S+$/.test(sourceBranch) ||
+          norm(summary.textContent) !== prefix + " #" + number + " " + sourceBranch ||
+          !commit.matches("[data-hovercard-type='commit']") || !branch.matches("[data-hovercard-type='commit']") ||
+          !pull.matches("[data-hovercard-type='pull_request']") ||
+          commitRepo?.toLowerCase() !== repoPath ||
+          pull.pathname.toLowerCase() !== repoPath + "/pull/" + number || commit.href !== branch.href) return;
+
+      const label = engine.lookupTranslation("[repo_latest_commit] Merge pull request");
+      const from = engine.lookupTranslation("[repo_latest_commit] from");
+      if (!label || !from) return;
+      const start = commit.firstChild;
+      const end = branch.firstChild;
+      writeTextTranslation(start, start.nodeValue, start.nodeValue.replace(prefix, () => label));
+      writeTextTranslation(end, end.nodeValue, end.nodeValue.replace(/^(\s*)from(?=\s)/, (_, space) => space + from));
+    }
+
     function translateProtectedControls(el, repairContext) {
+      const summary = protection.getLatestCommitSummary(el);
+      if (summary) {
+        if (repairContext) revertSubtree(summary);
+        translateLatestMergeSummary(summary);
+        return;
+      }
       if (repairContext) revertSubtree(el);
       // Only revisit interface controls embedded within protected comments and diffs.
       for (const control of [...protection.commentReactionTooltips(el), ...protection.legacyDiffUiWithin(el)]) {
