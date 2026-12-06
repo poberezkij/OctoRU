@@ -5,6 +5,8 @@
   "[repo_latest_commit] commits by": "Коммиты пользователя",
   "[repo_latest_commit] Merge pull request": "Слияние запроса",
   "[repo_latest_commit] from": "из",
+  "[repo_file_commit] Merge branch": "Слияние ветки",
+  "[repo_file_commit] into": "в",
   "[repo_recent_push] had recent pushes": "— изменения отправлены",
   "{N} Closed": "{N} Закрыто",
   "{N} Open": "{N} Открыто",

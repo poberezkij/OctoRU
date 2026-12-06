@@ -55,6 +55,8 @@ async function testNotificationsInbox(context, expectTranslated) {
         <p data-testid="notification-metadata" id="inline-meta">· Opened by 7biker7-jpg · Updated <relative-time>3 часа назад</relative-time></p>
         <p id="notification-tip"><strong>ProTip!</strong> Triage notifications on the go with GitHub Mobile for <a id="ios" href="https://apps.apple.com/app/id1477376905">iOS</a> or <a href="https://play.google.com/store/apps/details?id=com.github.android">Android</a>.</p>
         <p class="color-fg-muted" id="custom-filter-tip"><svg class="octicon octicon-light-bulb" aria-hidden="true"></svg><strong>ProTip!</strong> Create custom filters to quickly access your most important notifications.</p>
+        <p class="color-fg-muted" id="cleanup-tip"><svg class="octicon octicon-light-bulb" aria-hidden="true"></svg><strong>ProTip!</strong> Filters <a id="read-filter" href="/notifications?query=is%3Aread">is:read</a> then bulk select and mark all as <kbd id="cleanup-done">Done</kbd> to clean up your inbox.</p>
+        <p class="color-fg-muted"><svg class="octicon octicon-light-bulb" aria-hidden="true"></svg><a href="/notifications?query=is%3Aunread">is:unread</a> <kbd id="unrelated-done">Done</kbd></p>
         <template id="notification-menu-template"><ul role="menu" aria-labelledby="notification-actions"><li role="menuitem" id="read">Mark as read</li><li role="menuitem" id="unread">Mark as unread</li></ul>
         <ul role="menu" aria-labelledby="notification-sort"><li data-component="ActionList.Item" role="menuitemradio" aria-checked="true" id="newest">Newest to oldest</li><li data-component="ActionList.Item" role="menuitemradio" aria-checked="false" id="oldest">Oldest to newest</li></ul></template>
       </main></html>`
@@ -78,6 +80,11 @@ async function testNotificationsInbox(context, expectTranslated) {
     await expectTranslated(page, "#inline-meta", "· Открыто пользователем 7biker7-jpg · Обновлено 3 часа назад");
     await expectTranslated(page, "#notification-tip", "Подсказка! Управляйте уведомлениями в приложении GitHub Mobile для iOS или Android.");
     await expectTranslated(page, "#custom-filter-tip", "Подсказка! Создавайте свои фильтры, чтобы быстро находить самые важные уведомления.");
+    await expectTranslated(page, "#cleanup-tip", "Подсказка! Примените фильтр is:read и выделите все найденные уведомления. Нажмите Готово для очистки входящих.");
+    await expectTranslated(page, "#cleanup-done", "Готово");
+    assert.equal(await page.locator("#unrelated-done").textContent(), "Done");
+    assert.equal(await page.locator("#read-filter").textContent(), "is:read");
+    assert.equal(await page.locator("#read-filter").getAttribute("href"), "/notifications?query=is%3Aread");
     assert.equal(await page.locator("#notification-query").inputValue(), "is:unread");
     assert.equal(await page.locator("#query-token").textContent(), "is:unread");
     assert.equal(await page.locator("#custom-title").textContent(), "Unsubscribe");

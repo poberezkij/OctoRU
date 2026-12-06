@@ -7,6 +7,12 @@ async function testDashboardFeedFilters(context, expectTranslated) {
   const url = "https://github.com/dashboard";
   const recommendation = "Popular projects among people you follow";
   const localizedRecommendation = "Популярные проекты среди тех, на кого вы подписаны";
+  const releaseClick = JSON.stringify({
+    event_type: "feeds.feed_click",
+    payload: { click_target: "release_link", feed_card: { card_type: "RELEASE" } }
+  });
+  const releaseCta = "Link--primary Link text-bold d-block mt-2 tmp-mt-2 pt-2 tmp-pt-2";
+  const repositoryDescription = "OctoRU переводит интерфейс GitHub. Russian localization for GitHub.";
   try {
     await page.route(url, (request) => request.fulfill({
       contentType: "text/html; charset=utf-8",
@@ -48,7 +54,7 @@ async function testDashboardFeedFilters(context, expectTranslated) {
               <span id="standalone-release-count">опубликовано 11 releases</span></div>
             <h3><a href="/example/other-project/releases/tag/v11">Example release</a></h3>
             <div class="markdown-body">
-              <a id="release-notes-link" href="/example/other-project/releases/tag/v11">Read more</a>
+              <a id="release-notes-link" href="/example/other-project/releases/tag/v11" class="${releaseCta}" data-view-component="true" data-hydro-click='${releaseClick}'>Read more</a>
               <span id="release-notes-label">Feed item options</span>
             </div>
           </div>
@@ -57,12 +63,41 @@ async function testDashboardFeedFilters(context, expectTranslated) {
               <span id="split-release-count"><span>published 21</span> <span>releases</span></span></div>
             <h3><a href="/example/count-project/releases/tag/v21">Example release</a></h3>
           </div>
+          <article class="js-feed-item-component">
+            <div class="color-bg-subtle">
+              <div class="markdown-body"><p>Example release notes</p></div>
+              <a id="tracked-read-more" href="/example/count-project/releases/tag/v21" class="${releaseCta}" data-view-component="true" data-hydro-click='${releaseClick}'>Read more</a>
+              <a id="tracked-wrong-target" href="/example/count-project/releases/tag/v20" class="${releaseCta}" data-view-component="true"
+                data-hydro-click='{"event_type":"feeds.feed_click","payload":{"click_target":"release_title","feed_card":{"card_type":"RELEASE"}}}'>Read more</a>
+            </div>
+          </article>
+          <article class="feed-item">
+            <h3><a href="/example/count-project/releases/tag/v8">Another release</a></h3>
+            <div class="markdown-body"><p>Example release notes</p></div>
+            <a id="foreign-read-more" href="https://example.org/example/count-project/releases/tag/v8" class="${releaseCta}" data-view-component="true" data-hydro-click='${releaseClick}'>Read more</a>
+          </article>
         </section>
         <div data-component="AnchoredOverlay">
           <div id="other-intro">Activity you want to see on your feed</div>
           <button id="other-reset" type="button">Reset to default</button>
         </div>
       </main>
+      <template id="repository-hovercard-template">
+        <div class="tmp-p-3">
+          <div data-hydro-view='{"event_type":"repository-hovercard-hover","payload":{"repositoryId":17}}'></div>
+          <div class="d-flex flex-items-baseline">
+            <h1 class="f5"><a id="hovercard-repo" href="/example/Updated">example/Updated</a></h1>
+            <span id="hovercard-visibility" class="Label Label--secondary">Public</span>
+          </div>
+          <div class="lh-condensed color-fg-muted my-2">
+            <p id="hovercard-description" itemprop="description">${repositoryDescription}</p>
+          </div>
+          <div class="f6 color-fg-muted mt-2">
+            <span itemprop="programmingLanguage">JavaScript</span>
+            <div class="d-inline-block" id="hovercard-updated">Updated <relative-time lang="ru">сейчас</relative-time></div>
+          </div>
+        </div>
+      </template>
       <template id="feed-filter-template">
         <div id="feed-filter" data-component="AnchoredOverlay" aria-labelledby="filter-title">
           <div id="filter-title">Filter</div>
@@ -118,9 +153,22 @@ async function testDashboardFeedFilters(context, expectTranslated) {
       "plain-release-notes": "Read more about the project",
       "release-notes-link": "Read more",
       "release-notes-label": "Feed item options",
-      "different-release-link": "Read more"
+      "different-release-link": "Read more",
+      "tracked-read-more": "Читать далее",
+      "tracked-wrong-target": "Read more",
+      "foreign-read-more": "Read more"
     })) await expectTranslated(page, "#" + id, expected);
     assert.equal(await page.locator("#feed-read-more").getAttribute("href"), "/example/releases-project/releases/tag/v4");
+    assert.equal(await page.locator("#tracked-read-more").getAttribute("href"), "/example/count-project/releases/tag/v21");
+    assert.equal(await page.locator("#tracked-read-more").getAttribute("data-hydro-click"), releaseClick);
+    await page.locator("#recommendation-heading").evaluate((heading) => {
+      const template = document.querySelector("#repository-hovercard-template");
+      heading.parentElement.append(template.content.cloneNode(true));
+    });
+    await expectTranslated(page, "#hovercard-visibility", "Публичный");
+    await expectTranslated(page, "#hovercard-updated", "Обновлено сейчас");
+    await expectTranslated(page, "#hovercard-description", repositoryDescription);
+    await expectTranslated(page, "#hovercard-repo", "example/Updated");
     await expectTranslated(page, "#feed-options", "Параметры записи в ленте", "aria-label");
     await page.locator("#feed-options").hover();
     await expectTranslated(page, "#feed-options-tooltip", "Параметры записи в ленте");

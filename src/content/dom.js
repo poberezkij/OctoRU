@@ -260,6 +260,10 @@
         }
       }
       if (source === "text" && /^\/notifications(?:\/|$)/i.test(path)) {
+        if (protection.isNotificationCleanupTip(el)) {
+          const localized = engine.analyzeText("[notification_cleanup_tip] " + text).translation;
+          if (localized) return localized;
+        }
         const localized = localizeNotificationRow(text, el, engine, norm);
         if (localized) return localized;
       }
@@ -511,13 +515,23 @@
         const original = el.getAttribute(attr);
         const translation = translateCandidate(original, el, `attr:${attr}`);
         if (translation == null) continue;
-        const translated = translation.trim();
-        if (original === translated) continue;
-        const changes = attributeChanges.get(el) || new Map();
-        changes.set(attr, { original, translated });
-        attributeChanges.set(el, changes);
-        el.setAttribute(attr, translated);
+        writeAttributeTranslation(el, attr, original, translation.trim());
       }
+    }
+
+    function writeAttributeTranslation(el, attr, original, translated) {
+      if (original === translated) return;
+      const changes = attributeChanges.get(el) || new Map();
+      changes.set(attr, { original, translated });
+      attributeChanges.set(el, changes);
+      el.setAttribute(attr, translated);
+    }
+
+    function repositoryPathForCommitLink(link) {
+      if (link.origin !== location.origin) return null;
+      const repoPath = location.pathname.split("/").slice(0, 3).join("/").toLowerCase();
+      const commitRepo = link.pathname.match(/^(.+)\/commit\/[a-f\d]{7,40}$/i)?.[1];
+      return commitRepo?.toLowerCase() === repoPath ? repoPath : null;
     }
 
     function translateLatestMergeSummary(summary) {
@@ -530,13 +544,12 @@
       const prefix = "Merge pull request";
       const sourceBranch = norm(branch.textContent);
       const number = norm(pull.textContent).match(/^#(\d+)$/)?.[1];
-      const repoPath = location.pathname.split("/").slice(0, 3).join("/").toLowerCase();
-      const commitRepo = commit.pathname.match(/^(.+)\/commit\/[a-f\d]{7,40}$/i)?.[1];
+      const repoPath = repositoryPathForCommitLink(commit);
       if (!number || norm(commit.textContent) !== prefix || !/^from [^/\s]+\/\S+$/.test(sourceBranch) ||
           norm(summary.textContent) !== prefix + " #" + number + " " + sourceBranch ||
           !commit.matches("[data-hovercard-type='commit']") || !branch.matches("[data-hovercard-type='commit']") ||
           !pull.matches("[data-hovercard-type='pull_request']") ||
-          commitRepo?.toLowerCase() !== repoPath ||
+          !repoPath ||
           pull.pathname.toLowerCase() !== repoPath + "/pull/" + number || commit.href !== branch.href) return;
 
       const label = engine.lookupTranslation("[repo_latest_commit] Merge pull request");
@@ -548,11 +561,38 @@
       writeTextTranslation(end, end.nodeValue, end.nodeValue.replace(/^(\s*)from(?=\s)/, (_, space) => space + from));
     }
 
+    function translateFileMergeSummary(summary) {
+      const link = summary.firstElementChild;
+      if (summary.children.length !== 1 || !link?.matches("a[data-pjax='true'][title][href]") ||
+          link.childNodes.length !== 1 || link.firstChild.nodeType !== Node.TEXT_NODE ||
+          !repositoryPathForCommitLink(link)) return;
+
+      const title = link.getAttribute("title");
+      const merge = title.match(/^Merge branch '(\S+)' into (\S+)$/);
+      if (!merge) return;
+      const [, from, into] = merge;
+      const prefix = `Merge branch '${from}' into `;
+      const node = link.firstChild;
+      const visible = node.nodeValue;
+      if (!visible.startsWith(prefix)) return;
+      const visibleBranch = visible.slice(prefix.length);
+      // GitHub may render a shortened subject while keeping the full subject in title.
+      if (visibleBranch.endsWith("…") ? !into.startsWith(visibleBranch.slice(0, -1)) : visibleBranch !== into) return;
+
+      const label = engine.lookupTranslation("[repo_file_commit] Merge branch");
+      const direction = engine.lookupTranslation("[repo_file_commit] into");
+      if (!label || !direction) return;
+      const localized = `${label} «${from}» ${direction} `;
+      writeTextTranslation(node, visible, localized + visibleBranch);
+      if (getSettings().translateAttributes) writeAttributeTranslation(link, "title", title, localized + into);
+    }
+
     function translateProtectedControls(el, repairContext) {
-      const summary = protection.getLatestCommitSummary(el);
+      const summary = protection.getRepositoryCommitSummary(el);
       if (summary) {
         if (repairContext) revertSubtree(summary);
-        translateLatestMergeSummary(summary);
+        if (summary.matches("[data-testid='latest-commit-html']")) translateLatestMergeSummary(summary);
+        else translateFileMergeSummary(summary);
         return;
       }
       if (repairContext) revertSubtree(el);

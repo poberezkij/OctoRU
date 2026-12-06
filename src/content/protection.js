@@ -52,14 +52,18 @@
   const repositoryActions = "[data-testid='repo-header-actions'], .pagehead-actions";
   const recentPushBanner = ":is([data-component='Flash'][class*='RecentlyTouchedBranches-'], .flash.flash-warn):has(a[href*='/tree/']):has(a:is([href*='/compare/'], [href*='/pull/new/']))";
   const latestCommitSummary = "[data-testid='latest-commit'] [data-testid='latest-commit-html']";
+  const fileCommitSummary = "td.react-directory-row-commit-cell .react-directory-commit-message";
   const latestCommitIdentity = ":is([data-testid='latest-commit'] [data-testid='author-avatar'] a[href*='/commits?author='], [data-testid='latest-commit-details'] a[href*='/commit/'])";
   const commitHovercardAttribution = "div:has(> [data-hydro-view*='commit-hovercard-hover']) div:has(> a.commit-author[data-hovercard-type='user']):has(> relative-time)";
+  const repositoryHovercard = "div:has(> [data-hydro-view*='repository-hovercard-hover'])";
+  const repositoryHovercardUi = repositoryHovercard + " > .flex-items-baseline > .Label, " +
+    repositoryHovercard + " > .color-fg-muted > .d-inline-block:has(> relative-time)";
   const conversationRoute = /^\/[^/]+\/[^/]+\/(?:(?:issues|pull|discussions)\/\d+|commit\/[\da-f]+)(?:\/|$)/i;
   const reactionControl = ".js-comment-header-reaction-button, .js-comment-header-reaction-button :is(button, summary), .js-reaction-popover-container > summary, button[class*='ReactionViewerAnchorButton__']";
   const commentContent = ".markdown-body, .comment-body, .js-comment-body, .js-issue-body, [data-no-translate], [translate='no' i], [contenteditable]:not([contenteditable='false' i]), pre, code, kbd, textarea";
   const dashboardRoute = /^\/(?:(?:dashboard|feed)\/?)?$/i;
   const dashboardHeading = "h1, h2, h3, h4, h5, h6, [role='heading'], [data-component='Heading'], [class*='heading' i], strong";
-  const changelogLinks = "a:is([href^='https://github.blog/changelog'], [href^='https://blog.github.com/changelog'])";
+  const changelogLinks = "a:is([href^='https://github.blog/changelog'], [href^='https://blog.github.com/changelog'], [href^='//github.blog/changelog'], [href^='//blog.github.com/changelog'])";
   const dashboardOverviewLinks = "a:is([href^='/issues'], [href^='/pulls'], [href^='https://github.com/issues'], [href^='https://github.com/pulls'])";
   const dashboardItemLinks = "a:is([href*='/issues/'], [href*='/pull/'], [href*='/releases/tag/'])";
   const dashboardFilter = "button:is([aria-label='Issue options' i], [aria-label='Pull request options' i], [aria-label='Параметры задач'], [aria-label='Параметры запросов на слияние'], [aria-haspopup='menu'], :has(svg.octicon-filter))";
@@ -69,10 +73,12 @@
   const dashboardFeedFilterIntro = /Activity you want to see on your feed|Активность, которую вы хотите видеть в своей ленте/i;
   const dashboardPopularTitle = /^(?:Popular projects among|Популярные проекты среди)\s*(?:people you follow|тех, на кого вы подписаны)$/i;
   const dashboardFeedCard = "feed-item, .feed-item, .js-feed-item-component, [data-testid*='feed-item'], [data-testid*='feed-card']";
+  const dashboardReleaseCta = "a.Link--primary.text-bold.d-block:is(.pt-2, .tmp-pt-2)[data-view-component='true'][data-hydro-click]";
   const dashboardFeedOptionsControl = ":is(button, summary, [role='button']):is([aria-label='Feed item options' i], [aria-label='Параметры записи в ленте'], [data-testid='feed-item-options'], :has(svg.octicon-kebab-horizontal, svg.octicon-ellipsis))";
   const dashboardCard = "article, " + dashboardFeedCard;
   const dashboardChangelogHeading = /^(?:Latest from our changelog|Последние записи в журнале изменений)$/i;
   const notificationTip = ":is(p, .color-fg-muted):has(> svg.octicon-light-bulb)";
+  const notificationReadFilter = "a:is([href*='is%3Aread' i], [href*='is:read'])";
   const notificationRange = ":is(.text-small, .f6, [data-component='Text']):has(+ .BtnGroup, + [data-component='ButtonGroup'])";
   const insightsRoute = /^\/[^/]+\/[^/]+\/(?:pulse|graphs|community|network|forks)(?:\/|$)/i;
   const pulseRoute = /^\/[^/]+\/[^/]+\/pulse(?:\/|$)/i;
@@ -227,6 +233,7 @@
       ".SelectMenu",
       ".HeaderMenu",
       commitHovercardAttribution,
+      repositoryHovercardUi,
       globalNavigation,
       `${quickSearchResult} [class*='actionLabel__']`,
       `${quickSearchResult}${quickSearchCopilotLink} ${quickSearchSuggestionName}`,
@@ -339,6 +346,7 @@
           ".get-repo :is(.dropdown-menu, details-dialog), .js-clone-options",
           "[class*='insightStats__'] h3[data-component='Heading']",
           latestCommitSummary,
+          fileCommitSummary,
           latestCommitIdentity,
           ":is([data-testid='latest-commit'], [data-testid='latest-commit-details']) relative-time",
           "[data-testid='latest-commit'] button[data-testid='checks-status-badge-icon'] + [data-component='Tooltip']",
@@ -748,7 +756,8 @@
     function isBlacklistedElement(el, fresh = false) {
       if (!el) return true;
       if (!fresh && blacklistedElementCache.has(el)) return blacklistedElementCache.get(el);
-      const result = (!!el.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) && !isCommentReactionTooltip(el) && !isLegacyDiffControl(el) && !isGistRevisionHeading(el)) ||
+      const result = (!!el.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) && !isCommentReactionTooltip(el) && !isLegacyDiffControl(el) &&
+        !isGistRevisionHeading(el) && !isNotificationCleanupAction(el)) ||
         (repositoryCode.test(location.pathname) && (!!el.closest(repositoryTopicNames) ||
           (!!el.closest(codespaceIdentity) && !!el.closest(repositoryCodeMenu)))) ||
         (searchRoute.test(location.pathname) && !!el.closest(".search-title, .search-match, [class*='topicLabel__']")) ||
@@ -766,6 +775,19 @@
           !!el.closest("tbody :is(th, td:first-child), [role='row'] > :is([role='rowheader'], [role='cell']:first-child)"));
       blacklistedElementCache.set(el, result);
       return result;
+    }
+
+    function isNotificationCleanupTip(el) {
+      if (!/^\/notifications(?:\/|$)/i.test(location.pathname)) return false;
+      const filter = el.closest(notificationTip)?.querySelector(notificationReadFilter);
+      return filter?.origin === location.origin && filter.pathname === "/notifications" &&
+        norm(filter.textContent) === "is:read" && new URLSearchParams(filter.search).get("query") === "is:read";
+    }
+
+    function isNotificationCleanupAction(el) {
+      return el.matches("kbd, code") && /^(?:Done|Готово)$/.test(norm(el.textContent)) &&
+        !el.matches("[data-no-translate], [translate='no' i]") && !el.parentElement?.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) &&
+        isNotificationCleanupTip(el);
     }
 
     function getActiveStrictUiSelectors() {
@@ -813,21 +835,25 @@
 
     function getDashboardChangelogPanel() {
       if (dashboardPanelCache.has("changelog")) return dashboardPanelCache.get("changelog");
-      let result = null;
-      for (const link of document.querySelectorAll(changelogLinks)) {
-        if (changelogLinkKind(link) !== "official" || link.closest(commentContent)) continue;
+      const articleLinks = Array.from(document.querySelectorAll(changelogLinks)).filter((link) =>
+        changelogLinkKind(link) === "official" && !link.closest(commentContent));
+      const hasHeading = (panel) => Array.from(panel.querySelectorAll(dashboardHeading + ", div, span")).some((heading) =>
+        !heading.closest("a, " + commentContent) && dashboardChangelogHeading.test(norm(heading.textContent)));
+      const hasIndex = (panel) => Array.from(panel.querySelectorAll(changelogLinks)).some((link) =>
+        !link.closest(commentContent) && changelogLinkKind(link) === "index");
+
+      let result = articleLinks.map((link) => link.closest(".dashboard-changelog")).find((panel) =>
+        panel && (hasHeading(panel) || hasIndex(panel))) || null;
+      for (const link of articleLinks) {
+        if (result) break;
         for (let panel = link.parentElement; panel && !panel.matches(dashboardContentBoundary); panel = panel.parentElement) {
           if (panel.closest(dashboardFeedCard)) break;
-          const hasHeading = Array.from(panel.querySelectorAll(dashboardHeading + ", div, span")).some((heading) =>
-            !heading.closest("a, " + commentContent) && dashboardChangelogHeading.test(norm(heading.textContent)));
-          if (hasHeading || (!panel.closest(dashboardCard) && panel.matches("aside, [class*='changelog' i]") &&
-            Array.from(panel.querySelectorAll(changelogLinks)).some((candidate) =>
-              !candidate.closest(commentContent) && changelogLinkKind(candidate) === "index"))) {
+          if (hasHeading(panel) ||
+            (!panel.closest(dashboardCard) && panel.matches("aside, [class*='changelog' i]") && hasIndex(panel))) {
             result = panel;
             break;
           }
         }
-        if (result) break;
       }
       dashboardPanelCache.set("changelog", result);
       return result;
@@ -880,13 +906,26 @@
       return null;
     }
 
+    function isDashboardTrackedReleaseCta(control) {
+      if (!control.matches(dashboardReleaseCta)) return false;
+      try {
+        const event = JSON.parse(control.getAttribute("data-hydro-click"));
+        return event?.event_type === "feeds.feed_click" && event.payload?.click_target === "release_link" &&
+          event.payload?.feed_card?.card_type === "RELEASE";
+      } catch {
+        return false;
+      }
+    }
+
     function isDashboardReleaseReadMore(el) {
       if (!isDashboardPage()) return false;
       const control = el.closest("a[href], button, [role='button']");
       if (!control || control.closest(commentContent + ", " + dashboardHeading) ||
           !["Read more", "Читать далее"].includes(norm(control.textContent))) return false;
-      const card = control.closest(dashboardCard);
       const releaseLink = dashboardItemKind(control) === "releases";
+      if (control.matches("a[href]") && !releaseLink) return false;
+      if (releaseLink && isDashboardTrackedReleaseCta(control)) return true;
+      const card = control.closest(dashboardCard);
       const container = card || control.parentElement?.parentElement;
       if (!container || container.matches(dashboardContentBoundary)) return false;
       const hasNotes = !releaseLink && !!card?.querySelector(".markdown-body");
@@ -1201,7 +1240,7 @@
     function isRepositoryCardUserContentContext(el) {
       if (!el) return false;
       if (repoUserContentContextCache.has(el)) return repoUserContentContextCache.get(el);
-      if (dashboardReleaseCount(el) || isDashboardPopularTitle(el) || isDashboardReleaseReadMore(el) ||
+      if (el.closest(repositoryHovercardUi) || dashboardReleaseCount(el) || isDashboardPopularTitle(el) || isDashboardReleaseReadMore(el) ||
         (isDashboardWorkList(el, "issues") && el.matches(":has(relative-time, time)"))) return false;
       const container = el?.closest?.(
         "article, li, .Box-row, .feed-item, [data-testid*='feed'], [data-testid*='repository']"
@@ -1302,9 +1341,9 @@
       return repositoryCode.test(location.pathname) && !!el?.closest(latestCommitIdentity);
     }
 
-    function getLatestCommitSummary(el) {
+    function getRepositoryCommitSummary(el) {
       if (!repositoryCode.test(location.pathname)) return null;
-      const summary = el?.closest?.(latestCommitSummary);
+      const summary = el?.closest?.(latestCommitSummary + ", " + fileCommitSummary);
       return summary && !summary.parentElement?.closest(DO_NOT_TRANSLATE_SELECTOR_QUERY) ? summary : null;
     }
 
@@ -1316,7 +1355,7 @@
       return dashboardRoute.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isRepositoryPullListPage, isWorkListViewControl, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardFeedOptions, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRepositoryDetailsUi, isRepositoryAgentsTab, isRecentPushBanner, isLatestCommitIdentity, getLatestCommitSummary, isCommitHovercardAttribution, isRepositoryReleaseAction, isReleaseAssetSize };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isRepositoryPullListPage, isWorkListViewControl, isNotificationCleanupTip, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardFeedOptions, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRepositoryDetailsUi, isRepositoryAgentsTab, isRecentPushBanner, isLatestCommitIdentity, getRepositoryCommitSummary, isCommitHovercardAttribution, isRepositoryReleaseAction, isReleaseAssetSize };
   }
 
   const content = root.OctoRUContent ||= {};
