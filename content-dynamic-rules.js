@@ -148,6 +148,14 @@
       if (count) return `опубликовано ${count}`;
     }
 
+    m = t.match(/^\[release_asset\] ((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?) (bytes?|[KMGT]B)$/i);
+    if (m) {
+      const [, amount, unit] = m;
+      const sizes = { KB: "КБ", MB: "МБ", GB: "ГБ", TB: "ТБ" };
+      const label = sizes[unit.toUpperCase()] || countWord(amount, "байт", "байта", "байт");
+      return amount.replace(/,/g, "\u00a0").replace(".", ",") + " " + label;
+    }
+
     m = t.match(/^Here (?:are|is)\s+(\d+(?:,\d{3})*)\s+public repositor(?:y|ies) matching this topic$/i);
     if (m) return "Публичные репозитории по этой теме: " + m[1];
 

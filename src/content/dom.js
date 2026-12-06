@@ -7,6 +7,7 @@
   const refPickerFooterText = "[aria-labelledby^='ref-picker-'] [class*='ViewAllRefsActionText__']";
   const repositorySettingsPath = /^\/[^/]+\/[^/]+\/settings(?:\/|$)/i;
   const repositoryReleasesPath = /^\/[^/]+\/[^/]+\/releases\/?$/i;
+  const repositoryMilestonesPath = /^\/[^/]+\/[^/]+\/milestones\/?$/i;
   const emptyReleases = ".blankslate:has(> p > a[href^='https://docs.github.com/'][href$='/about-releases'])";
   const headerSearchPrompt = ".AppHeader :is(qbsearch-input, .AppHeader-search-whenRegular, .AppHeader-globalSearch), header[data-telemetry-action='global.header.region'] [data-testid='top-nav-center']";
   const dashboardChangelogHeadlines = new Set([
@@ -33,6 +34,58 @@
       [name, lookup(name)].includes(label) && [help, lookup(help)].includes(description));
     const key = defaults?.find((value) => value === norm(raw));
     return key ? lookup(key) : null;
+  }
+
+  function localizeSearchHelp(text, el, engine) {
+    const link = el.closest("[data-component='Blankslate.Description'] a[href^='https://docs.github.com/'][href$='/filtering-and-searching-issues-and-pull-requests']");
+    if (!link) return null;
+    return engine.analyzeText("[issues_search_help] " + text).translation ||
+      engine.analyzeText("[issues] " + text).translation;
+  }
+
+  function localizePullListUi(text, el, source, engine, norm) {
+    const lookup = () => engine.lookupTranslation("[pull_list] " + text);
+    const panel = el.closest("[data-component='SelectPanel']");
+    if (panel && source.startsWith("attr:") && el.matches("input[role='combobox']")) {
+      return engine.lookupTranslation("[issues] " + text);
+    }
+    if (source !== "text") return null;
+    if (el.closest("[data-component='Blankslate.Description']")) return localizeSearchHelp(text, el, engine);
+    if (el.closest("[data-component='Blankslate.Heading']")) return lookup();
+
+    if (text === "Authored by me") {
+      const title = el.closest("[data-testid='header-title']");
+      const query = document.querySelector("#repo-pulls-dashboard-filter-input");
+      const author = query?.value?.match(/(?:^|\s)author:([a-z\d-]+)(?=\s|$)/i)?.[1];
+      const route = location.pathname.match(/\/pulls\/([a-z\d-]+)\/?$/i)?.[1];
+      if (title && author && author.toLowerCase() === route?.toLowerCase()) return lookup();
+      const link = el.closest("a[href*='/pulls/']");
+      const currentList = location.pathname.split("/").slice(0, 4).join("/").toLowerCase();
+      if (link?.origin === location.origin && link.pathname.toLowerCase().startsWith(currentList + "/") &&
+          /\/pulls\/[a-z\d-]+\/?$/i.test(link.pathname) &&
+          link.closest("nav, aside, [role='navigation'], [class*='sidebar__']")) {
+        return lookup();
+      }
+    }
+    if (panel && text === "Recent" &&
+        el.closest("[data-component='ActionList.GroupHeading'], [class*='ActionList-GroupHeading'], [data-component='ActionList.Group']") &&
+        !el.closest("[role='option']")) {
+      return engine.lookupTranslation("[issues] Recent");
+    }
+    if (panel && text === "bot" && el.closest("[role='option'] [data-component='Label']")) {
+      const input = panel.querySelector("input[role='combobox']");
+      const filter = norm(input?.getAttribute("aria-label"));
+      if (["Filter authors", engine.lookupTranslation("[issues] Filter authors")].includes(filter)) return lookup();
+    }
+    if (el.closest("[data-component='ActionList.Item.Label']")) {
+      const menu = el.closest("[role='menu'][aria-labelledby]");
+      const trigger = menu && document.getElementById(menu.getAttribute("aria-labelledby"));
+      if (trigger?.matches("button") &&
+          ["Filter by reviews", engine.lookupTranslation("Filter by reviews")].includes(trigger.getAttribute("aria-label"))) {
+        return lookup();
+      }
+    }
+    return null;
   }
 
   function localizeDashboardIssueMetadata(text, engine, relativeTime) {
@@ -134,8 +187,19 @@
     function translateAuditUi(raw, el, source) {
       const text = norm(raw);
       const path = location.pathname;
+      if (text === "Agents" && protection.isRepositoryAgentsTab(el)) {
+        return engine.lookupTranslation("[repo_tab] Agents");
+      }
       if (source === "text" && repositoryReleasesPath.test(path) && el.closest(emptyReleases)) {
         return engine.lookupTranslation("[releases_empty] " + text);
+      }
+      if (source === "text" && protection.isReleaseAssetSize(el)) {
+        return engine.analyzeText("[release_asset] " + text).translation;
+      }
+      if (source === "text" && repositoryMilestonesPath.test(path) &&
+          el.closest("[role='menuitemradio'][data-telemetry-action^='issues.milestones_sort.sort_']")) {
+        const localized = engine.lookupTranslation("[milestone_sort] " + text);
+        if (localized) return localized;
       }
       if (/^(?:text|attr:(?:aria-label|title))$/.test(source) && protection.isRepositoryReleaseAction(el)) {
         const action = raw.trim().match(/^(Edit|Delete):\s+(.+)$/s);
@@ -211,6 +275,17 @@
         if (el.closest("[data-testid='desktop-filters'], [class*='headerContent__'], [class*='proTipLabel__'], [class*='container__']:has(> [class*='proTipLabel__'])")) {
           return engine.analyzeText("[search] " + text).translation;
         }
+      }
+      if (/^View options(?: \(update available\))?$/.test(text) && protection.isWorkListViewControl(el)) {
+        return engine.lookupTranslation("[issues] " + text);
+      }
+      if (source === "text" && (protection.isRepositoryIssueListPage() || /^\/issues\/?$/i.test(path))) {
+        const localized = localizeSearchHelp(text, el, engine);
+        if (localized) return localized;
+      }
+      if (protection.isRepositoryPullListPage()) {
+        const localized = localizePullListUi(text, el, source, engine, norm);
+        if (localized) return localized;
       }
       if (protection.isRepositoryIssueListPage()) {
         if (source === "text" && text === "Unread" && el.matches("li[class*='unreadBorder__'] span.sr-only")) {

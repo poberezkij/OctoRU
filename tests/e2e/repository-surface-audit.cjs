@@ -20,13 +20,19 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
 
   try {
     await check("", `
+      <nav aria-label="Repository" data-variant="inset" data-overflow-mode="wrap">
+        <a id="repo-agents-tab" data-tab-item="agents" data-turbo-frame="repo-content-turbo-frame" href="/fixture-owner/interface-audit/agents">
+          <span data-component="text" data-content="Agents">Agents</span>
+        </a>
+        <a id="repo-agents-name" href="/fixture-owner/Agents">Agents</a>
+      </nav>
       <div class="sidebarSection__fixture">
         <a id="conduct" href="/fixture-owner/interface-audit#coc-ov-file"><span>Code of conduct</span></a>
         <a id="repo-report" href="/contact/report-content?report=repository"><span>Report repository</span></a>
         <a id="license" href="#MIT-1-ov-file"><span>MIT license</span></a>
         <button id="repo-details-trigger" data-telemetry-action="code_view.sidebar.open_edit_about_dialog" aria-label="Edit repository metadata"></button>
       </div>
-      <article class="markdown-body"><p id="project-content">Report repository</p></article>
+      <article class="markdown-body"><p id="project-content">Report repository</p><h3 id="authored-agents">Agents</h3></article>
       <div role="dialog" aria-labelledby="repo-details-title">
         <h2 id="repo-details-title">Edit repository details</h2>
         <div>
@@ -53,6 +59,9 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
       </div>
       <ul role="listbox" aria-labelledby="topicAutocompleteLabel"><li id="repo-topic-option" role="option">Releases</li></ul>
       <div role="dialog"><h2 id="other-dialog-title">Edit repository details</h2><label id="other-deployments">Deployments</label></div>`, [
+      ["#repo-agents-tab", "Агенты"],
+      ["#repo-agents-name", "Agents"],
+      ["#authored-agents", "Agents"],
       ["#conduct", "Кодекс поведения"],
       ["#repo-report", "Пожаловаться на репозиторий"],
       ["#license", "Лицензия MIT"],
@@ -78,6 +87,24 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
     assert.equal(await page.locator("#repo-deployments").isChecked(), false);
     await page.locator("#repo-description-counter").evaluate((counter) => { counter.firstChild.data = "21"; });
     await expectTranslated(page, "#repo-description-counter", "21 симв. до лимита");
+
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", `
+        <ul role="menu">
+          <li data-component="ActionList.Item">
+            <a id="repo-agents-overflow" role="menuitem" data-component="Link" data-tab-item="agents"
+              data-turbo-frame="repo-content-turbo-frame" href="/fixture-owner/interface-audit/agents">
+              <span data-component="ActionList.Item.Label">Agents</span>
+            </a>
+          </li>
+          <li role="menuitem" id="other-agents">Agents</li>
+        </ul>`);
+    });
+    await expectTranslated(page, "#repo-agents-overflow", "Агенты");
+    assert.equal(await page.locator("#other-agents").textContent(), "Agents");
+    for (const selector of ["#repo-agents-tab", "#repo-agents-overflow"]) {
+      assert.equal(await page.locator(selector).getAttribute("href"), "/fixture-owner/interface-audit/agents");
+    }
 
     await check("/tree/main/src", `
       <div id="repos-split-pane-content">
@@ -202,7 +229,27 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
         <div class="markdown-body">
           <p id="release-notes-compare">Choose a tag to compare</p>
           <button id="release-notes-edit" title="Edit: Preview"></button>
+          <p id="release-notes-size">697 KB</p>
         </div>
+        <div class="Box Box--condensed"><ul>
+          <li class="Box-row">
+            <div><a id="release-asset-name" href="${repositoryPath}/releases/download/v3.0.7/example.zip">85 Bytes</a></div>
+            <div><span id="release-asset-kilobytes" class="color-fg-muted text-right">697 KB</span></div>
+          </li>
+          <li class="Box-row">
+            <div><a href="${repositoryPath}/releases/download/v3.0.7/checksum">checksum</a></div>
+            <div><span id="release-asset-bytes" class="color-fg-muted text-right">85 Bytes</span></div>
+          </li>
+          <li class="Box-row">
+            <div><a href="${repositoryPath}/releases/download/v3.0.7/tiny">tiny</a></div>
+            <div><span id="release-asset-few-bytes" class="color-fg-muted text-right">2 Bytes</span></div>
+          </li>
+          <li class="Box-row">
+            <div><a href="${repositoryPath}/releases/download/v3.0.7/large">large</a></div>
+            <div><span id="release-asset-decimal-size" class="color-fg-muted text-right">1.25 MB</span></div>
+          </li>
+          <li class="Box-row"><div><span id="other-size" class="color-fg-muted text-right">697 KB</span></div></li>
+        </ul></div>
       </div>`, [
       ["#release-name", "Preview"],
       ["#release-edit", "Редактировать: Preview", "title"],
@@ -212,7 +259,14 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
       ["#compare-tag", "Preview"],
       ["#all-tags", "Посмотреть все теги"],
       ["#release-notes-compare", "Choose a tag to compare"],
-      ["#release-notes-edit", "Edit: Preview", "title"]
+      ["#release-notes-edit", "Edit: Preview", "title"],
+      ["#release-notes-size", "697 KB"],
+      ["#release-asset-name", "85 Bytes"],
+      ["#release-asset-kilobytes", "697 КБ"],
+      ["#release-asset-bytes", "85 байт"],
+      ["#release-asset-few-bytes", "2 байта"],
+      ["#release-asset-decimal-size", "1,25 МБ"],
+      ["#other-size", "697 KB"]
     ]);
     await page.evaluate(() => {
       document.body.insertAdjacentHTML("beforeend", `
@@ -226,6 +280,27 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
     for (const [selector, href] of [["#release-edit", editReleasePath], ["#compare-tag", compareTagPath], ["#all-tags", tagsPath]]) {
       assert.equal(await page.locator(selector).getAttribute("href"), href);
     }
+
+    const milestoneSorts = [
+      ["furthest_due", "Furthest due date", "Сначала поздние сроки"],
+      ["closest_due", "Closest due date", "Сначала ближайшие сроки"],
+      ["least_complete", "Least complete", "Сначала менее завершённые"],
+      ["most_complete", "Most complete", "Сначала более завершённые"],
+      ["reverse_alphabetical", "Reverse alphabetical", "В обратном алфавитном порядке"],
+      ["most_issues", "Most issues", "Больше задач"],
+      ["fewest_issues", "Fewest issues", "Меньше задач"]
+    ];
+    await check("/milestones", `
+      <ul role="menu" data-component="ActionList"><li role="none"><ul aria-label="Sort by" role="group">
+        ${milestoneSorts.map(([id, name]) => `<li role="menuitemradio" aria-checked="false"
+          data-telemetry-action="issues.milestones_sort.sort_${id}"><span id="${id}" data-component="ActionList.Item.Label">${name}</span></li>`).join("")}
+        <li id="unrelated-milestone-option" role="menuitemradio">Fewest issues</li>
+      </ul></li></ul>
+      <a id="authored-milestone-title" href="${repositoryPath}/milestone/1">Most issues</a>`, [
+      ...milestoneSorts.map(([id, , translated]) => ["#" + id, translated]),
+      ["#unrelated-milestone-option", "Fewest issues"],
+      ["#authored-milestone-title", "Most issues"]
+    ]);
 
     await check("/wiki", `
       <div id="wiki-wrapper">
