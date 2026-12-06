@@ -10,10 +10,20 @@
   const repositoryReleasePage = /^\/[^/]+\/[^/]+\/releases(?:\/tag\/.+|\/latest)?\/?$/i;
   const releaseCompareDialog = "dialog[data-target='select-panel.dialog']:has(.Overlay-footer a[href$='/tags'])";
   const releaseActionTrigger = "a[href*='/releases/edit/'], .Box-body :is(a[href], button, summary, [role='button']):has(svg.octicon-trash)";
+  const releaseAssetSize = "li.Box-row:has(a[href*='/releases/download/']) > div > span.color-fg-muted.text-right:not(:has(relative-time))";
   const legacyDiffControls = ".file-header button[aria-label], .file-header .file-info > .sr-only, .file-header clipboard-copy, thead.sr-only th, .js-expandable-line a.directional-expander, .diff-hunk-cell button[aria-label]";
   const repositoryCode = /^\/[^/]+\/[^/]+(?:\/tree\/.+)?\/?$/i;
   const actionsMetricsRoute = /^\/[^/]+\/[^/]+\/actions\/metrics\/(?:usage|performance)(?:\/|$)/i;
   const repositoryIssueList = /^\/[^/]+\/[^/]+\/issues\/?$/i;
+  const repositoryPullList = /^\/[^/]+\/[^/]+\/pulls(?:\/|$)/i;
+  const pullListAuthorOption = "[data-component='SelectPanel']:has(input[role='combobox']:is([aria-label='Filter authors'], [aria-label='Найти авторов'])) [role='option']:not([data-id='no-match-item'])";
+  const pullListContent = "#repo-pulls-dashboard-filter [aria-hidden='true'][class*='Box_3__'], [data-listview-item-title-container='true'], " +
+    "[data-component='SelectPanel'] [role='option']:is([data-id^='PVT_'], [data-id^='MI_']), " +
+    pullListAuthorOption + " :is([data-component='ActionList.Item.Label'], [data-component='ActionList.Description'])";
+  const workListViewRoute = /^(?:\/[^/]+\/[^/]+)?\/(?:issues|pulls)(?:\/views(?:\/[^/]+)?)?\/?$/i;
+  const repositoryPullListPersonalView = /^\/[^/]+\/[^/]+\/pulls\/(?:(?:assigned|review-requested)\/)?[a-z\d-]+\/?$/i;
+  const workListSidebarToggle = "button[data-telemetry-action='shared.sidebar.toggle']";
+  const workListViewControl = workListSidebarToggle + ", button:is([data-telemetry-action='dashboard.options_menu.open_menu'], [aria-disabled='true']:has(svg.octicon-gear):is([aria-label='View options'], [aria-label='Параметры представления']))";
   const issueResultsCount = "[data-testid='results-count']";
   const repositorySidebar = ":is(.Layout-sidebar, .BorderGrid, [class*='borderGrid__' i], [class*='sidebarSection__' i], [class*='CodeViewSidebar-module_'][class*='_borderGrid'], [data-testid='repository-sidebar'], [data-testid='repo-sidebar'], [data-testid='repo-about'])";
   const repositoryDetailsDialog = ":is(dialog, [role='dialog']):has(#topicAutocompleteLabel):has(input[maxlength])";
@@ -33,6 +43,7 @@
   const profileCounter = ".h-card a:is([href$='?tab=followers'], [href$='?tab=following'])";
   const profileTimeline = ".contribution-activity-listing";
   const primerTooltip = "tool-tip[for][data-view-component='true'], [data-component='Tooltip']";
+  const anchoredTooltip = primerTooltip + ", [role='tooltip'][popover][id]";
   const quickControlTrigger = "a[href], button, summary, [role='button']";
   const globalNavigation = ".AppHeader, .js-header-wrapper, header[data-telemetry-action='global.header.region']";
   const quickSearchResult = "[data-testid='quick-search-suggestion']";
@@ -277,6 +288,14 @@
         ]
       },
       {
+        test: repositoryPullList,
+        selectors: [
+          "[data-testid='header-title'], [data-component='Blankslate.Heading'], [data-component='Blankslate.Description']",
+          "[data-component='SelectPanel'] input[role='combobox']",
+          "[class*='sidebar__'] a[href*='/pulls/']"
+        ]
+      },
+      {
         test: repositoryIssueList,
         selectors: [
           "div:has(> span > relative-time[data-testid='issue-activity-timestamp'])",
@@ -286,6 +305,10 @@
           "[data-component='SelectPanel'] input[role='combobox']",
           issueResultsCount
         ]
+      },
+      {
+        test: /^\/issues\/?$/i,
+        selectors: ["[data-component='Blankslate.Description']"]
       },
       {
         test: repositoryCode,
@@ -354,6 +377,7 @@
           "a:is([href$='/releases/new'], [href*='/releases/new?'])",
           "a[href$='/releases/latest'] > .Label",
           "a[href*='/archive/refs/tags/']",
+          releaseAssetSize,
           ".Box-body .d-flex.flex-row.flex-wrap > div:has(relative-time)",
           "section[aria-label][role], section[aria-label]:has(relative-time)"
         ]
@@ -733,6 +757,7 @@
         (/^\/notifications(?:\/|$)/i.test(location.pathname) &&
           !!el.closest(".notification-list-item-title, .notification-list-item-link :is(.text-bold, .markdown-title), [data-testid='notification-title']")) ||
         (isRepositoryIssueListPage() && !!el.closest("[data-component='SelectPanel'] [role='option'][data-id^='LA_'] [data-component='ActionList.Item.Label'], [data-component='SelectPanel'] [role='option']:is([data-id^='U_'], [data-id^='PVT_'], [data-id^='MI_'])")) ||
+        (isRepositoryPullListPage() && !!el.closest(pullListContent)) ||
         (/^\/[^/]+\/[^/]+\/labels\/?$/i.test(location.pathname) &&
           !!el.closest("[class*='labelRowTitleLink__'], [class*='labelRowToken__'], [data-listview-item-title-container='true']")) ||
         (/^\/[^/]+\/[^/]+\/settings\/installations\/?$/i.test(location.pathname) &&
@@ -902,10 +927,16 @@
         !!trigger.closest(dashboardCard) && !trigger.closest(commentContent);
     }
 
+    function isWorkListViewTrigger(trigger) {
+      const path = location.pathname;
+      return (workListViewRoute.test(path) || repositoryPullListPersonalView.test(path)) &&
+        !!trigger?.matches(workListViewControl + ", ul[aria-describedby]:has(" + workListSidebarToggle + ")");
+    }
+
     function isQuickControlTrigger(trigger) {
       return !!trigger?.matches(quickControlTrigger) && (isCommentReactionControl(trigger) ||
         (!isBlacklistedElement(trigger) && (isDashboardWorkControl(trigger) || isDashboardFeedOptionsTrigger(trigger) ||
-          isProfileStarListControl(trigger) ||
+          isProfileStarListControl(trigger) || isWorkListViewTrigger(trigger) ||
           isRepositoryCodespacesControl(trigger) || isReleaseActionTrigger(trigger) || !!trigger.closest(globalNavigation) ||
           (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)))));
     }
@@ -930,8 +961,14 @@
     }
 
     function isAnchoredQuickControlTooltip(el) {
-      const tooltip = el.closest(primerTooltip);
-      return !!tooltip && hasTooltipTrigger(tooltip, isQuickControlTrigger);
+      const tooltip = el.closest(anchoredTooltip);
+      // The shared sidebar uses a plain popover rather than a Primer tooltip.
+      return !!tooltip && hasTooltipTrigger(tooltip, tooltip.matches(primerTooltip) ? isQuickControlTrigger : isWorkListViewTrigger);
+    }
+
+    function isWorkListViewControl(el) {
+      const tooltip = el.closest(anchoredTooltip);
+      return isWorkListViewTrigger(el.closest(workListViewControl)) || (!!tooltip && hasTooltipTrigger(tooltip, isWorkListViewTrigger));
     }
 
     function isDashboardFeedOptions(el) {
@@ -944,6 +981,10 @@
       if (isReleaseActionTrigger(el)) return true;
       const tooltip = el.closest(primerTooltip);
       return !!tooltip && hasTooltipTrigger(tooltip, isReleaseActionTrigger);
+    }
+
+    function isReleaseAssetSize(el) {
+      return repositoryReleasePage.test(location.pathname) && el.matches(releaseAssetSize);
     }
 
     function isCommentReactionTooltip(el) {
@@ -1207,7 +1248,7 @@
 
     function hasAllowedDescendant(el) {
       return !!el.querySelector(getActiveStrictUiSelectors()) ||
-        Array.from(el.querySelectorAll(primerTooltip)).some(isAnchoredQuickControlTooltip) ||
+        Array.from(el.querySelectorAll(anchoredTooltip)).some(isAnchoredQuickControlTooltip) ||
         (isDashboardPage() && (
           el.contains(getDashboardChangelogPanel()) ||
           Array.from(el.querySelectorAll(dashboardFeedFilter)).some(isDashboardFeedFilter) ||
@@ -1222,6 +1263,10 @@
 
     function isRepositoryIssueListPage() {
       return repositoryIssueList.test(location.pathname);
+    }
+
+    function isRepositoryPullListPage() {
+      return repositoryPullList.test(location.pathname);
     }
 
     function isRepositoryCodespacesControl(trigger) {
@@ -1271,7 +1316,7 @@
       return dashboardRoute.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardFeedOptions, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRepositoryDetailsUi, isRepositoryAgentsTab, isRecentPushBanner, isLatestCommitIdentity, getLatestCommitSummary, isCommitHovercardAttribution, isRepositoryReleaseAction };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isRepositoryPullListPage, isWorkListViewControl, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardFeedOptions, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRepositoryDetailsUi, isRepositoryAgentsTab, isRecentPushBanner, isLatestCommitIdentity, getLatestCommitSummary, isCommitHovercardAttribution, isRepositoryReleaseAction, isReleaseAssetSize };
   }
 
   const content = root.OctoRUContent ||= {};

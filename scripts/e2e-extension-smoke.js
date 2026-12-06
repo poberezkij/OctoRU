@@ -32,6 +32,7 @@ const { testRepositoryInsights } = require("../tests/e2e/repository-insights.cjs
 const { testRepositorySecuritySurfaces } = require("../tests/e2e/repository-security-surfaces.cjs");
 const { testRepositoryIssueViews } = require("../tests/e2e/repository-issue-views.cjs");
 const { testRepositoryIssuesList } = require("../tests/e2e/repository-issues-list.cjs");
+const { testRepositoryPullsList } = require("../tests/e2e/repository-pulls-list.cjs");
 const { testProfileActivity } = require("../tests/e2e/profile-activity.cjs");
 const { testReleaseAndAchievements } = require("../tests/e2e/release-achievements.cjs");
 const { testNotificationsInbox } = require("../tests/e2e/notifications-inbox.cjs");
@@ -578,7 +579,7 @@ async function runSmoke() {
       testRepositorySettingsPlanningPages, testRepositoryAdvancedSecurity, testRepositorySecretsSettings,
       testRepositoryDependencyGraph, testRepositoryNetworkAndForks, testRepositoryActionsMetrics,
       testRepositoryInsights, testRepositorySecuritySurfaces, testRepositoryIssueViews,
-      testRepositoryIssuesList, testProfileActivity, testReleaseAndAchievements,
+      testRepositoryIssuesList, testRepositoryPullsList, testProfileActivity, testReleaseAndAchievements,
       testNotificationsInbox, testDashboardLocale, testDashboardFeedFilters,
       testRepositorySurfaceAudit, testDiscoverySurfaceAudit, testInterfaceAuditSurfaces
     ]) {

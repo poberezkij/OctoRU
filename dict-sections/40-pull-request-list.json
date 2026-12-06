@@ -1,0 +1,12 @@
+{
+  "[pull_list] No pull requests matched your search": "Запросы на слияние не найдены",
+  "[pull_list] Authored by me": "Создано мной",
+  "[pull_list] bot": "бот",
+  "[pull_list] Review required": "Требуется ревью",
+  "[pull_list] Approved review": "Одобрено",
+  "[pull_list] Changes requested": "Запрошены изменения",
+  "[pull_list] Reviewed by you": "Вы провели ревью",
+  "[pull_list] Not reviewed by you": "Вы ещё не провели ревью",
+  "[pull_list] Awaiting review from you": "Ожидает вашего ревью",
+  "[pull_list] Awaiting review from you or your team": "Ожидает ревью от вас или вашей команды"
+}
