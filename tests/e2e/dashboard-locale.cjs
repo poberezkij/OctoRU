@@ -9,7 +9,7 @@ async function testDashboardLocale(context, expectTranslated) {
   const headlineUrl = "https://github.blog/changelog/2026-12-02-token-breakdown/";
   const billingUrl = "https://github.blog/changelog/2026-12-02-billing-usage-report-api-limited-to-the-past-24-months/";
   const emailHeadline = "Billing contact email verification is now available";
-  const emailUrl = "https://github.blog/changelog/billing-contact-email-verification/";
+  const emailUrl = "https://blog.github.com/changelog/2026-12-04-billing-contact-emails-need-verification/";
   try {
     await page.route(url, (request) => request.fulfill({
       contentType: "text/html; charset=utf-8",
@@ -77,16 +77,25 @@ async function testDashboardLocale(context, expectTranslated) {
         </article>
       </template>
       <template id="changelog-without-index">
-        <article>
-          <div id="changelog-heading-no-index">Latest from our changelog</div>
-          <div><time id="email-hours">13 hours ago</time><a id="billing-email" href="${emailUrl}">${emailHeadline}</a></div>
-          <div><span id="apps-hours">14 hours ago</span><a id="app-tokens" href="https://github.blog/changelog/expiring-user-tokens/">New GitHub Apps and OAuth apps require expiring user tokens</a></div>
-          <div><span id="metrics-hours">14 hours ago</span><a id="copilot-metrics" href="https://github.blog/changelog/copilot-usage-metrics-api/">Copilot usage metrics API adds user pull request activity</a></div>
-          <div><span id="vscode-hours">16 hours ago</span><a id="vscode-release" href="https://github.blog/changelog/copilot-in-vscode-november/">GitHub Copilot in VS Code, November 2026 releases</a></div>
-          <div><a id="tokens-wrapped" href="${headlineUrl}">
-            <span id="hours-wrapped">20 hours ago</span><span id="tokens-wrapped-title">${headline}</span>
-          </a></div>
+        <article class="feed-item">
+          <div class="dashboard-changelog markdown-body">
+            <div>Latest from our changelog</div>
+            <relative-time id="authored-time" datetime="2026-12-04T15:00:00Z">2 days ago</relative-time>
+            <a id="authored-headline" href="${emailUrl}">${emailHeadline}</a>
+          </div>
         </article>
+        <div class="js-feed-item-component">
+          <aside class="dashboard-changelog">
+            <div id="changelog-heading-no-index">Latest from our changelog</div>
+            <div><relative-time id="email-days" datetime="2026-12-04T15:00:00Z">2 days ago</relative-time><a id="billing-email" href="${emailUrl}">${emailHeadline}</a></div>
+            <div><span id="apps-hours">14 hours ago</span><a id="app-tokens" href="//blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/">New GitHub Apps and OAuth apps require expiring user tokens</a></div>
+            <div><span id="metrics-hours">14 hours ago</span><a id="copilot-metrics" href="https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/">Copilot usage metrics API adds user pull request activity</a></div>
+            <div><span id="vscode-hours">16 hours ago</span><a id="vscode-release" href="https://blog.github.com/changelog/2026-12-04-github-copilot-in-visual-studio-code-november-2026-releases/">GitHub Copilot in VS Code, November 2026 releases</a></div>
+            <div><a id="tokens-wrapped" href="${headlineUrl}">
+              <span id="hours-wrapped">20 hours ago</span><span id="tokens-wrapped-title">${headline}</span>
+            </a></div>
+          </aside>
+        </div>
         <article class="feed-item">
           <div>Latest from our changelog</div>
           <div><time id="copied-hours">13 hours ago</time><a id="copied-headline" href="${emailUrl}">${emailHeadline}</a></div>
@@ -150,7 +159,6 @@ async function testDashboardLocale(context, expectTranslated) {
       "late-release-notes": "published 2 releases ·",
       "late-authored-release-link": "Read more",
       "changelog-heading-no-index": "Последние записи в журнале изменений",
-      "email-hours": "13 часов назад",
       "apps-hours": "14 часов назад",
       "metrics-hours": "14 часов назад",
       "vscode-hours": "16 часов назад",
@@ -159,11 +167,30 @@ async function testDashboardLocale(context, expectTranslated) {
       "copilot-metrics": "В API метрик использования Copilot появились данные о работе пользователей с запросами на слияние",
       "vscode-release": "Выпуски GitHub Copilot для VS Code за ноябрь 2026 года",
       "copied-headline": emailHeadline,
+      "authored-headline": emailHeadline,
       "hours-wrapped": "20 часов назад",
       "tokens-wrapped-title": "Разбивка токенов по моделям в REST API статистики использования ИИ",
       "feed-date": "5 hours ago",
       "feed-article": "Billing usage report API limited to the past 24 months"
     })) await expectTranslated(page, `#${id}`, text);
+    await expectTranslated(page, "#email-days", "ru", "lang");
+    await page.evaluate(() => {
+      customElements.define("relative-time", class extends HTMLElement {
+        connectedCallback() {
+          const label = document.createElement("span");
+          label.setAttribute("part", "root");
+          label.textContent = "2 days ago";
+          this.attachShadow({ mode: "open" }).append(label);
+          this.dispatchEvent(new Event("relative-time-updated", { bubbles: true, composed: true }));
+        }
+      });
+    });
+    const timestamp = page.locator("#email-days [part='root']");
+    await timestamp.filter({ hasText: "2 дня назад" }).waitFor({ timeout: 6500 });
+    await timestamp.evaluate((label) => { label.textContent = "5 days ago"; });
+    await timestamp.filter({ hasText: "5 дней назад" }).waitFor({ timeout: 6500 });
+    assert.equal(await page.locator("#authored-time").getAttribute("lang"), null);
+    assert.equal(await page.locator("#authored-time [part='root']").textContent(), "2 days ago");
     assert.equal(await page.locator("#absolute-repo").getAttribute("href"), "https://github.com/example/project");
     assert.equal(await page.locator("#release-count").textContent(), "3");
     assert.equal(await page.locator("#tokens-wrapped").getAttribute("href"), headlineUrl);

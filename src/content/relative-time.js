@@ -106,7 +106,7 @@
       if (protection.isBlacklistedElement(el)) return;
       let entry = elements.get(el);
       if (!entry) {
-        entry = { lang: el.getAttribute("lang"), text: new WeakMap(), observer: null };
+        entry = { lang: el.getAttribute("lang"), text: new WeakMap(), observer: null, onUpdate: null };
         elements.set(el, entry);
       }
       if (el.getAttribute("lang") !== "ru") {
@@ -114,7 +114,20 @@
         const dateTime = el.getAttribute("datetime");
         if (dateTime != null) el.setAttribute("datetime", dateTime);
       }
-      if (!el.shadowRoot) return;
+      if (!el.shadowRoot) {
+        // GitHub can upgrade a server-rendered timestamp after our initial scan.
+        if (!entry.onUpdate) {
+          entry.onUpdate = (event) => {
+            if (event.target === el && el.shadowRoot) localizeElement(el);
+          };
+          el.addEventListener("relative-time-updated", entry.onUpdate);
+        }
+        return;
+      }
+      if (entry.onUpdate) {
+        el.removeEventListener("relative-time-updated", entry.onUpdate);
+        entry.onUpdate = null;
+      }
       localizeShadowText(el, entry);
       if (!elements.has(el) || entry.observer) return;
       entry.observer = new MutationObserver(() => localizeShadowText(el, entry));
@@ -129,6 +142,7 @@
 
     function revert(el, entry) {
       entry.observer?.disconnect();
+      if (entry.onUpdate) el.removeEventListener("relative-time-updated", entry.onUpdate);
       elements.delete(el);
       if (el.getAttribute("lang") === "ru") {
         if (entry.lang == null) el.removeAttribute("lang");

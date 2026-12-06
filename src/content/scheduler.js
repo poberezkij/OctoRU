@@ -62,7 +62,7 @@
     }
 
     function mutationGroup(el) {
-      return protection.repositoryStatContainer(el) || protection.getLatestCommitSummary(el);
+      return protection.repositoryStatContainer(el) || protection.getRepositoryCommitSummary(el);
     }
 
     function collectMutations(mutations) {
@@ -84,7 +84,7 @@
             enqueue(mutationGroup(element) || element);
           }
         } else if (!dom.isOwnAttribute(change.target, change.attributeName)) {
-          enqueue(protection.getLatestCommitSummary(change.target) || change.target);
+          enqueue(protection.getRepositoryCommitSummary(change.target) || change.target);
           if (TOOLTIP_REFERENCE_ATTRIBUTES.has(change.attributeName)) {
             // A trigger and its tooltip can live in separate subtrees.
             const ids = `${change.oldValue || ""} ${change.target.getAttribute(change.attributeName) || ""}`.trim();

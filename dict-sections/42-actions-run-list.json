@@ -1,0 +1,15 @@
+{
+  "[workflow_run] More actions for workflow run {N}": "Дополнительные действия для запуска {N}",
+  "[workflow_run] Attestations": "Аттестации артефактов",
+  "[workflow_run] Usage metrics": "Метрики использования",
+  "[workflow_run] Performance metrics": "Метрики производительности",
+  "[workflow_run] New workflow": "Новый рабочий процесс",
+  "[workflow_run] Dependabot Updates": "Обновления Dependabot",
+  "[workflow_run] pushed": "отправлен",
+  "[workflow_run] pushed by": "отправлен · инициатор:",
+  "[workflow_run] opened": "открыт",
+  "[workflow_run] synchronize": "обновлён",
+  "[workflow_run] by": "· инициатор:",
+  "[workflow_run] actor": "инициатор:",
+  "[workflow_run] Bot": "Бот"
+}

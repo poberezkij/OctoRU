@@ -28,6 +28,12 @@ async function testRepositoryActionTooltips(context, expectTranslated) {
         '<div class="flash flash-warn"><div><a id="legacy-branch" href="/Browser-Test/Quick.js/tree/Code" title="Code">Code</a> <span id="legacy-push-time">had recent pushes less than a minute ago</span></div>',
         '<a href="/Browser-Test/Quick.js/pull/new/Code">Compare &amp; pull request</a></div>',
         '<p id="authored-push-text" class="markdown-body">had recent pushes 2 seconds ago</p>',
+        '<table data-testid="directory-content"><tbody>',
+        '<tr><td class="react-directory-row-commit-cell"><div><div class="react-directory-commit-message"><a id="file-merge" data-pjax="true" title="Merge branch &apos;main&apos; into dependabot/github_actions/actions/setup-node-7.1.0" href="/Browser-Test/Quick.js/commit/652292459184caba675e66b7e8af5987a1be4a6a">Merge branch &apos;main&apos; into dependabot/github_actions/actions/setup-node…</a></div></div></td></tr>',
+        '<tr><td class="react-directory-row-commit-cell"><div class="react-directory-commit-message"><a id="file-authored" data-pjax="true" title="Localize repository merge summaries and details dialog" href="/Browser-Test/Quick.js/commit/64feb78">Localize repository merge summaries and details dialog</a></div></td></tr>',
+        '<tr><td class="react-directory-row-commit-cell"><div class="react-directory-commit-message"><a id="file-authored-merge" data-pjax="true" title="Merge branch &apos;main&apos; into develop after review" href="/Browser-Test/Quick.js/commit/64feb78">Merge branch &apos;main&apos; into develop after review</a></div></td></tr>',
+        '<tr><td class="react-directory-row-commit-cell"><div class="react-directory-commit-message"><a id="other-repo-merge" data-pjax="true" title="Merge branch &apos;main&apos; into develop" href="/Other/Repo/commit/64feb78">Merge branch &apos;main&apos; into develop</a></div></td></tr>',
+        '</tbody></table>',
         '<div data-testid="latest-commit"><div data-testid="author-avatar"><a id="latest-author" data-hovercard-type="user" href="/Browser-Test/Quick.js/commits?author=History" aria-label="commits by History">History</a></div>',
         '<span id="latest-merge-commit" data-testid="latest-commit-html"><a id="merge-commit-link" data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">Merge pull request</a> <a id="merge-pull-link" class="issue-link" data-hovercard-type="pull_request" href="https://github.com/Browser-Test/Quick.js/pull/33">#33</a> <a id="merge-branch-link" data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">from Browser-Test/release/v3.0.7</a></span>',
         '<span id="latest-authored-commit" data-testid="latest-commit-html"><a data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">Merge pull request draft</a> <a data-hovercard-type="pull_request" href="/Browser-Test/Quick.js/pull/33">#33</a> <a data-hovercard-type="commit" href="/Browser-Test/Quick.js/commit/5fae7c8">from Browser-Test/release/v3.0.7</a></span>',
@@ -67,6 +73,20 @@ async function testRepositoryActionTooltips(context, expectTranslated) {
     await expectTranslated(page, "#latest-desktop-date", "3 декабря 2026");
     await expectTranslated(page, "#latest-mobile-date", "3 декабря 2026");
     assert.equal(await page.locator("#latest-desktop-date").getAttribute("datetime"), "2026-12-03T10:24:42.000Z");
+    const fileMerge = page.locator("#file-merge");
+    const truncatedBranch = "dependabot/github_actions/actions/setup-node…";
+    const fullBranch = "dependabot/github_actions/actions/setup-node-7.1.0";
+    await expectTranslated(page, "#file-merge", "Слияние ветки «main» в " + truncatedBranch);
+    await expectTranslated(page, "#file-merge", "Слияние ветки «main» в " + fullBranch, "title");
+    assert.match(await fileMerge.getAttribute("href"), /\/Browser-Test\/Quick\.js\/commit\/652292459184caba675e66b7e8af5987a1be4a6a$/);
+    assert.equal(await page.locator("#file-authored").textContent(), "Localize repository merge summaries and details dialog");
+    assert.equal(await page.locator("#file-authored-merge").textContent(), "Merge branch 'main' into develop after review");
+    assert.equal(await page.locator("#other-repo-merge").textContent(), "Merge branch 'main' into develop");
+    await fileMerge.evaluate((link) => { link.title = "Custom commit subject"; });
+    await expectTranslated(page, "#file-merge", "Merge branch 'main' into " + truncatedBranch);
+    assert.equal(await fileMerge.getAttribute("title"), "Custom commit subject");
+    await fileMerge.evaluate((link, branch) => { link.title = "Merge branch 'main' into " + branch; }, fullBranch);
+    await expectTranslated(page, "#file-merge", "Слияние ветки «main» в " + truncatedBranch);
     const mergeMessage = "Слияние запроса #33 из Browser-Test/release/v3.0.7";
     await expectTranslated(page, "#latest-merge-commit", mergeMessage);
     assert.equal(await page.locator("#merge-commit-link").getAttribute("href"), "/Browser-Test/Quick.js/commit/5fae7c8");
