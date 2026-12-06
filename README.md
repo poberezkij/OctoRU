@@ -1,103 +1,59 @@
-﻿# 🐙 OctoRU — GitHub на русском
+# 🐙 OctoRU — русификатор GitHub для браузера
 
-> 🇷🇺 Chrome-расширение, которое переводит интерфейс GitHub на русский язык и сохраняет технический контент без изменений.
->
-> GitHub переводчик на русский, перевод интерфейса GitHub, расширение Chrome для GitHub, русификация GitHub UI.
+OctoRU — бесплатное расширение для браузеров на Chromium. Оно переводит меню, кнопки, вкладки и настройки сайта GitHub (Гитхаба) на русский. Код, описания проектов и комментарии остаются в оригинале.
 
-![Chrome](https://img.shields.io/badge/Chrome-Extension-4285F4?logo=googlechrome&logoColor=white)
-![Manifest](https://img.shields.io/badge/Manifest-v3-0F9D58)
-![UI-only](https://img.shields.io/badge/Mode-UI--only-24292F)
-[![Releases](https://img.shields.io/github/v/release/poberezkij/OctoRU?display_name=tag)](https://github.com/poberezkij/OctoRU/releases)
+В словаре OctoRU v3.0.10 — **4 143 записи**. Русский текст содержат **4 047 записей**. Даты и счётчики также переводятся по отдельным правилам.
 
-## 🔍 Поисковые фразы
-- Перевод GitHub на русский
-- GitHub переводчик интерфейса
-- Расширение Chrome для перевода GitHub
-- Русификация GitHub UI
-- GitHub Russian translation extension
+[<img src="docs/images/download-octoru.png" alt="Скачать OctoRU — ZIP последней стабильной версии" width="320">](https://github.com/poberezkij/OctoRU/releases/latest/download/OctoRU.zip)
 
-## ✨ Особенности
-- ✅ Интеллектуальный перевод только UI-элементов GitHub
-- ✅ Строгий режим `UI-only` (код и пользовательский контент не трогаются)
-- ✅ Поддержка динамических шаблонов (`{N}`, даты, счётчики)
-- ✅ Локальная работа без внешних API
-- ✅ Автоперевод на динамических страницах GitHub
-- ✅ Опциональный сбор непереведённых UI-строк для пополнения словаря
-- ✅ Частотный отчёт непереведённых строк с контекстом (URL/source/selector)
+[<img src="docs/images/install-octoru.png" alt="Как установить OctoRU" width="320">](#установка)
 
-## 🔎 Что переводит
-- Меню и навигацию
-- Кнопки, формы, подсказки
-- Системные сообщения
-- Названия разделов интерфейса
-- Часть служебных статусов и счётчиков
+[<img src="docs/images/check-octoru.png" alt="Как проверить перевод" width="320">](#проверка-перевода)
 
-## 🛡️ Что НЕ переводит
-- Код в репозиториях
-- Git-команды (`clone`, `push`, `pull` и т.д.)
-- Названия репозиториев (`owner/repo`)
-- Хеши коммитов и тех. токены
-- README/Markdown и комментарии пользователей
-- Большинство технических терминов, где перевод может навредить
+- [⭐ Как поставить звезду](#звезда)
 
-## ⚙️ Установка (локально)
-1. Откройте `chrome://extensions/`
-2. Включите «Режим разработчика»
-3. Нажмите «Загрузить распакованное расширение»
-4. Выберите папку проекта
+## Установка
 
-## 🧩 Настройки
-В расширении доступны:
-- включение/выключение перевода
-- строгий режим `UI-only`
-- перевод атрибутов (`title`, `aria-label`, `placeholder`)
-- инструменты аудита перевода и покрытия (для расширенного режима)
+1. **[Скачай OctoRU.zip](https://github.com/poberezkij/OctoRU/releases/latest/download/OctoRU.zip).** Файл обычно появится в папке **Загрузки**.
+2. **Распакуй ZIP.** В Windows щёлкни по архиву правой кнопкой мыши и выбери **Извлечь всё**. Оставь получившуюся папку на месте.
+3. **Открой список расширений.** Введи в адресную строку `chrome://extensions/` для Chrome или `edge://extensions/` для Edge. Нажми **Enter**.
+4. **Добавь OctoRU.** Включи **Режим разработчика**, нажми **Загрузить распакованное расширение** и выбери папку, где лежит файл `manifest.json`.
 
-## 🏗️ Для разработчиков
-Ключевые команды:
-- `npm run dict:build` — сборка словаря из `dict-sections`
-- `npm run default:check` — проверка, что встроенный fallback сгенерирован из `dict-sections/05-bootstrap.json`
-- `npm run dict:check` — сборка + валидация + strict lint
-- `npm run coverage:gate` — проверка 100% покрытия эталонных экранов GitHub
-- `npm run dict:lint:quality` — quality-проверка словаря с ratchet-baseline для suspicious-ключей
-- `npm run dev:check` — полный локальный check словаря и рантайма
-- `npm run release:check` — release-check c e2e smoke
-- `npm run release:prepare -- <версия>` — bump версии + checks + zip одной командой
+Для установки и проверки на открытой странице аккаунт GitHub не нужен. [Инструкция с картинкой](docs/INSTALLATION.md) · [Другие браузеры](docs/BROWSER_COMPATIBILITY.md)
 
-Структура проекта:
-- `content.js` — рантайм-перевод на странице
-- `content-dynamic-rules.js` — динамические правила
-- `background.js` — состояние, storage, служебные команды
-- `options.*`, `popup.*` — UI расширения
-- `dict-sections/*.json` — исходники словаря
-- `dict-sections/05-bootstrap.json` — единый источник встроенного fallback-словаря
-- `bundled-dictionary.json` — собранный словарь
-- `release-files.json` — точный allowlist файлов релизного ZIP
-- `dictionary-quality-baseline.json` — лимиты качества словаря, которые нужно постепенно снижать
+## Проверка перевода
 
-## 💖 Поддержка проекта
-Если расширение экономит вам время, можно поддержать развитие:
-- ⭐ Поставить звезду репозиторию
-- 🔁 Рассказать о проекте коллегам
-- 💸 Донат автору:
-- `GitHub Sponsors:` `https://github.com/sponsors/poberezkij`
+Открой [страницу OctoRU на GitHub](https://github.com/poberezkij/OctoRU). Если она уже открыта, обнови вкладку. Надпись **Pull requests** должна стать **Запросы на слияние**. Получилось? Значит, OctoRU работает ✅
 
-## 🔐 Политика редактирования
-- Основной репозиторий поддерживается только автором.
-- Внешние изменения принимаются только по решению автора.
-- Предложения по переводу: Issues или кнопка «Сообщить о непереведённом тексте» в расширении.
+Если меню осталось на английском, нажми значок пазла 🧩 рядом с адресной строкой. Выбери **OctoRU**, включи перевод и обнови страницу. [Что делать, если перевод не появился](docs/TROUBLESHOOTING.md)
 
-## 🙏 Атрибуция
-Изначальная база проекта взята из:
-- https://github.com/alekseysafronov/GitHub-Ru-Extension
+![Меню GitHub с OctoRU. Вкладка Pull requests называется «Запросы на слияние»](docs/images/github-after.png)
 
-Проект существенно доработан: архитектура словаря, фильтры `UI-only`, рантайм-правила, инструменты покрытия и релизный UX.
+## Звезда
 
-## 📌 Важно
-Это расширение не использует машинный перевод «на лету». Основной словарь формируется вручную и проходит проверки качества.
+**OctoRU пригодился?**
 
-## 📄 Документы проекта
-- Лицензия: `LICENSE`
-- Безопасность: `SECURITY.md`
-- Правила контрибьюта: `CONTRIBUTING.md`
-- История релизов: [GitHub Releases](https://github.com/poberezkij/OctoRU/releases)
+[<img src="docs/images/star-octoru.png" alt="Поставить звезду на GitHub" width="320">](https://github.com/poberezkij/OctoRU)
+
+Войди в аккаунт GitHub и нажми **Star** или **Звезда** вверху страницы.
+
+## 💬 Нужна помощь?
+
+[<img src="docs/images/feedback-octoru.png" alt="Сообщить об ошибке или предложить перевод на GitHub" width="320">](https://github.com/poberezkij/OctoRU/issues/new/choose)
+
+[<img src="docs/images/faq-octoru.png" alt="Частые вопросы об OctoRU" width="320">](docs/FAQ.md)
+
+[<img src="docs/images/update-octoru.png" alt="Как обновить OctoRU — пошаговая инструкция" width="320">](docs/INSTALLATION.md#обновление)
+
+### О проекте
+
+OctoRU поддерживает [один независимый разработчик](https://github.com/poberezkij). Спасибо за звёзды и отзывы!
+
+Переводы подбираются по контексту интерфейса и проверяются на страницах GitHub и в браузерных тестах. Расширение применяет встроенный словарь прямо на твоём компьютере. Свои переводы можно добавлять вручную в настройках OctoRU. [Как проверяются переводы](docs/TRANSLATION_STYLE_GUIDE.md)
+
+- [Документация OctoRU](docs/README.md)
+- [Приватность](docs/PRIVACY.md)
+- [Участие в проекте](CONTRIBUTING.md)
+- [История изменений](CHANGELOG.md)
+- [Лицензия MIT](LICENSE)
+- [Атрибуция](NOTICE.md)

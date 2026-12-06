@@ -1,0 +1,303 @@
+const assert = require('node:assert/strict');
+const { before, beforeEach, test } = require('node:test');
+
+const extensionId = 'a'.repeat(32);
+const ui = { id: extensionId, url: `chrome-extension://${extensionId}/options.html` };
+const content = {
+  id: extensionId, url: 'https://github.com/settings/profile', frameId: 0, tab: { id: 1 }
+};
+
+const bundleVersion = '2026-12-02-2-test';
+const bundle = { 'Sign in': 'Войти', Profile: 'Профиль' };
+let modules;
+let constants;
+let mock;
+
+function mockChrome() {
+  const records = { sync: {}, local: {}, session: {} };
+  const runtime = {
+    id: extensionId,
+    getURL: (file) => `chrome-extension://${extensionId}/${file}`,
+    onMessage: { addListener(handler) { runtime.listener = handler; } }
+  };
+  const failures = [];
+  const storage = {};
+  const writes = [];
+  const reads = [];
+  const tabs = new Map();
+  const broadcasts = [];
+  const listeners = { updated: new Set(), removed: new Set() };
+  let nextTabId = 20;
+
+  function event(set) {
+    return { addListener: (fn) => set.add(fn), removeListener: (fn) => set.delete(fn) };
+  }
+
+  function complete(callback, body, error) {
+    setImmediate(() => {
+      if (error) runtime.lastError = { message: error };
+      try { callback(error ? undefined : body()); }
+      finally { delete runtime.lastError; }
+    });
+  }
+
+  for (const [area, record] of Object.entries(records)) {
+    const run = (method, callback, body) => {
+      const failure = failures.findIndex((entry) => entry === `${area}.${method}`);
+      const error = failure !== -1 && failures.splice(failure, 1)[0];
+      complete(callback, body, error && `mock ${error} failed`);
+    };
+    storage[area] = {
+      get(query, callback) {
+        reads.push([area, query]);
+        run('get', callback, () => {
+          if (Array.isArray(query)) return structuredClone(Object.fromEntries(query.map((key) => [key, record[key]])));
+          return structuredClone(Object.fromEntries(Object.entries(query).map(([key, fallback]) => [
+            key, Object.hasOwn(record, key) ? record[key] : fallback
+          ])));
+        });
+      },
+      set(patch, callback) {
+        run('set', callback, () => {
+          const copy = structuredClone(patch);
+          Object.assign(record, copy);
+          writes.push([area, copy]);
+        });
+      },
+      remove(keys, callback) {
+        run('remove', callback, () => {
+          for (const key of Array.isArray(keys) ? keys : [keys]) delete record[key];
+        });
+      }
+    };
+  }
+
+  globalThis.chrome = {
+    runtime, storage, action: {},
+    tabs: {
+      onUpdated: event(listeners.updated),
+      onRemoved: event(listeners.removed),
+      query(query, callback) { complete(callback, () => []); },
+      sendMessage(id, message, callback) {
+        complete(callback, () => {
+          broadcasts.push({ id, message });
+          return { ok: true };
+        });
+      },
+      create(props, callback) {
+        complete(callback, () => {
+          const tab = { id: nextTabId++, status: 'complete', url: props.url };
+          tabs.set(tab.id, tab);
+          return tab;
+        });
+      },
+      update(id, props, callback) {
+        complete(callback, () => {
+          const tab = tabs.get(id);
+          Object.assign(tab, props);
+          return tab;
+        });
+      },
+      get(id, callback) {
+        complete(callback, () => tabs.get(id), tabs.has(id) ? null : 'tab not found');
+      },
+      remove(id, callback) {
+        complete(callback, () => {
+          tabs.delete(id);
+          for (const listener of listeners.removed) listener(id);
+        });
+      }
+    }
+  };
+  let fetchCount = 0;
+  globalThis.fetch = async (url) => {
+    fetchCount += 1;
+    const response = url.endsWith('dict-version.json') ? { version: bundleVersion } : bundle;
+    return { ok: true, json: async () => structuredClone(response) };
+  };
+  return {
+    records, runtime, failures, writes, reads, tabs, broadcasts, listeners,
+    get fetchCount() { return fetchCount; }
+  };
+}
+
+function send(type, fields = {}, sender = ui) {
+  return new Promise((resolve) => mock.runtime.listener({ type, ...fields }, sender, resolve));
+}
+
+async function eventually(testCondition) {
+  for (let step = 0; step < 100; step += 1) {
+    if (await testCondition()) return;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.fail('Audit state did not settle');
+}
+
+before(async () => {
+  const moduleNames = ['audit', 'constants', 'coverage', 'dictionary', 'messaging', 'reports', 'settings', 'storage'];
+  const exports = await Promise.all(moduleNames.map((name) => import(`../src/background/${name}.mjs`)));
+  modules = Object.fromEntries(moduleNames.map((name, i) => [name, exports[i]]));
+  constants = modules.constants;
+});
+
+beforeEach(() => {
+  mock = mockChrome();
+  modules.messaging.registerMessages({
+    ensureReady: modules.settings.migrateSettings,
+    refreshDictionary: modules.dictionary.ensureBundledCustomDict,
+    enqueue: modules.storage.createOperationQueue()
+  });
+});
+
+test('message validation separates trusted UI, GitHub content, and other senders', async () => {
+  const { authorizeMessage } = modules.messaging;
+  assert.deepEqual(authorizeMessage({ type: 'ghruGetSettings' }, content, extensionId), { role: 'content' });
+  assert.deepEqual(authorizeMessage({ type: 'ghruGetSettings' }, ui, extensionId), { role: 'ui' });
+  assert.equal(authorizeMessage({ type: 'ghruGetSettings' }, { ...content, frameId: 2 }, extensionId).error, 'forbidden_message');
+  assert.equal(authorizeMessage({ type: 'ghruGetSettings' }, { ...content, url: 'https://example.com/' }, extensionId).error, 'forbidden_message');
+  assert.equal((await send('ghruSaveSettings', { settings: { enabled: false } }, content)).error, 'forbidden_message');
+  assert.equal((await send('ghruReportCoverage', { translated: [] })).error, 'forbidden_message');
+  assert.equal((await send('ghruToggleEnabled', { enabled: 'false' })).error, 'invalid_message');
+  assert.equal((await send('ghruSaveSettings', { settings: { unknown: true } })).error, 'invalid_message');
+  assert.equal((await send('ghruSaveSettings', { customTranslations: { test: [] } })).error, 'invalid_message');
+  assert.equal((await send('unknown')).error, 'unknown_message');
+  assert.equal(mock.writes.length, 0);
+});
+
+test('legacy migration keeps current V2 fields and only marks completion after local reads and writes', async () => {
+  Object.assign(mock.records.sync, {
+    enabled: false,
+    customTranslations: { 'Old entry': 'Старый перевод' },
+    [constants.SYNC_SETTINGS_KEY]: { enabled: true, glossaryMode: true }
+  });
+  Object.assign(mock.records.local, {
+    ghru_untranslated: ['Legacy', 'Current'],
+    [constants.LOCAL_UNTRANSLATED_KEY]: ['Current'],
+    [constants.LOCAL_USER_CUSTOM_DICT_KEY]: { 'New entry': 'Новый перевод' }
+  });
+  mock.failures.push('local.set');
+  await assert.rejects(modules.settings.migrateSettings(), /local.set failed/);
+  assert.equal(mock.records.sync[constants.SYNC_MIGRATED_KEY], undefined);
+  await modules.settings.migrateSettings();
+  assert.equal(mock.records.sync[constants.SYNC_MIGRATED_KEY], true);
+  assert.equal(mock.records.sync[constants.SYNC_SETTINGS_KEY].enabled, true);
+  assert.equal(mock.records.sync[constants.SYNC_SETTINGS_KEY].glossaryMode, true);
+  assert.deepEqual(mock.records.local[constants.LOCAL_UNTRANSLATED_KEY], ['Current', 'Legacy']);
+  assert.deepEqual(mock.records.local[constants.LOCAL_USER_CUSTOM_DICT_KEY], {
+    'Old entry': 'Старый перевод', 'New entry': 'Новый перевод'
+  });
+  assert.equal(mock.records.sync.customTranslations, undefined);
+  const writes = mock.writes.length;
+  await modules.settings.migrateSettings();
+  assert.equal(mock.writes.length, writes);
+});
+
+test('bundled assets are loaded once and user overrides survive an update while explicit resets stay empty', async () => {
+  const { ensureBundledCustomDict, recoverUserTranslations } = modules.dictionary;
+  const previous = { 'Sign in': 'Старая строка', Profile: 'Старый профиль' };
+  Object.assign(mock.records.local, {
+    [constants.LOCAL_CUSTOM_DICT_KEY]: { ...previous, Profile: 'Мой профиль' },
+    [constants.LOCAL_BUNDLED_DICT_SNAPSHOT_KEY]: previous
+  });
+  assert.equal(await ensureBundledCustomDict(), true);
+  assert.equal(await ensureBundledCustomDict(), false);
+  assert.equal(mock.fetchCount, 2);
+  assert.deepEqual(mock.records.local[constants.LOCAL_CUSTOM_DICT_KEY], { ...bundle, Profile: 'Мой профиль' });
+  assert.deepEqual(recoverUserTranslations({ ...previous, Profile: 'Мой профиль' }, {}, previous, bundle), {});
+  assert.deepEqual(recoverUserTranslations({ Custom: 'Перевод' }, {}, {}, bundle), { Custom: 'Перевод' });
+  const reset = await send('ghruSaveSettings', { customTranslations: {} });
+  assert.equal(reset.ok, true);
+  assert.equal(await ensureBundledCustomDict(), false);
+  assert.deepEqual(mock.records.local[constants.LOCAL_USER_CUSTOM_DICT_KEY], {});
+});
+
+test('settings and dictionary integration preserves omitted settings and rolls back when local writing fails', async () => {
+  await modules.settings.migrateSettings();
+  assert.equal((await send('ghruSaveSettings', { settings: { glossaryMode: true } })).ok, true);
+  mock.failures.push('local.set');
+  const failed = await send('ghruSaveSettings', {
+    settings: { enabled: false }, customTranslations: { Profile: 'Персональный профиль' }
+  });
+  assert.equal(failed.ok, false);
+  assert.equal((await send('ghruGetDashboard')).settings.enabled, true);
+  assert.equal((await send('ghruToggleEnabled', { enabled: false })).ok, true);
+  assert.equal((await send('ghruSaveSettings', { customTranslations: { Profile: 'Персональный профиль' } })).ok, true);
+  const uiState = await send('ghruGetDashboard');
+  assert.equal(uiState.settings.enabled, false);
+  assert.equal(uiState.settings.glossaryMode, true);
+  assert.deepEqual(uiState.dictionary, { version: bundleVersion, bundledCount: 2, customCount: 1, effectiveCount: 2 });
+  assert.equal((await send('ghruGetSettings', {}, content)).effectiveTranslations.Profile, 'Персональный профиль');
+});
+
+test('parallel reports merge exactly once and coverage history tracks distinct translated keys', async () => {
+  const key = 'Unhandled label';
+  const row = { key, count: 3, section: 'settings', source: 'text', url: content.url + '?private=value', selector: 'button' };
+  const outcomes = await Promise.all([
+    send('ghruReportUntranslated', { items: [key], rows: [row] }, content),
+    send('ghruReportUntranslated', { items: [key], rows: [row] }, content),
+    send('ghruReportCoverage', { untranslated: [{ key, section: 'settings' }] }, content),
+    send('ghruReportCoverage', { translated: [{ key, section: 'settings' }] }, content)
+  ]);
+  assert.equal(outcomes.every(({ ok }) => ok), true);
+  const { report } = await send('ghruGetUntranslatedReport', {
+    filters: { section: 'settings', minCount: 6, url: content.url, source: 'text' }
+  });
+  assert.equal(report.entries[0].count, 6);
+  assert.deepEqual(report.entries[0].urls, { [content.url]: 6 });
+  assert.deepEqual(report.template, { [key]: '' });
+  assert.equal((await send('ghruGetUntranslatedReport', { filters: { section: 'pr' } })).report.filteredCount, 0);
+  const { coverage } = await send('ghruGetCoverage');
+  assert.equal(coverage.sections.settings.translatedCount, 1);
+  assert.equal(coverage.sections.settings.untranslatedCount, 0);
+  assert.equal(coverage.history.length, 1);
+  assert.equal(coverage.history[0].percent, 100);
+  await send('ghruClearCoverage');
+  assert.deepEqual((await send('ghruGetCoverage')).coverage.history, []);
+});
+
+test('debug storage retains counts and permanently removes old sampled page text', async () => {
+  const key = constants.LOCAL_COLLECTOR_DEBUG_KEY;
+  mock.records.local[key] = { reasons: { outside_ui_scope: 5 }, samples: { outside_ui_scope: ['old page text'] } };
+  await modules.reports.removeLegacyDiagnosticSamples();
+  assert.deepEqual(mock.records.local[key].samples, {});
+  assert.equal((await send('ghruReportCollectorDebug', {
+    payload: { reasons: { outside_ui_scope: 2 }, samples: { outside_ui_scope: ['new page text'] } }
+  }, content)).ok, true);
+  assert.deepEqual(mock.records.local[key].samples, {});
+  assert.equal(mock.records.local[key].reasons.outside_ui_scope, 7);
+});
+
+test('audit settings are scoped to its own tab and completion removes listeners and session state', async () => {
+  assert.equal((await send('ghruSaveSettings', { settings: { collectUntranslated: false, enabled: false } })).ok, true);
+  const started = await send('ghruStartAutoAudit', { dwellMs: 1500, urls: [content.url] });
+  assert.equal(started.ok, true);
+  await eventually(() => mock.broadcasts.some(({ message }) => message.type === 'ghruForceScan'));
+  const tabId = [...mock.tabs.keys()][0];
+  const auditSettings = (await send('ghruGetSettings', {}, { ...content, tab: { id: tabId } })).settings;
+  assert.equal(auditSettings.collectUntranslated, true);
+  assert.equal(auditSettings.strictUiOnlyMode, true);
+  assert.equal(auditSettings.enabled, true);
+  assert.equal((await send('ghruGetSettings', {}, content)).settings.enabled, false);
+  await send('ghruStopAutoAudit');
+  await eventually(async () => !(await send('ghruGetAutoAuditState')).state.running);
+  const history = (await send('ghruGetAutoAuditState')).state.history;
+  assert.equal(history[0].status, 'stopped');
+  assert.equal(history[0].completed, 1);
+  assert.equal(mock.tabs.size + mock.listeners.updated.size + mock.listeners.removed.size, 0);
+  assert.equal(mock.records.session[constants.SESSION_ACTIVE_AUDIT_KEY], undefined);
+  assert.equal((await send('ghruGetDashboard')).settings.collectUntranslated, false);
+});
+
+test('a restarted worker records an interrupted audit and closes its stale session tab', async () => {
+  const tabId = 20;
+  mock.tabs.set(tabId, { id: tabId, status: 'complete', url: content.url });
+  mock.records.session[constants.SESSION_ACTIVE_AUDIT_KEY] = {
+    startedAt: '2026-12-02T17:00:00.000Z', tabId, completed: 2, total: 5
+  };
+  await modules.audit.recoverInterruptedAudit();
+  const { history } = await modules.audit.getAutoAuditState();
+  assert.equal(history[0].status, 'interrupted');
+  assert.equal(history[0].completed, 2);
+  assert.equal(mock.tabs.size, 0);
+  assert.equal(mock.records.session[constants.SESSION_ACTIVE_AUDIT_KEY], undefined);
+});

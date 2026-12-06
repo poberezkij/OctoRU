@@ -1,0 +1,38 @@
+name: Исправление перевода
+description: Предложить уточнение существующего перевода интерфейса GitHub
+title: "[Правка перевода] "
+labels: [translation]
+body:
+  - type: input
+    id: source-text
+    attributes:
+      label: Английский оригинал
+      description: Если нужно, временно выключите перевод в OctoRU.
+    validations:
+      required: true
+  - type: input
+    id: current-translation
+    attributes:
+      label: Текущий перевод
+    validations:
+      required: true
+  - type: input
+    id: suggested-translation
+    attributes:
+      label: Предлагаемый перевод
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Контекст
+      description: Укажите место на экране и публичный адрес или тип страницы.
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Почему стоит изменить перевод?
+      description: Например, текущая надпись неточно описывает действие кнопки.
+    validations:
+      required: true

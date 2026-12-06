@@ -6,24 +6,31 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "20"
+          node-version: "24"
           cache: "npm"
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Audit dependencies
+        run: npm run security:check
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
@@ -31,40 +38,23 @@ jobs:
       - name: Run release checks
         run: xvfb-run --auto-servernum npm run release:check
 
-      - name: Prepare release artifact
-        run: npm run release:zip
-
-      - name: Resolve release notes
-        id: notes
+      - name: Confirm version and checksum
         shell: bash
         run: |
-          if [ -f "RELEASE_NOTES_${GITHUB_REF_NAME}.md" ]; then
-            echo "path=RELEASE_NOTES_${GITHUB_REF_NAME}.md" >> "$GITHUB_OUTPUT"
-          elif [ -f "RELEASE_NOTES_${GITHUB_REF_NAME#v}.md" ]; then
-            echo "path=RELEASE_NOTES_${GITHUB_REF_NAME#v}.md" >> "$GITHUB_OUTPUT"
-          else
-            echo "path=" >> "$GITHUB_OUTPUT"
-          fi
+          version="$(node -p "require('./package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$version"
+          test -s "RELEASE_NOTES_${GITHUB_REF_NAME}.md"
+          cd dist
+          sha256sum "OctoRU-${GITHUB_REF_NAME}.zip" > "OctoRU-${GITHUB_REF_NAME}.zip.sha256"
+          cp "OctoRU-${GITHUB_REF_NAME}.zip" OctoRU.zip
 
       - name: Create GitHub Release
-        if: ${{ steps.notes.outputs.path != '' }}
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           name: "OctoRU ${{ github.ref_name }}"
-          draft: false
-          prerelease: false
-          body_path: ${{ steps.notes.outputs.path }}
+          body_path: RELEASE_NOTES_${{ github.ref_name }}.md
+          fail_on_unmatched_files: true
           files: |
             dist/OctoRU-${{ github.ref_name }}.zip
-
-      - name: Create GitHub Release (no notes file)
-        if: ${{ steps.notes.outputs.path == '' }}
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
-        with:
-          name: "OctoRU ${{ github.ref_name }}"
-          draft: false
-          prerelease: false
-          body: |
-            Release ${{ github.ref_name }}
-          files: |
-            dist/OctoRU-${{ github.ref_name }}.zip
+            dist/OctoRU-${{ github.ref_name }}.zip.sha256
+            dist/OctoRU.zip

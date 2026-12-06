@@ -5,9 +5,45 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const vm = require("vm");
+const assert = require("node:assert/strict");
+const { routes, findProtectedRoute, createProtectionFixture } = require("../tests/e2e/content-protection.cjs");
+const { testBackgroundAudit } = require("../tests/e2e/background-audit.cjs");
+const { repositoryBrowseFixtureForPath, testRepositoryBrowse } = require("../tests/e2e/repository-browse.cjs");
+const { repositoryToolsFixtureForPath, repositoryToolsRoutes } = require("../tests/e2e/repository-tools.cjs");
+const { testPublicSurfaces } = require("../tests/e2e/public-surfaces.cjs");
+const { testRepositoryCodePopover } = require("../tests/e2e/repository-code-popover.cjs");
+const { testRepositoryActionTooltips } = require("../tests/e2e/repo-action-tooltips.cjs");
+const { testGlobalQuickControls } = require("../tests/e2e/global-quick-controls.cjs");
+const { repoSidebarFixtureForPath, testRepoSidebarControls } = require("../tests/e2e/repo-sidebar-controls.cjs");
+const { testWatchStarControls } = require("../tests/e2e/watch-star-controls.cjs");
+const { testRepositorySettingsPermissions } = require("../tests/e2e/repository-settings-permissions.cjs");
+const { testRepositorySettingsDetails } = require("../tests/e2e/repository-settings-details.cjs");
+const { testRepositorySettingsModeration } = require("../tests/e2e/repository-settings-moderation.cjs");
+const { testRepositoryCopilotReview } = require("../tests/e2e/repository-copilot-review.cjs");
+const { testRepositoryCopilotSettings } = require("../tests/e2e/repository-copilot-settings.cjs");
+const { testRepositoryActionsSettings } = require("../tests/e2e/repository-actions-settings.cjs");
+const { testRepositorySettingsPlanningPages } = require("../tests/e2e/repository-settings-planning-pages.cjs");
+const { testRepositoryAdvancedSecurity } = require("../tests/e2e/repository-advanced-security.cjs");
+const { testRepositorySecretsSettings } = require("../tests/e2e/repository-secrets-settings.cjs");
+const { testRepositoryDependencyGraph } = require("../tests/e2e/repository-dependency-graph.cjs");
+const { testRepositoryNetworkAndForks } = require("../tests/e2e/repository-forks.cjs");
+const { testRepositoryActionsMetrics } = require("../tests/e2e/repository-actions-metrics.cjs");
+const { testRepositoryInsights } = require("../tests/e2e/repository-insights.cjs");
+const { testRepositorySecuritySurfaces } = require("../tests/e2e/repository-security-surfaces.cjs");
+const { testRepositoryIssueViews } = require("../tests/e2e/repository-issue-views.cjs");
+const { testRepositoryIssuesList } = require("../tests/e2e/repository-issues-list.cjs");
+const { testProfileActivity } = require("../tests/e2e/profile-activity.cjs");
+const { testReleaseAndAchievements } = require("../tests/e2e/release-achievements.cjs");
+const { testNotificationsInbox } = require("../tests/e2e/notifications-inbox.cjs");
+const { testRepositorySurfaceAudit } = require("../tests/e2e/repository-surface-audit.cjs");
+const { testDiscoverySurfaceAudit } = require("../tests/e2e/discovery-surface-audit.cjs");
+const { testInterfaceAuditSurfaces } = require("../tests/e2e/interface-audit.cjs");
+const { testDashboardLocale } = require("../tests/e2e/dashboard-locale.cjs");
+const { testDashboardFeedFilters } = require("../tests/e2e/dashboard-feed-filters.cjs");
+const { discoveryFixtureForPath, testDiscoveryUi } = require("../tests/e2e/discovery-ui.cjs");
 
 const rootDir = path.resolve(__dirname, "..");
-const extensionPath = rootDir;
+const extensionPath = path.resolve(process.env.OCTORU_EXTENSION_DIR || rootDir);
 const baseUrl = "https://github.com";
 
 function fail(msg) {
@@ -16,11 +52,11 @@ function fail(msg) {
 }
 
 function loadTranslations() {
-  const scriptPath = path.resolve(rootDir, "default-translations.js");
+  const scriptPath = path.resolve(extensionPath, "default-translations.js");
   const source = fs.readFileSync(scriptPath, "utf8");
   const context = { window: {} };
   vm.runInNewContext(source, context, { filename: scriptPath });
-  const bundledPath = path.resolve(rootDir, "bundled-dictionary.json");
+  const bundledPath = path.resolve(extensionPath, "bundled-dictionary.json");
   const bundled = JSON.parse(fs.readFileSync(bundledPath, "utf8"));
   return {
     ...(context.window.GHRU_DEFAULT_TRANSLATIONS || {}),
@@ -51,12 +87,87 @@ function repoFixtureHtml() {
     <div class="UnderlineNav" role="navigation" aria-label="Repository">
       <a id="code-tab" href="/poberezkij/OctoRU">Code</a>
       <a id="actions-tab" href="/poberezkij/OctoRU/actions">Actions</a>
+      <a id="security-quality-tab" data-tab-item="security-and-quality" href="/poberezkij/OctoRU/security"><span data-content="Security and quality">Security and quality</span></a>
     </div>
+    <div>
+      <a id="repo-branches" data-component="Button" href="/poberezkij/OctoRU/branches">
+        <span data-component="buttonContent"><span data-component="text"><span><strong>9 </strong>Branches</span></span></span>
+      </a>
+      <a id="repo-tags" data-component="Button" href="/poberezkij/OctoRU/tags">
+        <span data-component="buttonContent"><span data-component="text"><span><strong>11 </strong>Tags</span></span></span>
+      </a>
+    </div>
+    <div>
+      <a id="repo-commits" data-component="LinkButton" href="/poberezkij/OctoRU/commits/main/">
+        <span data-component="buttonContent"><span data-component="text"><span>21 Commits</span></span></span>
+      </a>
+      <span id="repo-commits-tooltip" data-component="Tooltip" role="tooltip">21 Commits</span>
+    </div>
+    <div class="insightStats__fixture">
+      <div class="insightItem__fixture"><span id="repo-stars" class="socialStat__fixture"><strong>2</strong> stars</span></div>
+      <div class="insightItem__fixture"><span id="repo-watchers" class="socialStat__fixture"><strong>11</strong> watching</span></div>
+      <div class="insightItem__fixture">
+        <a id="repo-forks" data-component="Link" href="/poberezkij/OctoRU/forks"><span><strong>1.2k</strong></span><span> forks</span></a>
+      </div>
+    </div>
+    <div data-testid="latest-commit">
+      <h3 data-testid="latest-commit-html"><a id="authored-commit-message" href="/poberezkij/OctoRU/commit/6f9181c">Pending</a></h3>
+      <button type="button" data-component="IconButton" data-testid="checks-status-badge-icon" aria-labelledby="commit-status-tooltip"><svg class="octicon octicon-dot-fill"></svg></button>
+      <span id="commit-status-tooltip" data-component="Tooltip" popover="auto">pending</span>
+    </div>
+    <span id="unrelated-tooltip" role="tooltip">pending</span>
+    <button id="ref-picker-repos-header-ref-selector">
+      <span class="ref-selector-button-text-container">Save</span>
+    </button>
+    <template id="ref-picker-fixture">
+      <div role="dialog" aria-label="Select a branch">
+        <div aria-labelledby="ref-picker-repos-header-ref-selector">
+          <h2>Switch branches/tags</h2>
+          <input aria-label="Filter branches" placeholder="Find or create a branch..." type="text" value="Save">
+          <ul role="menu">
+            <li role="menuitemradio">
+              <span class="HighlightedText__fixture">Save</span>
+              <span id="ref-default">default</span>
+            </li>
+            <li role="menuitemradio">
+              <span class="HighlightedText__fixture"><mark>fix</mark>/save-button</span>
+            </li>
+          </ul>
+          <a href="/poberezkij/OctoRU/branches">
+            <div class="ViewAllRefsActionText__fixture">View all <!-- -->branches</div>
+          </a>
+        </div>
+      </div>
+    </template>
 
+    <a id="go-to-file" data-hotkey="t" href="/poberezkij/OctoRU/find/main">Go to file</a>
+    <div class="sidebarSection__fixture">
+      <div><a id="sidebar-readme" data-component="Link" data-muted="true" href="#readme-ov-file"><span>Readme</span></a></div>
+      <div><a id="sidebar-license" data-component="Link" data-muted="true" href="#License-1-ov-file"><span>License</span></a></div>
+      <div><a id="sidebar-contributing" data-component="Link" data-muted="true" href="#contributing-ov-file"><span>Contributing</span></a></div>
+      <div><a id="sidebar-security" data-component="Link" data-muted="true" href="#security-ov-file"><span>Security policy</span></a></div>
+      <div class="insightLinks__fixture">
+        <div><a id="sidebar-activity" data-component="Link" data-muted="true" href="/poberezkij/OctoRU/activity"><span>Activity</span></a></div>
+      </div>
+      <div>
+        <p id="no-packages">No packages published</p>
+        <p><a id="publish-package" href="https://docs.github.com/en/packages/learn-github-packages/publishing-a-package">Publish your first package</a></p>
+      </div>
+      <a id="package-name" href="/users/poberezkij/packages/container/package/Contributing">Contributing</a>
+    </div>
+    <div class="react-directory-filename-cell">
+      <a id="readme-filename" href="/poberezkij/OctoRU/blob/main/Readme">Readme</a>
+      <a id="license-filename" href="/poberezkij/OctoRU/blob/main/LICENSE">LICENSE</a>
+    </div>
+    <nav aria-label="Repository files">
+      <a id="readme-tab" href="#">README</a>
+      <a id="license-tab" href="#">License</a>
+    </nav>
     <article id="readme" class="markdown-body">
       <h1>Sign in</h1>
       <p>Save Pull requests Issues Code</p>
       <code>Save</code>
+      <p>21 commits · 2 stars</p>
     </article>
 
     <div id="comment" class="timeline-comment">
@@ -91,8 +202,16 @@ function issuesFixtureHtml() {
       <button id="closed-filter">Closed</button>
       <button id="label-filter">Label</button>
       <button id="milestone-filter">Milestone</button>
-      <button id="new-issue">New issue</button>
     </div>
+    <a id="new-issue" data-component="Button" type="button" href="/login?return_to=https://github.com/poberezkij/OctoRU/issues">
+      <span data-component="buttonContent"><span data-component="text">New issue</span></span>
+    </a>
+    <a id="new-issue-signed-in" data-component="Button" type="button" href="/poberezkij/OctoRU/issues/new/choose">
+      <span data-component="buttonContent"><span data-component="text">New issue</span></span>
+    </a>
+    <article class="markdown-body">
+      <a id="authored-new-issue" data-component="Button" href="/poberezkij/OctoRU/issues/new">New issue</a>
+    </article>
     <p id="empty-hint" role="status">Try adjusting your search filters.</p>
     <p id="contribution-date" role="status">1 contribution on February 13th</p>
     <p id="big-file-warning" role="alert">Yowza, that's a big file. Try again with a file smaller than 25MB</p>
@@ -142,6 +261,25 @@ function settingsFixtureHtml() {
 }
 
 function fixtureForPath(pathname) {
+  const sidebarFixture = repoSidebarFixtureForPath(pathname);
+  if (sidebarFixture) return sidebarFixture;
+  const repositoryBrowseFixture = repositoryBrowseFixtureForPath(pathname);
+  if (repositoryBrowseFixture) return repositoryBrowseFixture;
+  const discoveryFixture = discoveryFixtureForPath(pathname);
+  if (discoveryFixture) return discoveryFixture;
+  const repositoryToolsFixture = repositoryToolsFixtureForPath(pathname);
+  if (repositoryToolsFixture) return repositoryToolsFixture;
+  const protectedRoute = findProtectedRoute(pathname);
+  if (protectedRoute) return createProtectionFixture(protectedRoute);
+  if (pathname === "/settings/personal-access-tokens/new") {
+    return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Repository access</title></head>
+<body><main><form>
+  <p id="access-description">This applies to all current and future repositories you own. Also includes public repositories (read-only).</p>
+  <p id="owner-repositories">This applies to all current and future repositories you own.</p>
+  <p id="public-repositories">Also includes public repositories (read-only).</p>
+</form></main></body></html>`;
+  }
   if (pathname === "/poberezkij/OctoRU/issues") return issuesFixtureHtml();
   if (pathname === "/settings/profile") return settingsFixtureHtml();
   return repoFixtureHtml();
@@ -211,12 +349,19 @@ async function collectPageState(page) {
   });
 }
 
-async function expectTranslated(page, selector, expected) {
+async function expectTranslated(page, selector, expected, attribute) {
   await page.waitForFunction(
-    ({ selector, expected }) => document.querySelector(selector)?.textContent?.trim() === expected,
-    { selector, expected },
+    ({ selector, expected, attribute }) => {
+      const node = document.querySelector(selector);
+      return (attribute ? node?.getAttribute(attribute) : node?.textContent?.trim()) === expected;
+    },
+    { selector, expected, attribute },
     { timeout: 10000 }
-  );
+  ).catch(async (error) => {
+    const node = page.locator(selector).first();
+    const actual = await (attribute ? node.getAttribute(attribute, { timeout: 1000 }) : node.textContent({ timeout: 1000 })).catch(() => null);
+    throw new Error(`[${page.url()}] ${selector}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`, { cause: error });
+  });
 }
 
 function assertPairs(label, actual, checks) {
@@ -239,8 +384,10 @@ async function runSmoke() {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "octoru-extension-smoke-"));
   let context;
   try {
+    const headless = process.env.OCTORU_HEADLESS === "1";
     context = await playwright.chromium.launchPersistentContext(userDataDir, {
-      headless: false,
+      headless,
+      ...(headless ? { channel: "chromium" } : {}),
       args: [
         `--disable-extensions-except=${extensionPath}`,
         `--load-extension=${extensionPath}`
@@ -273,10 +420,75 @@ async function runSmoke() {
       ["search aria-label", actual.searchAria, t("Search GitHub")],
       ["repo Code tab", actual.codeTab, t("Code")],
       ["repo Actions tab", actual.actionsTab, t("Actions")],
-      ["README markdown body", actual.readme, "Sign in Save Pull requests Issues Code Save"],
+      ["README markdown body", actual.readme, "Sign in Save Pull requests Issues Code Save 21 commits · 2 stars"],
       ["timeline comment", actual.comment, "Sign in Save Issues"],
       ["code block", actual.codeBlock, "Sign in Save Issues"]
     ]);
+    await expectTranslated(page, "#repo-commits", "21 коммит");
+    await expectTranslated(page, "#repo-commits-tooltip", "21 коммит");
+    await expectTranslated(page, "#commit-status-tooltip", "Ожидается");
+    await page.locator("#commit-status-tooltip").evaluate((tooltip) => { tooltip.textContent = "success"; });
+    await expectTranslated(page, "#commit-status-tooltip", "Успешно");
+    assert.equal(await page.locator("#authored-commit-message").innerText(), "Pending");
+    assert.equal(await page.locator("#unrelated-tooltip").innerText(), "pending");
+    await expectTranslated(page, "#repo-branches", "9 веток");
+    await expectTranslated(page, "#repo-tags", "11 тегов");
+    assert.equal(await page.locator("#repo-branches strong").textContent(), "9 ");
+    await page.locator("#repo-branches strong").evaluate((node) => { node.firstChild.nodeValue = "21 "; });
+    await expectTranslated(page, "#repo-branches", "21 ветка");
+    await page.locator("#repo-branches").evaluate((node) => document.querySelector("#readme").append(node));
+    await expectTranslated(page, "#repo-branches", "21 Branches");
+    await expectTranslated(page, "#repo-stars", "2 звезды");
+    await expectTranslated(page, "#repo-watchers", "11 наблюдателей");
+    await expectTranslated(page, "#repo-forks", "1.2k форков");
+    await page.locator("#repo-stars strong").evaluate((node) => { node.textContent = "11"; });
+    await expectTranslated(page, "#repo-stars", "11 звёзд");
+    await page.locator(".insightStats__fixture").evaluate((node) => document.querySelector("#readme").append(node));
+    await expectTranslated(page, "#repo-stars", "11 stars");
+
+    await expectTranslated(page, "#security-quality-tab", "Безопасность и качество");
+    await expectTranslated(page, "#go-to-file", "Перейти к файлу");
+    await expectTranslated(page, "#sidebar-readme", "Открыть README");
+    await expectTranslated(page, "#sidebar-license", "Лицензия");
+    await expectTranslated(page, "#sidebar-contributing", "Вклад в проект");
+    await expectTranslated(page, "#sidebar-security", "Политика безопасности");
+    await expectTranslated(page, "#sidebar-activity", "Активность");
+    await expectTranslated(page, "#no-packages", "Пакеты не опубликованы");
+    await expectTranslated(page, "#publish-package", "Опубликовать первый пакет");
+    await expectTranslated(page, "#license-tab", "Лицензия");
+    assert.equal(await page.locator("#readme-tab").textContent(), "README");
+    assert.equal(await page.locator("#readme-filename").textContent(), "Readme");
+    assert.equal(await page.locator("#license-filename").textContent(), "LICENSE");
+    assert.equal(await page.locator("#package-name").textContent(), "Contributing");
+
+    const trigger = page.locator("#ref-picker-repos-header-ref-selector");
+    assert.equal((await trigger.textContent()).trim(), "Save");
+    await page.evaluate(() => {
+      const template = document.querySelector("#ref-picker-fixture");
+      document.querySelector("main").append(template.content.cloneNode(true));
+    });
+    await expectTranslated(page, "[role='dialog'] h2", "Выбор ветки или тега");
+    await expectTranslated(page, "[role='dialog'] a", "Посмотреть все ветки");
+    await expectTranslated(page, "#ref-default", "По умолчанию");
+    const picker = page.getByRole("dialog", { name: "Выбрать ветку" });
+    const filter = picker.getByRole("textbox", { name: "Фильтр веток" });
+    assert.equal(await filter.getAttribute("placeholder"), "Найти или создать ветку...");
+    assert.equal(await filter.inputValue(), "Save");
+    assert.deepEqual(await picker.locator("[class*='HighlightedText__']").allTextContents(), ["Save", "fix/save-button"]);
+    await page.evaluate(() => {
+      const dialog = document.querySelector("[role='dialog']");
+      dialog.setAttribute("aria-label", "Select a tag");
+      dialog.querySelector("input").setAttribute("aria-label", "Filter tags");
+      dialog.querySelector("input").setAttribute("placeholder", "Search");
+      dialog.querySelector("[class*='ViewAllRefsActionText__']")
+        .replaceChildren(document.createTextNode("View all "), document.createTextNode("tags"));
+    });
+    await expectTranslated(page, "[role='dialog'] a", "Посмотреть все теги");
+    assert.equal(
+      await page.getByRole("dialog", { name: "Выбрать тег" })
+        .getByRole("textbox", { name: "Фильтр тегов" }).getAttribute("placeholder"),
+      "Поиск"
+    );
 
     await page.evaluate(() => {
       const wrapper = document.createElement("div");
@@ -316,11 +528,13 @@ async function runSmoke() {
       ["New issue", actual.newIssue, t("New issue")],
       ["empty hint", actual.emptyHint, `${t("Try adjusting your search filters")}.`],
       ["contribution date", actual.contributionDate, "1 вклад 13 февраля"],
-      ["big file warning", actual.bigFileWarning, "Ого, это большой файл. Попробуйте ещё раз с файлом меньше 25 МБ"],
-      ["image size warning", actual.imageSizeWarning, "Изображения должны быть не меньше 320×320px (для лучшего отображения — 640×640px)"],
-      ["picture size warning", actual.pictureSizeWarning, "Пожалуйста, загрузите изображение меньше 10,000×10,000"],
+      ["big file warning", actual.bigFileWarning, "Файл слишком большой. Выберите файл размером меньше 25 МБ"],
+      ["image size warning", actual.imageSizeWarning, "Минимальный размер изображения — 320×320px (рекомендуемый — 640×640px)"],
+      ["picture size warning", actual.pictureSizeWarning, "Загрузите изображение размером меньше 10,000×10,000"],
       ["issue title", actual.issueTitle, "Sign in Save Issues"]
     ]);
+    assert.equal(await page.locator("#new-issue-signed-in").innerText(), t("New issue"));
+    assert.equal(await page.locator("#authored-new-issue").innerText(), "New issue");
 
     await page.goto(`${baseUrl}/settings/profile`, { waitUntil: "domcontentloaded", timeout: 45000 });
     await expectTranslated(page, "#settings-heading", t("Settings"));
@@ -346,7 +560,127 @@ async function runSmoke() {
       ["bio placeholder", actual.bioPlaceholder, "Save"]
     ]);
 
-    console.log("OK: extension smoke passed (repo/issues/settings UI translated, user content untouched)");
+    await page.goto(`${baseUrl}/settings/personal-access-tokens/new`, { waitUntil: "domcontentloaded", timeout: 45000 });
+    const ownerRepositories = "Это относится ко всем вашим текущим и будущим репозиториям.";
+    const publicRepositories = "Публичные репозитории тоже доступны, но только для чтения.";
+    await expectTranslated(page, "#access-description", `${ownerRepositories} ${publicRepositories}`);
+    await expectTranslated(page, "#owner-repositories", ownerRepositories);
+    await expectTranslated(page, "#public-repositories", publicRepositories);
+    await testPublicSurfaces(context);
+    await testRepositoryActionTooltips(context, expectTranslated);
+    await testRepositoryCodePopover(context, expectTranslated);
+    await testGlobalQuickControls(context, expectTranslated);
+    await testRepoSidebarControls(page, baseUrl, expectTranslated);
+    await testWatchStarControls(context, expectTranslated);
+    for (const test of [
+      testRepositorySettingsPermissions, testRepositorySettingsDetails, testRepositorySettingsModeration,
+      testRepositoryCopilotReview, testRepositoryCopilotSettings, testRepositoryActionsSettings,
+      testRepositorySettingsPlanningPages, testRepositoryAdvancedSecurity, testRepositorySecretsSettings,
+      testRepositoryDependencyGraph, testRepositoryNetworkAndForks, testRepositoryActionsMetrics,
+      testRepositoryInsights, testRepositorySecuritySurfaces, testRepositoryIssueViews,
+      testRepositoryIssuesList, testProfileActivity, testReleaseAndAchievements,
+      testNotificationsInbox, testDashboardLocale, testDashboardFeedFilters,
+      testRepositorySurfaceAudit, testDiscoverySurfaceAudit, testInterfaceAuditSurfaces
+    ]) {
+      await test(context, expectTranslated);
+    }
+    await testDiscoveryUi(page, baseUrl, expectTranslated);
+    await testRepositoryBrowse(page, baseUrl, expectTranslated);
+
+    for (const { path, expect } of repositoryToolsRoutes) {
+      await page.goto(baseUrl + path, { waitUntil: "domcontentloaded" });
+      for (const [selector, expected, attribute] of expect) {
+        await expectTranslated(page, selector, expected, attribute);
+      }
+    }
+
+    for (const [route, heading] of routes) {
+      await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
+      await expectTranslated(page, "#fixture-navigation", t(heading));
+      await expectTranslated(page, "#visible-save", t("Save"));
+      const protectedText = page.locator("#protected-text");
+      assert.equal(await protectedText.textContent(), "Save", route);
+      assert.equal(await protectedText.getAttribute("title"), "Save", route);
+      assert.equal(await page.locator("#repo-identity").textContent(), "Save", route);
+      assert.equal(await page.locator("#visible-save").getAttribute("value"), "Save", route);
+    }
+
+    await page.evaluate(() => {
+      const mount = document.querySelector("#relative-mount");
+      const time = document.createElement("relative-time");
+      time.setAttribute("lang", "en");
+      time.attachShadow({ mode: "open" }).textContent = "21 hours ago";
+      mount.appendChild(time);
+
+      const unknown = document.createElement("github-user-content");
+      unknown.attachShadow({ mode: "open" }).textContent = "Save";
+      mount.appendChild(unknown);
+
+      history.pushState({}, "", "/poberezkij/OctoRU/issues/72");
+      document.querySelector("#fixture-navigation").textContent = "Issues";
+      document.dispatchEvent(new Event("turbo:render"));
+      document.dispatchEvent(new Event("turbo:load"));
+    });
+    await expectTranslated(page, "#fixture-navigation", t("Issues"));
+    await page.waitForFunction(() => document.querySelector("relative-time").shadowRoot.textContent === "21 час назад");
+    assert.equal(await page.locator("relative-time").getAttribute("lang"), "ru");
+    assert.equal(await page.locator("github-user-content").evaluate((node) => node.shadowRoot.textContent), "Save");
+
+    await page.evaluate(() => document.querySelector("#protected").appendChild(document.querySelector("#visible-save")));
+    await expectTranslated(page, "#visible-save", "Save");
+    assert.equal(await page.locator("#visible-save").getAttribute("title"), "Save");
+    await page.evaluate(() => document.querySelector("main").appendChild(document.querySelector("#visible-save")));
+    await expectTranslated(page, "#visible-save", t("Save"));
+
+    const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
+    const extensionId = new URL(worker.url()).hostname;
+    const settingsPage = await context.newPage();
+    await settingsPage.goto(`chrome-extension://${extensionId}/options.html`);
+    const toggle = (enabled) => settingsPage.evaluate((enabled) =>
+      chrome.runtime.sendMessage({ type: "ghruToggleEnabled", enabled }), enabled);
+    assert.equal((await toggle(false)).ok, true);
+    await expectTranslated(page, "#visible-save", "Save");
+    assert.equal(await page.locator("relative-time").getAttribute("lang"), "en");
+    assert.equal(await page.locator("relative-time").evaluate((node) => node.shadowRoot.textContent), "21 hours ago");
+
+    const saved = await settingsPage.evaluate(() => chrome.runtime.sendMessage({
+      type: "ghruSaveSettings",
+      settings: { enabled: true, translateAttributes: true, collectUntranslated: true, strictUiOnlyMode: true },
+      customTranslations: { "Save": "Сохранить изменения" }
+    }));
+    assert.equal(saved.ok, true);
+    await expectTranslated(page, "#visible-save", "Сохранить изменения");
+
+    await page.evaluate(() => {
+      const button = document.createElement("button");
+      button.textContent = "OctoRU translation coverage fixture";
+      document.querySelector("nav").append(button);
+    });
+    const result = await settingsPage.waitForFunction(async () => {
+      const key = "OctoRU translation coverage fixture";
+      const coverage = await chrome.runtime.sendMessage({ type: "ghruGetCoverage" });
+      const report = await chrome.runtime.sendMessage({ type: "ghruGetUntranslatedReport" });
+      return coverage.coverage?.sections?.issues?.untranslated?.includes(key) &&
+        report.report?.entries?.some((entry) => entry.key === key);
+    }, null, { timeout: 10000 });
+    await result.dispose();
+
+    await page.evaluate(() => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector("#protected-text"));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+    const report = await settingsPage.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ url: "https://github.com/poberezkij/OctoRU/issues/72" });
+      return chrome.tabs.sendMessage(tab.id, { type: "ghruBuildUntranslatedReport" });
+    });
+    assert.deepEqual(report, { ok: false, reason: "protected_selection" });
+    await testBackgroundAudit(context, settingsPage);
+    await settingsPage.close();
+
+    console.log("OK: extension smoke passed (UI-only, routes, SPA, shadow DOM, toggle and dictionary override)");
   } catch (e) {
     const message = String(e?.message || e);
     if (/Executable doesn't exist|browserType\.launch/i.test(message) && process.env.CI !== "true") {

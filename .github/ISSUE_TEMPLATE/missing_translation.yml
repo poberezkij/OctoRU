@@ -1,0 +1,37 @@
+name: Пропущенный перевод
+description: Сообщить об английской надписи в интерфейсе GitHub
+title: "[Нет перевода] "
+labels: [translation]
+body:
+  - type: textarea
+    id: source-text
+    attributes:
+      label: Точный английский текст
+      description: Скопируйте надпись интерфейса, например текст кнопки или системное сообщение.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Страница GitHub
+      description: Укажите публичный адрес без параметров или опишите тип приватной страницы.
+      placeholder: https://github.com/settings/profile
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Где появляется строка?
+      description: Укажите блок, меню или шаг, после которого видна строка. README, код и авторские комментарии сохраняются без перевода.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Скриншот
+      description: Приложите снимок по желанию. Скрывайте имена приватных репозиториев и другие чувствительные данные.
+  - type: input
+    id: suggested-translation
+    attributes:
+      label: Предлагаемый перевод
+      description: Заполните, если у вас есть вариант.

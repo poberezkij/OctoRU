@@ -1,0 +1,207 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { chromium } = require("playwright");
+const { assertOptionsLayout } = require("./options-layout.cjs");
+
+const projectDir = path.resolve(__dirname, "../..");
+const extensionDir = path.resolve(process.env.OCTORU_EXTENSION_DIR || projectDir);
+
+async function verifyText(page, selector, expected) {
+  await page.waitForFunction(({ selector, expected }) => document.querySelector(selector)?.textContent.trim() === expected, { selector, expected });
+}
+
+async function send(page, type) {
+  const response = await page.evaluate((type) => chrome.runtime.sendMessage({ type }), type);
+  assert.equal(response.ok, true, JSON.stringify(response));
+  return response;
+}
+
+async function downloadJson(page, selector) {
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator(selector).click()]);
+  return JSON.parse(await fs.promises.readFile(await download.path(), "utf8"));
+}
+
+async function capture(page, name) {
+  const directory = process.env.OCTORU_UI_SCREENSHOTS;
+  if (!directory) return;
+  await fs.promises.mkdir(directory, { recursive: true });
+  await page.screenshot({ path: path.join(directory, `${name}.png`), fullPage: true });
+}
+
+async function verifyPopupLayout(page, expectedRows) {
+  const layout = await page.locator(".popup .metrics").evaluate((metrics) => {
+    const rows = new Set();
+    const labelsFit = [...metrics.children].every((metric) => {
+      const cell = metric.getBoundingClientRect();
+      rows.add(cell.top);
+      const range = document.createRange();
+      range.selectNodeContents(metric.querySelector("dt"));
+      const label = range.getBoundingClientRect();
+      const value = metric.querySelector("dd").getBoundingClientRect();
+      return label.left >= cell.left && label.right <= cell.right
+        && (label.right <= value.left || label.bottom <= value.top);
+    });
+    const root = document.documentElement;
+    return { rows: rows.size, labelsFit, width: root.clientWidth, scrollWidth: root.scrollWidth };
+  });
+  assert.equal(layout.scrollWidth, layout.width, "Popup must not scroll horizontally");
+  assert.ok(layout.labelsFit, "Metric labels must fit their cells and leave the values readable");
+  assert.equal(layout.rows, expectedRows, "Popup metrics must reflow with the viewport");
+}
+
+async function smoke() {
+  const profile = await fs.promises.mkdtemp(path.join(os.tmpdir(), "octoru-ui-"));
+  let context;
+  try {
+    context = await chromium.launchPersistentContext(profile, {
+      channel: "chromium",
+      headless: process.env.OCTORU_HEADED !== "1",
+      args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`]
+    });
+    const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker", { timeout: 10000 });
+    const workerUrl = new URL(worker.url());
+    const origin = `${workerUrl.protocol}//${workerUrl.host}`;
+
+    const popup = await context.newPage();
+    await popup.setViewportSize({ width: 350, height: 760 });
+    await popup.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await popup.goto(`${origin}/popup.html`);
+    const iconSizes = [16, 32, 48, 128];
+    const packagedIcons = await popup.evaluate(async (sizes) => {
+      const { icons, action } = chrome.runtime.getManifest();
+      return Promise.all(sizes.map(async (size) => {
+        const icon = new Image();
+        icon.src = chrome.runtime.getURL(icons[size]);
+        await icon.decode();
+        return { width: icon.naturalWidth, height: icon.naturalHeight, matchesToolbar: icons[size] === action.default_icon[size] };
+      }));
+    }, iconSizes);
+    assert.deepEqual(packagedIcons, iconSizes.map((size) => ({ width: size, height: size, matchesToolbar: true })));
+    await verifyText(popup, "#enabledState", "Включён");
+    await verifyText(popup, "#percent", "—");
+    await popup.locator("#dictionaryState").waitFor({ state: "visible" });
+    await verifyPopupLayout(popup, 1);
+    const light = await popup.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await capture(popup, "popup-light");
+    await popup.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    const dark = await popup.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    assert.notEqual(dark, light, "Popup follows the system color scheme");
+    await popup.getByRole("switch", { name: "Перевод GitHub" }).press("Space");
+    await verifyText(popup, "#enabledState", "Выключен");
+    await capture(popup, "popup-dark");
+    await popup.setViewportSize({ width: 215, height: 420 });
+    await verifyPopupLayout(popup, 3);
+    await capture(popup, "popup-dark-narrow");
+
+    const options = await context.newPage();
+    await options.setViewportSize({ width: 1100, height: 850 });
+    await options.emulateMedia({ colorScheme: "light" });
+    await options.goto(`${origin}/options.html`);
+    await verifyText(options, "#enabledState", "Выключен");
+    await capture(options, "options-home-light");
+    const nav = options.getByRole("navigation", { name: "Разделы настроек" });
+    await nav.getByRole("link", { name: "Аудит", exact: true }).waitFor({ state: "hidden" });
+    await options.getByRole("switch", { name: "Расширенный режим" }).press("Space");
+    await nav.getByRole("link", { name: "Аудит", exact: true }).waitFor();
+
+    await options.getByRole("searchbox").fill("подсказки");
+    await options.locator("#searchResults").getByRole("link", { name: "Перевод", exact: true }).click();
+    await options.getByRole("switch", { name: "Подсказки и подписи" }).uncheck();
+    await options.locator("#save").click();
+    await verifyText(options, "#status", "Настройки сохранены");
+    let state = await send(options, "ghruGetSettings");
+    assert.equal(state.settings.enabled, false, "Saving options preserves the current popup toggle");
+    assert.equal(state.settings.translateAttributes, false);
+    assert.equal(state.settings.adminMode, true);
+
+    await nav.getByRole("link", { name: "Свои переводы" }).click();
+    const customTranslations = { "Extra toolbar label": "Подпись панели" };
+    await options.locator("#dictionaryFile").setInputFiles({
+      name: "translations.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(customTranslations))
+    });
+    await options.waitForFunction(() => document.getElementById("customDraftStatus").textContent.includes("Загружено записей"));
+    assert.deepEqual((await send(options, "ghruGetSettings")).customTranslations, {}, "Import stays in the editor until saved");
+    await options.locator("#saveDictionary").click();
+    await verifyText(options, "#status", "Переводы сохранены");
+    assert.deepEqual((await send(options, "ghruGetSettings")).customTranslations, customTranslations);
+    assert.deepEqual(await downloadJson(options, "#exportDictionary"), customTranslations);
+    await options.locator("#clearDictionary").click();
+    await options.getByRole("dialog").getByRole("button", { name: "Отмена" }).click();
+    assert.deepEqual((await send(options, "ghruGetSettings")).customTranslations, customTranslations);
+    await options.locator("#dictionaryFile").setInputFiles({
+      name: "invalid.json", mimeType: "application/json", buffer: Buffer.from('{"Extra toolbar label":42}')
+    });
+    await verifyText(options, "#status", "Значение для «Extra toolbar label» должно быть строкой");
+    assert.deepEqual((await send(options, "ghruGetSettings")).customTranslations, customTranslations);
+
+    const now = new Date().toISOString();
+    await worker.evaluate(async ({ now }) => {
+      await chrome.storage.local.set({
+        ghru_coverage_v1: { updatedAt: now, sections: { settings: { translated: ["Save", "Settings"], untranslated: ["Extra settings label"] } } },
+        ghru_coverage_history_v1: [{ at: now, translatedCount: 2, untranslatedCount: 1 }],
+        ghru_untranslated_report_v1: {
+          updatedAt: now,
+          entries: {
+            "Extra settings label": { count: 5, lastSeenAt: now, sections: { settings: 5 }, sources: { text: 5 }, urls: { "https://github.com/settings": 5 }, selectors: { ".settings-content": 5 } },
+            "Extra issues label": { count: 2, lastSeenAt: now, sections: { issues: 2 }, sources: { text: 2 } }
+          }
+        }
+      });
+    }, { now });
+
+    await nav.getByRole("link", { name: "Покрытие", exact: true }).click();
+    await verifyText(options, "#percent", "67%");
+    await options.locator("#coverageHistory progress").waitFor();
+    assert.equal((await downloadJson(options, "#exportCoverage")).totals.total, 3);
+    await capture(options, "options-coverage-light");
+
+    await nav.getByRole("link", { name: "Аудит", exact: true }).click();
+    await options.getByText("Extra settings label", { exact: true }).waitFor();
+    await options.locator("#reportSection").selectOption("settings");
+    await options.locator("#reportFrequency").fill("3");
+    await options.locator("#refreshUntranslated").click();
+    await options.getByText("Extra issues label", { exact: true }).waitFor({ state: "hidden" });
+    assert.equal((await downloadJson(options, "#exportUntranslated")).filteredCount, 1);
+
+    await nav.getByRole("link", { name: "Диагностика", exact: true }).click();
+    const diagnostic = await downloadJson(options, "#exportDiagnostics");
+    assert.equal(diagnostic.coverage.totals.total, 3);
+    assert.equal(JSON.stringify(diagnostic).includes("Extra settings label"), false);
+    assert.equal(JSON.stringify(diagnostic).includes("Extra toolbar label"), false);
+
+    await nav.getByRole("link", { name: "Хранилище", exact: true }).click();
+    const backup = await downloadJson(options, "#exportBackup");
+    assert.deepEqual(backup.customTranslations, customTranslations);
+    backup.settings.translateAttributes = true;
+    await options.locator("#backupFile").setInputFiles({
+      name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup))
+    });
+    await options.getByRole("dialog").getByRole("button", { name: "Восстановить" }).click();
+    await verifyText(options, "#status", "Резервная копия восстановлена");
+    assert.equal((await send(options, "ghruGetSettings")).settings.translateAttributes, true);
+
+    await options.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await nav.getByRole("link", { name: "Главная", exact: true }).click();
+    await options.getByRole("heading", { name: "Главная", exact: true }).waitFor();
+    await assertOptionsLayout(options, 1920);
+    await capture(options, "options-home-dark-wide");
+    await assertOptionsLayout(options, 430);
+    assert.equal(await options.evaluate(() => getComputedStyle(document.body).backgroundColor), dark,
+      "Options shares the popup theme");
+    await capture(options, "options-home-dark-narrow");
+    console.log("OK: extension UI (theme, settings, search, dictionary, coverage, filters, diagnostics, backups)");
+  } finally {
+    await context?.close();
+    await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  }
+}
+
+smoke().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { auditTranslations } = require("./lib/translation-audit");
 
 const dictPathArg = process.argv[2] || "bundled-dictionary.json";
 const dictPath = path.resolve(process.cwd(), dictPathArg);
@@ -15,7 +16,8 @@ const SLASH_FALSE_POSITIVES = new Set([
   "day/night",
   "input/output",
   "price/unit",
-  "read/write"
+  "read/write",
+  "switch branches/tags"
 ]);
 
 function fail(msg) {
@@ -82,7 +84,8 @@ function looksSuspicious(key) {
   const t = String(key || "");
   if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(t)) return "email";
   const ownerRepoMatch = t.match(/\b[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\b/);
-  if (ownerRepoMatch && !SLASH_FALSE_POSITIVES.has(ownerRepoMatch[0].toLowerCase())) return "owner_repo";
+  if (ownerRepoMatch && !SLASH_FALSE_POSITIVES.has(ownerRepoMatch[0].toLowerCase()) &&
+      !SLASH_FALSE_POSITIVES.has(t.toLowerCase())) return "owner_repo";
   if (/^.{181,}$/.test(t)) return "long";
   if (/^\S+$/.test(t) && /[+#*]/.test(t)) return "token";
   return "";
@@ -100,7 +103,12 @@ function readQualityBaseline(filePath) {
     }
     normalized[type] = raw;
   }
-  return { maxSuspicious: normalized };
+  const allowedLongExactKeys = baseline.allowedLongExactKeys ?? [];
+  if (!Array.isArray(allowedLongExactKeys) || allowedLongExactKeys.some((key) =>
+    typeof key !== "string" || looksSuspicious(key) !== "long")) {
+    fail(`${baselinePathArg}: allowedLongExactKeys must contain exact long UI strings`);
+  }
+  return { maxSuspicious: normalized, allowedLongExactKeys: new Set(allowedLongExactKeys) };
 }
 
 const dict = readJsonObject(dictPath, dictPathArg);
@@ -114,7 +122,8 @@ for (const [key, value] of Object.entries(dict)) {
   if (!kk || !vv) continue;
 
   const section = toSection(kk);
-  const suspicious = looksSuspicious(kk);
+  const kind = looksSuspicious(kk);
+  const suspicious = kind === "long" && baseline?.allowedLongExactKeys.has(kk) ? "" : kind;
   rows.push({ key: kk, value: vv, section, suspicious });
 }
 
@@ -162,5 +171,9 @@ if (baseline) {
     console.log(`- [${row.suspicious}] ${row.key}`);
   }
 }
+
+const whitelistPath = path.resolve(__dirname, "..", "dict-sections", "16-brand-tech-terms.json");
+const { stats: locale } = auditTranslations(dict, readJsonObject(whitelistPath, "brand and technical terms"));
+console.log("LOCALIZATION REVIEW: " + locale.reviewCandidates + " candidates. Use npm run dict:audit:ru for details.");
 
 console.log("OK: dict quality lint done");

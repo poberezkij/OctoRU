@@ -1,8 +1,11 @@
 {
   "// section": "",
   "// Auto-split from 00-overrides.json for maintainability.": "",
-  "Authorized GitHub Apps": "Авторизованные GitHub Apps",
+  "Authorized GitHub Apps": "Авторизованные приложения GitHub",
   "Developer settings": "Настройки разработчика",
-  "OAuth app": "OAuth-приложение",
-  "Personal access tokens": "Персональные токены доступа"
+  "OAuth app": "Приложение OAuth",
+  "Personal access tokens": "Персональные токены доступа",
+  "This applies to all current and future repositories you own": "Это относится ко всем вашим текущим и будущим репозиториям",
+  "Also includes public repositories (read-only)": "Публичные репозитории тоже доступны, но только для чтения",
+  "This applies to all current and future repositories you own. Also includes public repositories (read-only)": "Это относится ко всем вашим текущим и будущим репозиториям. Публичные репозитории тоже доступны, но только для чтения"
 }

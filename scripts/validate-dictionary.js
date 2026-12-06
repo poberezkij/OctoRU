@@ -49,8 +49,8 @@ function containsEmail(s) {
 function containsExplicitUserMention(s) {
   const matches = s.match(/@[A-Za-z0-9_.-]{2,}/g) || [];
   for (const token of matches) {
-    const lowered = token.toLowerCase();
-    if (lowered === "@mention" || lowered === "@mentions" || lowered === "@mentioning" || lowered === "@username") continue;
+    const lowered = token.replace(/\.$/, "").toLowerCase();
+    if (lowered === "@mention" || lowered === "@mentions" || lowered === "@mentioned" || lowered === "@mentioning" || lowered === "@username") continue;
     return true;
   }
   return false;
@@ -76,7 +76,7 @@ function containsAnyDigit(s) {
 function containsDisallowedDigit(s) {
   const withoutAllowedTokens = String(s || "")
     .replace(/\{N\}/g, "")
-    .replace(/\b(?:3M|ARM64|SLSA3|EC2)\b/gi, "");
+    .replace(/\b(?:3M|ARM64|SLSA3|EC2|x64|x86)\b/gi, "");
   return containsAnyDigit(withoutAllowedTokens);
 }
 
@@ -128,6 +128,7 @@ const veryLongKeys = [];
 const lowercaseMap = new Map();
 const lowercaseConflicts = [];
 const ALLOWED_LOWERCASE_CONFLICT_KEYS = {
+  "[repo_home] license": new Set(["[repo_home] LICENSE", "[repo_home] License"]),
   files: new Set(["Files", "files"]),
   forks: new Set(["Forks", "forks"]),
   readme: new Set(["README", "Readme"]),
@@ -258,7 +259,7 @@ if (yearBoundKeys.length) {
   if (yearBoundKeys.length > 20) {
     warn(`...and ${yearBoundKeys.length - 20} more year-bound keys`);
   }
-  warn("Use dynamic rules in content.js for date/year patterns instead of static keys.");
+  warn("Use dynamic rules in content-dynamic-rules.js for date/year patterns instead of static keys.");
 }
 
 if (monthDayKeys.length) {
@@ -268,7 +269,7 @@ if (monthDayKeys.length) {
   if (monthDayKeys.length > 20) {
     warn(`...and ${monthDayKeys.length - 20} more month-day keys`);
   }
-  warn("Use dynamic rules in content.js for month/day patterns instead of static keys.");
+  warn("Use dynamic rules in content-dynamic-rules.js for month/day patterns instead of static keys.");
 }
 
 if (numericKeys.length) {
@@ -278,7 +279,7 @@ if (numericKeys.length) {
   if (numericKeys.length > 20) {
     warn(`...and ${numericKeys.length - 20} more numeric keys`);
   }
-  warn("Keep dictionary keys as plain English text without digits; use dynamic rules in content.js.");
+  warn("Use a template or a rule in content-dynamic-rules.js instead of hardcoding user-visible counts.");
 }
 
 if (gmtKeys.length) {

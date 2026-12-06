@@ -33,12 +33,18 @@ function hasOwnerRepoWithContext(s) {
   return /\b[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\b/.test(s);
 }
 
+function isStandaloneIdentifier(s) {
+  return /^[0-9a-f]{7,64}$/i.test(s)
+    || /^(?:https?|ssh|git):\/\/\S+$/i.test(s)
+    || /^(?:gh[pousr]_|github_pat_)\S+$/i.test(s);
+}
+
 function hasExplicitUserMention(s) {
   const matches = s.match(/@[A-Za-z0-9_.-]{2,}/g) || [];
   if (!matches.length) return false;
   for (const token of matches) {
-    const lowered = token.toLowerCase();
-    if (lowered === "@mention" || lowered === "@mentions" || lowered === "@mentioning" || lowered === "@username") continue;
+    const lowered = token.replace(/\.$/, "").toLowerCase();
+    if (lowered === "@mention" || lowered === "@mentions" || lowered === "@mentioned" || lowered === "@mentioning" || lowered === "@username") continue;
     return true;
   }
   return false;
@@ -81,6 +87,9 @@ for (const [k, v] of Object.entries(dict)) {
   }
   if (hasExplicitUserMention(key)) {
     violations.push({ type: "mention", key });
+  }
+  if (isStandaloneIdentifier(key)) {
+    violations.push({ type: "identifier", key });
   }
 }
 

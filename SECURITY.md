@@ -1,47 +1,13 @@
-# Security Policy
+# Политика безопасности OctoRU
 
-## Supported Versions
+Исправления безопасности готовятся для основной ветки и актуального стабильного релиза. Установленную версию можно посмотреть на странице управления расширениями в браузере. [Стабильный релиз](https://github.com/poberezkij/OctoRU/releases/latest)
 
-Security fixes are provided for the latest release branch (`main`) and the latest published version.
+## Как сообщить о проблеме
 
-## Reporting a Vulnerability
+1. Откройте раздел рекомендаций по безопасности и нажмите **Report a vulnerability**, чтобы отправить приватный отчёт. [Рекомендации по безопасности OctoRU](https://github.com/poberezkij/OctoRU/security/advisories)
+2. Не размещайте детали уязвимости в публичных задачах, комментариях или запросах на слияние.
+3. Укажите затронутую версию OctoRU, браузер, затронутую функцию и возможные последствия. Используйте тестовые данные и удалите токены и персональные сведения из приложений.
 
-If you found a security issue, please do not publish it in public issues.
+Проект поддерживает один человек. Ориентир для первого ответа — семь дней. Срок исправления зависит от последствий и сложности.
 
-Please report privately to the maintainer:
-- GitHub: https://github.com/poberezkij
-
-When reporting, include:
-- Steps to reproduce
-- Affected pages/features
-- Potential impact
-- Suggested fix (optional)
-
-Response target:
-- Initial response: within 7 days
-- Fix timeline: depends on severity and complexity
-
----
-
-# Политика безопасности
-
-## Поддерживаемые версии
-
-Исправления безопасности выпускаются для актуальной релизной ветки (`main`) и последней опубликованной версии.
-
-## Сообщение об уязвимости
-
-Если вы нашли уязвимость, пожалуйста, не публикуйте её в открытых Issues.
-
-Сообщите о проблеме приватно мейнтейнеру:
-- GitHub: https://github.com/poberezkij
-
-В сообщении укажите:
-- шаги воспроизведения;
-- затронутые страницы/функции;
-- потенциальное влияние;
-- возможное исправление (необязательно).
-
-Ориентиры по срокам ответа:
-- первичный ответ: до 7 дней;
-- срок исправления: зависит от критичности и сложности.
+Описание разрешений, локального хранения и ручной передачи отчётов приведено в документе о данных. [Приватность](docs/PRIVACY.md)

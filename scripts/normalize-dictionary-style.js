@@ -24,21 +24,6 @@ if (!files.length) {
 }
 
 const rules = [
-  [/Pull request’ы/g, "Пул-реквесты"],
-  [/Pull request’ов/g, "Пул-реквестов"],
-  [/Pull request’ам/g, "Пул-реквестам"],
-  [/Pull request’ах/g, "Пул-реквестах"],
-  [/Pull request’ом/g, "Пул-реквестом"],
-  [/Pull request’/g, "Пул-реквест "],
-  [/pull request’ы/g, "пул-реквесты"],
-  [/pull request’ов/g, "пул-реквестов"],
-  [/pull request’ам/g, "пул-реквестам"],
-  [/pull request’ах/g, "пул-реквестах"],
-  [/pull request’ом/g, "пул-реквестом"],
-  [/pull request’а/g, "пул-реквеста"],
-  [/pull request’/g, "пул-реквест "],
-  [/pull requests/g, "пул-реквесты"],
-  [/pull request/g, "пул-реквест"],
   [/check run'ам/g, "проверкам запусков"],
   [/status check'ов/g, "проверок статуса"],
   [/Push'и/g, "Пуши"],
@@ -57,8 +42,6 @@ const rules = [
   [/задачами \(issues\)/g, "задачами"],
   [/проблем \(issues\)/g, "задач"],
   [/Issues добавляют/g, "Задачи добавляют"],
-  [/\bworkflows\b/gi, "воркфлоу"],
-  [/\bworkflow\b/gi, "воркфлоу"],
   [/\bdependency graph\b/gi, "граф зависимостей"],
   [/’/g, "'"]
 ];
