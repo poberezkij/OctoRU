@@ -1,0 +1,15 @@
+{
+  "[dependabot_alerts] Dependency files checked": "Файлы зависимостей проверены",
+  "[dependabot_alerts] No open alerts": "Нет открытых оповещений",
+  "[dependabot_alerts] There are no open Dependabot alerts for this repository.": "В этом репозитории нет открытых оповещений Dependabot.",
+  "[dependabot_alert_filter] Package": "Пакет",
+  "[dependabot_alert_filter] Manifest": "Манифест",
+  "[security_alert_filter] Severity": "Уровень серьёзности",
+  "[code_scanning_alert_filter] Tool": "Инструмент",
+  "[code_scanning_alert_filter] Rule": "Правило",
+  "[code_scanning_alerts] Keep up the good work!": "Так держать!",
+  "[code_scanning_alerts] All alerts are resolved.": "Все оповещения закрыты.",
+  "[code_scanning_tip] You can upload code scanning analyses from other third-party tools using GitHub Actions.": "Через GitHub Actions можно загружать результаты сканирования кода из сторонних инструментов.",
+  "[secret_scanning_alerts] Filter by secret type": "Фильтр по типу секрета",
+  "[secret_scanning_alerts] No items available": "Нет доступных вариантов"
+}

@@ -13,7 +13,24 @@
   const releaseAssetSize = "li.Box-row:has(a[href*='/releases/download/']) > div > span.color-fg-muted.text-right:not(:has(relative-time))";
   const legacyDiffControls = ".file-header button[aria-label], .file-header .file-info > .sr-only, .file-header clipboard-copy, thead.sr-only th, .js-expandable-line a.directional-expander, .diff-hunk-cell button[aria-label]";
   const repositoryCode = /^\/[^/]+\/[^/]+(?:\/tree\/.+)?\/?$/i;
+  const actionsRoute = /^\/[^/]+\/[^/]+\/actions(?:\/|$)/i;
+  const actionsRunRow = "li[class*='listItem__'][class*='ListItem__']:has(> [data-listview-item-title-container='true'] a[href*='/actions/runs/'])";
+  const actionsRunDescription = actionsRunRow + " [class*='MainContent__'] > [class*='inner__'] > .color-fg-muted";
+  const actionsRunDetail = actionsRunDescription + " > span";
+  const actionsRunDuration = actionsRunRow + " [class*='TimingMetadata__'] > span:has(> svg.octicon-stopwatch) > span";
+  const actionsRunAction = actionsRunRow + " [class*='ActionBar__'] > button[data-component='IconButton'][aria-haspopup]:has(> svg.octicon-kebab-horizontal)";
+  const actionsRunActionTooltip = actionsRunAction + " + [data-component='Tooltip']";
+  const actionsDependabotWorkflow = "[data-component='Sidebar.Item'] > a[href$='/actions/workflows/dependabot/dependabot-updates']";
+  const actionsSidebarLink = "a[href$='/actions/new'], [data-component='Sidebar'] a:is([href$='/attestations'], [href$='/actions/metrics/usage'], [href$='/actions/metrics/performance']), " + actionsDependabotWorkflow;
   const actionsMetricsRoute = /^\/[^/]+\/[^/]+\/actions\/metrics\/(?:usage|performance)(?:\/|$)/i;
+  const actionsRunListRoute = /^\/[^/]+\/[^/]+\/actions(?:\/workflows\/(?:dependabot\/)?[^/]+)?\/?$/i;
+  const actionsRefreshControl = "[data-telemetry-action='actions.workflow_runs.open_auto_refresh_menu'], " +
+    "[role='menu']:has([data-telemetry-action='actions.workflow_runs.select_auto_refresh'])";
+  const actionsPicker = "[data-component='SelectPanel']:has(input[role='combobox']";
+  const actionsStatusPicker = actionsPicker + ":is([aria-label='Filter status options'], [aria-label='Фильтр по статусу']))";
+  const actionsFilterPicker = actionsPicker + ":is([aria-label^='Filter '][aria-label$=' options'], [aria-label^='Фильтр по ']))";
+  const actionsFilterIdentity = actionsFilterPicker + ":not(" + actionsStatusPicker + ") [role='option'] " +
+    ":is([data-component='ActionList.Item.Label'], [data-component='ActionList.Description'])";
   const repositoryIssueList = /^\/[^/]+\/[^/]+\/issues\/?$/i;
   const repositoryPullList = /^\/[^/]+\/[^/]+\/pulls(?:\/|$)/i;
   const pullListAuthorOption = "[data-component='SelectPanel']:has(input[role='combobox']:is([aria-label='Filter authors'], [aria-label='Найти авторов'])) [role='option']:not([data-id='no-match-item'])";
@@ -59,7 +76,10 @@
   const repositoryHovercardUi = repositoryHovercard + " > .flex-items-baseline > .Label, " +
     repositoryHovercard + " > .color-fg-muted > .d-inline-block:has(> relative-time)";
   const conversationRoute = /^\/[^/]+\/[^/]+\/(?:(?:issues|pull|discussions)\/\d+|commit\/[\da-f]+)(?:\/|$)/i;
-  const reactionControl = ".js-comment-header-reaction-button, .js-comment-header-reaction-button :is(button, summary), .js-reaction-popover-container > summary, button[class*='ReactionViewerAnchorButton__']";
+  const repositoryFileEditControl = ".react-blob-header-edit-and-raw-actions :is(a[href], button):has(svg.octicon-pencil)";
+  const reactionControl = ".js-comment-header-reaction-button, .js-comment-header-reaction-button :is(button, summary), " +
+    ".js-reaction-popover-container > summary, button[class*='ReactionViewerAnchorButton__'], " +
+    ":is(.timeline-comment, .js-comment, .comment-reactions, .feed-item, [data-testid*='feed-card']) button[data-component='IconButton']:has(> svg.octicon-smiley)";
   const commentContent = ".markdown-body, .comment-body, .js-comment-body, .js-issue-body, [data-no-translate], [translate='no' i], [contenteditable]:not([contenteditable='false' i]), pre, code, kbd, textarea";
   const dashboardRoute = /^\/(?:(?:dashboard|feed)\/?)?$/i;
   const dashboardHeading = "h1, h2, h3, h4, h5, h6, [role='heading'], [data-component='Heading'], [class*='heading' i], strong";
@@ -138,7 +158,7 @@
       "section[data-release-anchor] > h2.sr-only, .Box-body [data-turbo-frame='repo-content-turbo-frame'] span.d-inline > a[href*='/releases/tag/']",
       releaseCompareDialog + " [role='option']",
       "a[href*='/releases/download/']",
-      "a[href*='/actions/workflows/']",
+      "a[href*='/actions/workflows/']:not(" + actionsDependabotWorkflow + ")",
       "a[data-component='NavList.Item'][href*='/actions/runs/'][href*='/job/']",
       "a[class*='anchor__'][href*='/actions/runs/']",
       ".PageHeader-title .markdown-title",
@@ -405,7 +425,7 @@
         ]
       },
       {
-        test: /^\/[^/]+\/[^/]+\/actions(?:\/|$)/i,
+        test: actionsRoute,
         selectors: [
           "aside[class*='Sidebar__'][aria-label]",
           "[data-component='PageHeader.Description']",
@@ -413,7 +433,11 @@
           "[data-component='PageLayout.Content'] [role='toolbar']",
           "h4[class*='jobsHeading__']",
           ".js-socket-channel[role='region'] .p-md-1.d-flex.flex-wrap > div > span",
-          ".CheckRun-log-title .js-socket-channel"
+          ".CheckRun-log-title .js-socket-channel",
+          actionsRunDetail,
+          actionsRunDuration,
+          actionsRunActionTooltip,
+          actionsSidebarLink
         ]
       },
       {
@@ -437,6 +461,15 @@
           "[data-component='NavList']",
           "[data-component='Flash']",
           "[data-component='AnchoredOverlay'] :is(input, [role='tab'])"
+        ]
+      },
+      {
+        test: /^\/[^/]+\/[^/]+\/security\/(?:dependabot|code-scanning|secret-scanning)\/?$/i,
+        selectors: [
+          "[data-component='PageHeader.Description'], .Subhead-description, span:has(> relative-time)",
+          "[data-component^='Blankslate'], [class*='Blankslate-' i]",
+          "a[href*='?q=is%3Aopen' i], a[href*='?q=is%3Aclosed' i], a[href*='?q=is:open' i], a[href*='?q=is:closed' i]",
+          "[data-component='AnchoredOverlay'], [data-component='SelectPanel']"
         ]
       },
       {
@@ -614,6 +647,7 @@
           "[data-testid='directory-content'] thead th",
           "[data-testid='up-tree']",
           ":is(#repos-file-tree-sidebar, #repos-sticky-header) :is(input[role='combobox'], [data-component='PageLayout.DragHandle'], [data-testid='screen-reader-heading'], [data-component='SegmentedControl'])",
+          repositoryFileEditControl,
           "[data-testid='blob-size'], [data-testid='checks-status-badge-button'], [data-testid='commit-note-title']",
           "[data-component='Stack'] div:has(> a[href*='/blob/']) > span.no-wrap"
         ]
@@ -691,6 +725,10 @@
           "li[class*='ListItem__'][class*='listItem__'][aria-label]",
           ".js-updatable-content.js-socket-channel[role='region'][aria-label]"
         ]
+      },
+      {
+        test: actionsRunListRoute,
+        selectors: [actionsRefreshControl, actionsFilterPicker]
       },
       {
         test: /^\/explore\/?$/i,
@@ -771,6 +809,8 @@
           !!el.closest("[class*='labelRowTitleLink__'], [class*='labelRowToken__'], [data-listview-item-title-container='true']")) ||
         (/^\/[^/]+\/[^/]+\/settings\/installations\/?$/i.test(location.pathname) &&
           !!el.closest(".Box-row :is(h3, h4, strong, a[href^='/apps/'], .color-fg-muted a[href])")) ||
+        (actionsRunListRoute.test(location.pathname) && !!el.closest(actionsFilterIdentity)) ||
+        (actionsRoute.test(location.pathname) && !!el.closest(actionsRunDescription + " > :is(strong, a[href])")) ||
         (isActionsMetricsPage() &&
           !!el.closest("tbody :is(th, td:first-child), [role='row'] > :is([role='rowheader'], [role='cell']:first-child)"));
       blacklistedElementCache.set(el, result);
@@ -951,7 +991,14 @@
     }
 
     function isCommentReactionControl(trigger) {
-      return !!trigger?.matches(reactionControl) && conversationRoute.test(location.pathname) &&
+      if (!trigger?.matches(reactionControl) || trigger.closest(commentContent)) return false;
+      const path = location.pathname;
+      return conversationRoute.test(path) || repositoryReleasePage.test(path) ||
+        (isDashboardPage() && !!trigger.closest(dashboardCard));
+    }
+
+    function isRepositoryFileEditTrigger(trigger) {
+      return fileBrowseRoute.test(location.pathname) && !!trigger?.matches(repositoryFileEditControl) &&
         !trigger.closest(commentContent);
     }
 
@@ -975,7 +1022,7 @@
     function isQuickControlTrigger(trigger) {
       return !!trigger?.matches(quickControlTrigger) && (isCommentReactionControl(trigger) ||
         (!isBlacklistedElement(trigger) && (isDashboardWorkControl(trigger) || isDashboardFeedOptionsTrigger(trigger) ||
-          isProfileStarListControl(trigger) || isWorkListViewTrigger(trigger) ||
+          isProfileStarListControl(trigger) || isWorkListViewTrigger(trigger) || isRepositoryFileEditTrigger(trigger) ||
           isRepositoryCodespacesControl(trigger) || isReleaseActionTrigger(trigger) || !!trigger.closest(globalNavigation) ||
           (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)))));
     }
@@ -1001,8 +1048,10 @@
 
     function isAnchoredQuickControlTooltip(el) {
       const tooltip = el.closest(anchoredTooltip);
-      // The shared sidebar uses a plain popover rather than a Primer tooltip.
-      return !!tooltip && hasTooltipTrigger(tooltip, tooltip.matches(primerTooltip) ? isQuickControlTrigger : isWorkListViewTrigger);
+      if (!tooltip) return false;
+      if (tooltip.matches(primerTooltip)) return hasTooltipTrigger(tooltip, isQuickControlTrigger);
+      return hasTooltipTrigger(tooltip, (trigger) =>
+        isWorkListViewTrigger(trigger) || isCommentReactionControl(trigger) || isRepositoryFileEditTrigger(trigger));
     }
 
     function isWorkListViewControl(el) {
@@ -1027,13 +1076,14 @@
     }
 
     function isCommentReactionTooltip(el) {
-      const tooltip = el.closest(primerTooltip);
+      const tooltip = el.closest(anchoredTooltip);
       return !!tooltip && !el.closest(commentContent) && hasTooltipTrigger(tooltip, isCommentReactionControl);
     }
 
     function commentReactionTooltips(el) {
-      if (!conversationRoute.test(location.pathname) || el.closest(commentContent)) return [];
-      return Array.from(el.querySelectorAll(primerTooltip)).filter(isCommentReactionTooltip);
+      const path = location.pathname;
+      if ((!conversationRoute.test(path) && !repositoryReleasePage.test(path) && !isDashboardPage()) || el.closest(commentContent)) return [];
+      return Array.from(el.querySelectorAll(anchoredTooltip)).filter(isCommentReactionTooltip);
     }
 
     function isGistRevisionHeading(el) {
@@ -1296,8 +1346,23 @@
         ));
     }
 
+    function actionsRunUiPart(el) {
+      if (!actionsRoute.test(location.pathname)) return null;
+      if (el.matches(actionsRunDetail)) return "description";
+      if (el.closest(actionsRunDuration)) return "duration";
+      if (el.closest(actionsRunActionTooltip) || el.matches(actionsRunAction)) return "action";
+      if (el.closest(actionsSidebarLink)) return "sidebar";
+      return null;
+    }
+
     function isActionsMetricsPage() {
       return actionsMetricsRoute.test(location.pathname);
+    }
+
+    function getActionsRunFilterScope(el) {
+      if (!actionsRunListRoute.test(location.pathname)) return null;
+      if (el.closest(actionsRefreshControl)) return "refresh";
+      return el.closest(actionsFilterPicker) ? "picker" : null;
     }
 
     function isRepositoryIssueListPage() {
@@ -1355,7 +1420,7 @@
       return dashboardRoute.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isRepositoryPullListPage, isWorkListViewControl, isNotificationCleanupTip, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardFeedOptions, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRepositoryDetailsUi, isRepositoryAgentsTab, isRecentPushBanner, isLatestCommitIdentity, getRepositoryCommitSummary, isCommitHovercardAttribution, isRepositoryReleaseAction, isReleaseAssetSize };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, actionsRunUiPart, isActionsMetricsPage, getActionsRunFilterScope, isRepositoryIssueListPage, isRepositoryPullListPage, isWorkListViewControl, isNotificationCleanupTip, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardFeedOptions, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRepositoryDetailsUi, isRepositoryAgentsTab, isRecentPushBanner, isLatestCommitIdentity, getRepositoryCommitSummary, isCommitHovercardAttribution, isRepositoryReleaseAction, isReleaseAssetSize };
   }
 
   const content = root.OctoRUContent ||= {};

@@ -8,6 +8,9 @@
   const repositorySettingsPath = /^\/[^/]+\/[^/]+\/settings(?:\/|$)/i;
   const repositoryReleasesPath = /^\/[^/]+\/[^/]+\/releases\/?$/i;
   const repositoryMilestonesPath = /^\/[^/]+\/[^/]+\/milestones\/?$/i;
+  const repositorySecurityAlertPath = /^\/[^/]+\/[^/]+\/security\/(dependabot|code-scanning|secret-scanning)\/?$/i;
+  const securityAlertEmptyState = ":is(.blankslate, [data-component^='Blankslate'], [class*='Blankslate-' i])";
+  const securityAlertOverlay = ":is([data-component='AnchoredOverlay'], [data-component='SelectPanel'], .SelectMenu, [role='dialog'])";
   const emptyReleases = ".blankslate:has(> p > a[href^='https://docs.github.com/'][href$='/about-releases'])";
   const headerSearchPrompt = ".AppHeader :is(qbsearch-input, .AppHeader-search-whenRegular, .AppHeader-globalSearch), header[data-telemetry-action='global.header.region'] [data-testid='top-nav-center']";
   const dashboardChangelogHeadlines = new Set([
@@ -99,6 +102,35 @@
     return date && [reference, localized, date].filter(Boolean).join(" ");
   }
 
+  function localizeSecurityAlertUi(text, el, source, view, engine, relativeTime) {
+    const lookup = (group, label = text) => engine.lookupTranslation(`[${group}] ${label}`);
+    if (view === "secret-scanning") {
+      const overlay = el.closest(securityAlertOverlay);
+      if (overlay && !el.closest("[role='option'], [role^='menuitem'], [data-component='ActionList.Item'], .SelectMenu-item")) {
+        return lookup("secret_scanning_alerts");
+      }
+      return null;
+    }
+
+    const isDependabot = view === "dependabot";
+    const group = isDependabot ? "dependabot" : "code_scanning";
+    if (/^(?:text|attr:(?:aria-label|title))$/.test(source) &&
+        el.closest("button, summary, [role='button']") && !el.closest(securityAlertOverlay + ", [role='menu']")) {
+      return lookup("security_alert_filter") || lookup(group + "_alert_filter");
+    }
+    if (source !== "text") return null;
+    if (el.closest(securityAlertEmptyState)) return lookup(group + "_alerts");
+    if (isDependabot) {
+      const checked = text.match(/^Dependency files checked(?: (.+))?$/);
+      if (!checked) return null;
+      const label = lookup("dependabot_alerts", "Dependency files checked");
+      if (!checked[1]) return label;
+      const timestamp = relativeTime.translateRelativeTimeFallback(checked[1]);
+      return label && timestamp ? `${label} ${timestamp}` : null;
+    }
+    return lookup("code_scanning_tip");
+  }
+
   function localizeNotificationRow(text, el, engine, norm) {
     if (!el.closest(".notifications-list-item, [data-notification-id]")) return null;
     const reason = el.closest(".notification-list-item-hide-on-hover, .AvatarStack + *, :has(+ .AvatarStack)");
@@ -119,6 +151,28 @@
       norm(container?.textContent).match(/^\S+ in ([\w.-]+\/[\w.-]+)$/)?.[1].toLowerCase() === repository);
     const connector = isReleaseMetadata && engine.lookupTranslation("[notification_release] in");
     return connector ? [fragment[1], connector, fragment[2]].filter(Boolean).join(" ") : null;
+  }
+
+  function localizeActionsDuration(text) {
+    const duration = text.match(/^(?:(\d+)d\s*)?(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?$/);
+    if (!duration) return null;
+    const units = ["дн.", "ч", "мин", "с"];
+    return duration.slice(1).map((value, index) => value && `${value} ${units[index]}`).filter(Boolean).join(" ") || null;
+  }
+
+  function localizeActionsRunUi(text, el, source, engine, part) {
+    const lookup = (key) => engine.lookupTranslation("[workflow_run] " + key);
+    if (!/^(?:text|attr:(?:aria-label|title))$/.test(source)) return null;
+    if (part === "action") return engine.analyzeText("[workflow_run] " + text).translation;
+    if (part === "sidebar") return lookup(text);
+    if (source !== "text") return null;
+    if (part === "duration") return localizeActionsDuration(text);
+    if (part === "description") {
+      if (text === "by" && el.previousElementSibling?.matches("span") &&
+          /^#\d+:$/.test(el.previousElementSibling.textContent)) return lookup("actor");
+      return lookup(text);
+    }
+    return null;
   }
 
   function localizeActionsMetric(raw, el, source, engine, norm) {
@@ -148,10 +202,18 @@
     }
 
     if (source !== "text" || el.closest("a, form, [role='menu'], [role='dialog']")) return null;
-    const duration = text.match(/^(?:(\d+)d\s*)?(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?$/);
-    if (!duration) return null;
-    const units = ["дн.", "ч", "мин", "с"];
-    return duration.slice(1).map((value, index) => value && `${value} ${units[index]}`).filter(Boolean).join(" ") || null;
+    return localizeActionsDuration(text);
+  }
+
+  function localizeActionsRunFilter(text, scope, engine) {
+    const lookup = (label) => engine.lookupTranslation(`[actions_filter] ${label}`);
+    const interval = scope === "refresh" && text.match(/^Auto-refresh: (?:(\d+)([sm])|Off)$/);
+    if (!interval) return lookup(text);
+
+    const label = lookup("Auto-refresh");
+    const period = interval[1] ? `${interval[1]} ${interval[2] === "s" ? "с" : "мин"}` :
+      engine.lookupTranslation("Off")?.toLowerCase();
+    return label && period ? `${label}: ${period}` : null;
   }
 
   function createDomTranslator({ getSettings, engine, protection, collector, relativeTime }) {
@@ -187,6 +249,16 @@
     function translateAuditUi(raw, el, source) {
       const text = norm(raw);
       const path = location.pathname;
+      const actionsFilterScope = protection.getActionsRunFilterScope(el);
+      if (actionsFilterScope) {
+        const localized = localizeActionsRunFilter(text, actionsFilterScope, engine);
+        if (localized) return localized;
+      }
+      const alertView = path.match(repositorySecurityAlertPath)?.[1].toLowerCase();
+      if (alertView) {
+        const localized = localizeSecurityAlertUi(text, el, source, alertView, engine, relativeTime);
+        if (localized) return localized;
+      }
       if (text === "Agents" && protection.isRepositoryAgentsTab(el)) {
         return engine.lookupTranslation("[repo_tab] Agents");
       }
@@ -320,6 +392,11 @@
       }
       if (text === "Raw" && location.hostname === "gist.github.com" && el.closest(".gist-content .file-header a[href*='/raw/']")) {
         return engine.lookupTranslation("[gist] Raw");
+      }
+      const actionsRunPart = protection.actionsRunUiPart(el);
+      if (actionsRunPart) {
+        const localized = localizeActionsRunUi(text, el, source, engine, actionsRunPart);
+        if (localized) return localized;
       }
       if (source === "attr:aria-label" && /^\/[^/]+\/[^/]+\/actions(?:\/|$)/i.test(path) && el.matches("li[class*='ListItem__'][class*='listItem__']")) {
         const run = raw.trim().match(/^(completed successfully|failed|cancelled|skipped|in progress|queued): Run (\d+) of (.+)$/i);

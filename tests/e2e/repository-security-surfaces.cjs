@@ -33,6 +33,38 @@ function dependabotPage({ malware = false } = {}) {
   </main>`;
 }
 
+const openDependabotAlerts = `<main>
+  <div data-component="PageHeader.Description" id="dependency-check-time">Dependency files checked <time>7 минут назад</time></div>
+  <form><input type="search" value="is:open" id="dependabot-query"></form>
+  <a id="open-alerts-tab" href="${slug}/security/dependabot?q=is%3Aopen">Open <span class="Counter">0</span></a>
+  <a id="closed-alerts-tab" href="${slug}/security/dependabot?q=is%3Aclosed">Closed <span class="Counter">0</span></a>
+  <button id="package-filter" type="button">Package</button>
+  <button id="manifest-filter" type="button">Manifest</button>
+  <button id="dependabot-severity" type="button">Severity</button>
+  <div data-component="AnchoredOverlay" role="dialog">
+    <button role="option" id="package-name" type="button">Package</button>
+  </div>
+  <div data-component="Blankslate">
+    <div data-component="Blankslate.Heading" id="dependabot-empty">No open alerts</div>
+    <div data-component="Blankslate.Description" id="dependabot-empty-detail">There are no open Dependabot alerts for this repository.</div>
+  </div>
+</main>`;
+
+const codeScanning = `<main>
+  <form><input type="search" value="is:open branch:main" id="scanning-query"></form>
+  <button id="tool-filter" type="button">Tool</button>
+  <button id="rule-filter" type="button">Rule</button>
+  <button id="scanning-severity" type="button">Severity</button>
+  <div class="SelectMenu" role="menu">
+    <button role="menuitemradio" id="rule-identifier" type="button">Rule</button>
+  </div>
+  <div data-component="Blankslate">
+    <div data-component="Blankslate.Heading" id="scanning-empty">Keep up the good work!</div>
+    <div data-component="Blankslate.Description" id="scanning-empty-detail">All alerts are resolved.</div>
+  </div>
+  <p id="scanning-tip"><strong>ProTip!</strong> You can upload code scanning analyses from other third-party tools using GitHub Actions. <a href="https://docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/uploading-a-sarif-file-to-github">Learn more</a></p>
+</main>`;
+
 const secretPage = `<main>
   <aside data-component="NavList"><div data-component="NavList.GroupHeading" id="findings">Findings</div>
     <a id="malware-nav" href="${slug}/security/dependabot/malware">Malware</a>
@@ -75,7 +107,9 @@ async function testRepositorySecuritySurfaces(context, expectTranslated) {
     const pages = {
       "/security": overview,
       "/security/dependabot": dependabotPage(),
+      "/security/dependabot?q=is%3Aopen": openDependabotAlerts,
       "/security/dependabot/malware": dependabotPage({ malware: true }),
+      "/security/code-scanning": codeScanning,
       "/security/secret-scanning": secretPage,
       "/wiki": wiki,
       "/projects": projects
@@ -108,6 +142,34 @@ async function testRepositorySecuritySurfaces(context, expectTranslated) {
     await expectTranslated(page, "#alert-tip", "Подсказка! Используйте фильтр -has:patch для показа оповещений без исправления.");
     assert.equal(await page.locator("#alert-filter").textContent(), "-has:patch");
 
+    await page.goto(`${repo}/security/dependabot?q=is%3Aopen`, { waitUntil: "domcontentloaded" });
+    const dependabotLabels = {
+      "#dependency-check-time": "Файлы зависимостей проверены 7 минут назад",
+      "#open-alerts-tab": "Открытые 0",
+      "#closed-alerts-tab": "Закрытые 0",
+      "#package-filter": "Пакет",
+      "#manifest-filter": "Манифест",
+      "#dependabot-severity": "Уровень серьёзности",
+      "#dependabot-empty": "Нет открытых оповещений",
+      "#dependabot-empty-detail": "В этом репозитории нет открытых оповещений Dependabot."
+    };
+    for (const [selector, text] of Object.entries(dependabotLabels)) await expectTranslated(page, selector, text);
+    assert.equal(await page.locator("#dependabot-query").inputValue(), "is:open");
+    assert.equal(await page.locator("#package-name").textContent(), "Package");
+
+    await page.goto(`${repo}/security/code-scanning`, { waitUntil: "domcontentloaded" });
+    const scanningLabels = {
+      "#tool-filter": "Инструмент",
+      "#rule-filter": "Правило",
+      "#scanning-severity": "Уровень серьёзности",
+      "#scanning-empty": "Так держать!",
+      "#scanning-empty-detail": "Все оповещения закрыты.",
+      "#scanning-tip": "Подсказка! Через GitHub Actions можно загружать результаты сканирования кода из сторонних инструментов. Узнать больше"
+    };
+    for (const [selector, text] of Object.entries(scanningLabels)) await expectTranslated(page, selector, text);
+    assert.equal(await page.locator("#scanning-query").inputValue(), "is:open branch:main");
+    assert.equal(await page.locator("#rule-identifier").textContent(), "Rule");
+
     await page.goto(`${repo}/security/secret-scanning`, { waitUntil: "domcontentloaded" });
     const filters = {
       "#findings": "Обнаруженные проблемы",
@@ -125,6 +187,13 @@ async function testRepositorySecuritySurfaces(context, expectTranslated) {
     for (const [selector, text] of Object.entries(filters)) await expectTranslated(page, selector, text);
     await expectTranslated(page, "#secret-type", "Поиск по типам секретов", "placeholder");
     await expectTranslated(page, "#secret-provider", "Поиск по поставщикам", "aria-label");
+    await page.locator("#secret-type").evaluate((input) => {
+      input.parentElement.insertAdjacentHTML("beforeend", `<h2 id="secret-filter-heading">Filter by secret type</h2>
+        <p id="no-secret-types">No items available</p><button type="button" role="option" id="pattern-name">No items available</button>`);
+    });
+    await expectTranslated(page, "#secret-filter-heading", "Фильтр по типу секрета");
+    await expectTranslated(page, "#no-secret-types", "Нет доступных вариантов");
+    assert.equal(await page.locator("#pattern-name").textContent(), "No items available");
     assert.equal(await page.locator("#secret-query").inputValue(), "is:open");
     assert.equal(await page.locator("#authored").textContent(), "Repository content");
 

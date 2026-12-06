@@ -133,9 +133,19 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
       <div id="repos-sticky-header">
         <h2 id="metadata" data-testid="screen-reader-heading">File metadata and controls</h2>
         <ul id="file-mode" data-component="SegmentedControl" aria-label="File view"><li><button id="blame">Blame</button></li></ul>
+        <div class="react-blob-header-edit-and-raw-actions">
+          <div data-component="ButtonGroup"><div>
+            <button data-component="IconButton" aria-labelledby="edit-file-tip"><svg class="octicon octicon-pencil"></svg></button>
+            <span data-component="Tooltip" id="edit-file-tip" popover="auto">Edit file</span>
+          </div><div>
+            <button data-component="IconButton" aria-disabled="true" aria-labelledby="guest-edit-file-tip"><svg class="octicon octicon-pencil"></svg></button>
+            <span data-component="Tooltip" id="guest-edit-file-tip" popover="auto">You must be signed in to make or propose changes</span>
+          </div></div>
+        </div>
         <button data-testid="more-file-actions-button" title="More file actions"></button>
       </div>
-      <pre id="source-code">Blame</pre>`, [
+      <pre id="source-code">Blame</pre>
+      <article class="markdown-body" id="authored-edit-text">Edit file</article>`, [
       ["#file-lookup", "Перейти к файлу", "aria-label"],
       ["#file-lookup", "Перейти к файлу", "placeholder"],
       ["#file-lookup", "src/file.js", "value"],
@@ -144,7 +154,10 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
       ["#file-mode", "Режим просмотра файла", "aria-label"],
       ["#blame", "История строк"],
       ["[data-testid='more-file-actions-button']", "Дополнительные действия с файлом", "title"],
-      ["#source-code", "Blame"]
+      ["#edit-file-tip", "Редактировать файл"],
+      ["#guest-edit-file-tip", "Войдите, чтобы внести или предложить изменения"],
+      ["#source-code", "Blame"],
+      ["#authored-edit-text", "Edit file"]
     ]);
 
     await check("/commits/main/src/file.js", `

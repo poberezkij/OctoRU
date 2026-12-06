@@ -22,12 +22,14 @@ const { testRepositorySettingsModeration } = require("../tests/e2e/repository-se
 const { testRepositoryCopilotReview } = require("../tests/e2e/repository-copilot-review.cjs");
 const { testRepositoryCopilotSettings } = require("../tests/e2e/repository-copilot-settings.cjs");
 const { testRepositoryActionsSettings } = require("../tests/e2e/repository-actions-settings.cjs");
+const { testRepositoryActionsRunList } = require("../tests/e2e/actions-run-list.cjs");
 const { testRepositorySettingsPlanningPages } = require("../tests/e2e/repository-settings-planning-pages.cjs");
 const { testRepositoryAdvancedSecurity } = require("../tests/e2e/repository-advanced-security.cjs");
 const { testRepositorySecretsSettings } = require("../tests/e2e/repository-secrets-settings.cjs");
 const { testRepositoryDependencyGraph } = require("../tests/e2e/repository-dependency-graph.cjs");
 const { testRepositoryNetworkAndForks } = require("../tests/e2e/repository-forks.cjs");
 const { testRepositoryActionsMetrics } = require("../tests/e2e/repository-actions-metrics.cjs");
+const { testActionsFilters } = require("../tests/e2e/actions-filters.cjs");
 const { testRepositoryInsights } = require("../tests/e2e/repository-insights.cjs");
 const { testRepositorySecuritySurfaces } = require("../tests/e2e/repository-security-surfaces.cjs");
 const { testRepositoryIssueViews } = require("../tests/e2e/repository-issue-views.cjs");
@@ -576,8 +578,10 @@ async function runSmoke() {
     for (const test of [
       testRepositorySettingsPermissions, testRepositorySettingsDetails, testRepositorySettingsModeration,
       testRepositoryCopilotReview, testRepositoryCopilotSettings, testRepositoryActionsSettings,
+      testRepositoryActionsRunList,
       testRepositorySettingsPlanningPages, testRepositoryAdvancedSecurity, testRepositorySecretsSettings,
       testRepositoryDependencyGraph, testRepositoryNetworkAndForks, testRepositoryActionsMetrics,
+      testActionsFilters,
       testRepositoryInsights, testRepositorySecuritySurfaces, testRepositoryIssueViews,
       testRepositoryIssuesList, testRepositoryPullsList, testProfileActivity, testReleaseAndAchievements,
       testNotificationsInbox, testDashboardLocale, testDashboardFeedFilters,

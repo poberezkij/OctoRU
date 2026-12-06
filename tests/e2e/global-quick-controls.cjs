@@ -135,6 +135,8 @@ async function testGlobalQuickControls(context, expectTranslated) {
             <details class="js-reaction-popover-container"><summary id="reaction-button"></summary></details>
             <tool-tip id="reaction-tip" for="reaction-button" data-view-component="true">Add or remove reactions</tool-tip>
           </div>
+          <button data-component="IconButton" aria-describedby="react-reaction-tip"><svg class="octicon octicon-smiley"></svg></button>
+          <span id="react-reaction-tip" role="tooltip" popover="auto">Add or remove reactions</span>
           <div class="markdown-body">
             <p id="comment-text">Add or remove reactions</p>
             <button class="js-comment-header-reaction-button" id="authored-button"></button>
@@ -145,8 +147,28 @@ async function testGlobalQuickControls(context, expectTranslated) {
     }));
     await page.goto(issueUrl, { waitUntil: "domcontentloaded" });
     await expectTranslated(page, "#reaction-tip", "Добавить или убрать реакцию");
+    await expectTranslated(page, "#react-reaction-tip", "Добавить или убрать реакцию");
     assert.equal(await page.locator("#comment-text").textContent(), "Add or remove reactions");
     assert.equal(await page.locator("#authored-tip").textContent(), "Add or remove reactions");
+
+    const releaseUrl = `${url}/releases/tag/v1.0.0`;
+    await page.route(releaseUrl, (route) => route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: `<!doctype html><html lang="en"><body>
+        <div class="js-comment">
+          <div class="markdown-body" id="release-notes">Add or remove reactions</div>
+          <div class="comment-reactions">
+            <details class="js-reaction-popover-container">
+              <summary id="release-reaction-button"><svg class="octicon octicon-smiley"></svg></summary>
+            </details>
+            <tool-tip id="release-reaction-tip" for="release-reaction-button" data-view-component="true">Add or remove reactions</tool-tip>
+          </div>
+        </div>
+      </body></html>`
+    }));
+    await page.goto(releaseUrl, { waitUntil: "domcontentloaded" });
+    await expectTranslated(page, "#release-reaction-tip", "Добавить или убрать реакцию");
+    assert.equal(await page.locator("#release-notes").textContent(), "Add or remove reactions");
 
     const profileUrl = "https://github.com/fixture-owner?tab=repositories";
     await page.route(profileUrl, (route) => route.fulfill({

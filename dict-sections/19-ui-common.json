@@ -1,5 +1,7 @@
 {
   "Download": "Скачать",
+  "Edit file": "Редактировать файл",
+  "You must be signed in to make or propose changes": "Войдите, чтобы внести или предложить изменения",
   "// section": "",
   "// Auto-split from 00-overrides.json for maintainability.": "",
   "[repo_latest_commit] commits by": "Коммиты пользователя",
