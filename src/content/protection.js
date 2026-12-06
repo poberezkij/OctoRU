@@ -1025,9 +1025,16 @@
       return token === owner || token === repo || token === `${owner}/${repo}`;
     }
 
+    function isRepositoryAgentsTab(el) {
+      const link = el?.closest?.("a[data-tab-item='agents'][data-turbo-frame='repo-content-turbo-frame'][href]");
+      return link?.origin === location.origin && (link.matches("[role='menuitem']") ||
+        !!link.closest(":is(nav, [role='navigation']):is([aria-label='Repository' i], [aria-label='Репозиторий'])"));
+    }
+
     function isRepositoryIdentityText(raw, el) {
       const token = norm(raw);
       if (!token) return false;
+      if (token === "Agents" && isRepositoryAgentsTab(el)) return false;
 
       const currentPath = location.pathname;
       if (currentPath !== currentRepoPath) {
@@ -1264,7 +1271,7 @@
       return dashboardRoute.test(location.pathname);
     }
 
-    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardFeedOptions, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRepositoryDetailsUi, isRecentPushBanner, isLatestCommitIdentity, getLatestCommitSummary, isCommitHovercardAttribution, isRepositoryReleaseAction };
+    return { clearContextCaches, isBlacklistedElement, isAllowedUiContext, hasAllowedDescendant, isRepositoryIdentityText, isRepositoryCardUserContentContext, canTranslateOutsideUi, repositoryStatContainer, repositoryStatCount, isActionsMetricsPage, isRepositoryIssueListPage, isDashboardPage, isDashboardChangelog, dashboardChangelogEntry, dashboardReleaseCount, isDashboardFeedFilter, isDashboardPopularTitle, isDashboardFeedOptions, isDashboardWorkList, commentReactionTooltips, legacyDiffUiWithin, isRepositoryCodeMenu, isRepositoryDetailsUi, isRepositoryAgentsTab, isRecentPushBanner, isLatestCommitIdentity, getLatestCommitSummary, isCommitHovercardAttribution, isRepositoryReleaseAction };
   }
 
   const content = root.OctoRUContent ||= {};

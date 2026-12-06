@@ -2094,6 +2094,7 @@
   "Security alert severity level": "Уровень серьёзности оповещений безопасности",
   "Security analysis from GitHub for C, C++, C#, Go, Java, JavaScript, TypeScript, Python, Ruby, Kotlin and Swift developers": "Анализ безопасности GitHub для проектов на C, C++, C#, Go, Java, JavaScript, TypeScript, Python, Ruby, Kotlin и Swift",
   "Security and quality": "Безопасность и качество",
+  "[repo_tab] Agents": "Агенты",
   "Security features will be unavailable": "Функции безопасности будут недоступны",
   "Security overview": "Обзор безопасности",
   "Security policy": "Политика безопасности",

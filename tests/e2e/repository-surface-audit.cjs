@@ -20,13 +20,19 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
 
   try {
     await check("", `
+      <nav aria-label="Repository" data-variant="inset" data-overflow-mode="wrap">
+        <a id="repo-agents-tab" data-tab-item="agents" data-turbo-frame="repo-content-turbo-frame" href="/fixture-owner/interface-audit/agents">
+          <span data-component="text" data-content="Agents">Agents</span>
+        </a>
+        <a id="repo-agents-name" href="/fixture-owner/Agents">Agents</a>
+      </nav>
       <div class="sidebarSection__fixture">
         <a id="conduct" href="/fixture-owner/interface-audit#coc-ov-file"><span>Code of conduct</span></a>
         <a id="repo-report" href="/contact/report-content?report=repository"><span>Report repository</span></a>
         <a id="license" href="#MIT-1-ov-file"><span>MIT license</span></a>
         <button id="repo-details-trigger" data-telemetry-action="code_view.sidebar.open_edit_about_dialog" aria-label="Edit repository metadata"></button>
       </div>
-      <article class="markdown-body"><p id="project-content">Report repository</p></article>
+      <article class="markdown-body"><p id="project-content">Report repository</p><h3 id="authored-agents">Agents</h3></article>
       <div role="dialog" aria-labelledby="repo-details-title">
         <h2 id="repo-details-title">Edit repository details</h2>
         <div>
@@ -53,6 +59,9 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
       </div>
       <ul role="listbox" aria-labelledby="topicAutocompleteLabel"><li id="repo-topic-option" role="option">Releases</li></ul>
       <div role="dialog"><h2 id="other-dialog-title">Edit repository details</h2><label id="other-deployments">Deployments</label></div>`, [
+      ["#repo-agents-tab", "Агенты"],
+      ["#repo-agents-name", "Agents"],
+      ["#authored-agents", "Agents"],
       ["#conduct", "Кодекс поведения"],
       ["#repo-report", "Пожаловаться на репозиторий"],
       ["#license", "Лицензия MIT"],
@@ -78,6 +87,24 @@ async function testRepositorySurfaceAudit(context, expectTranslated) {
     assert.equal(await page.locator("#repo-deployments").isChecked(), false);
     await page.locator("#repo-description-counter").evaluate((counter) => { counter.firstChild.data = "21"; });
     await expectTranslated(page, "#repo-description-counter", "21 симв. до лимита");
+
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", `
+        <ul role="menu">
+          <li data-component="ActionList.Item">
+            <a id="repo-agents-overflow" role="menuitem" data-component="Link" data-tab-item="agents"
+              data-turbo-frame="repo-content-turbo-frame" href="/fixture-owner/interface-audit/agents">
+              <span data-component="ActionList.Item.Label">Agents</span>
+            </a>
+          </li>
+          <li role="menuitem" id="other-agents">Agents</li>
+        </ul>`);
+    });
+    await expectTranslated(page, "#repo-agents-overflow", "Агенты");
+    assert.equal(await page.locator("#other-agents").textContent(), "Agents");
+    for (const selector of ["#repo-agents-tab", "#repo-agents-overflow"]) {
+      assert.equal(await page.locator(selector).getAttribute("href"), "/fixture-owner/interface-audit/agents");
+    }
 
     await check("/tree/main/src", `
       <div id="repos-split-pane-content">

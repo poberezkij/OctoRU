@@ -134,6 +134,9 @@
     function translateAuditUi(raw, el, source) {
       const text = norm(raw);
       const path = location.pathname;
+      if (text === "Agents" && protection.isRepositoryAgentsTab(el)) {
+        return engine.lookupTranslation("[repo_tab] Agents");
+      }
       if (source === "text" && repositoryReleasesPath.test(path) && el.closest(emptyReleases)) {
         return engine.lookupTranslation("[releases_empty] " + text);
       }
