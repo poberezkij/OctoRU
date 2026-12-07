@@ -249,6 +249,16 @@
     function translateAuditUi(raw, el, source) {
       const text = norm(raw);
       const path = location.pathname;
+      if (source === "text" && text === "Joined" && el.matches(".h-card .vcard-detail:has(> svg.octicon-rocket) > span:has(> relative-time)")) {
+        return engine.lookupTranslation("[profile_registration] Joined");
+      }
+      if (source === "text" && /^\/[^/]+\/?$/.test(path) && el.matches("#user-starred-repos .blankslate > h3")) {
+        const emptyStars = text.match(/^([\w-]+) doesn't have any starred repositories yet(\.)?$/);
+        if (emptyStars) {
+          const label = engine.lookupTranslation("[profile_stars] doesn't have any starred repositories yet");
+          if (label) return `У ${emptyStars[1]} ${label}${emptyStars[2] || ""}`;
+        }
+      }
       const actionsFilterScope = protection.getActionsRunFilterScope(el);
       if (actionsFilterScope) {
         const localized = localizeActionsRunFilter(text, actionsFilterScope, engine);
