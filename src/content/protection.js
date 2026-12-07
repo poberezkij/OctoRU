@@ -59,6 +59,9 @@
   const publicProfile = /^\/[^/]+\/?$/i;
   const profileCounter = ".h-card a:is([href$='?tab=followers'], [href$='?tab=following'])";
   const profileTimeline = ".contribution-activity-listing";
+  const topicPage = /^\/topics\/[^/]+(?:\/|$)/i;
+  const topicRepositoryCard = "main article.color-shadow-small:has(h3 a.text-bold[href])";
+  const starListTrigger = "summary, button[aria-haspopup], .starring-container button";
   const primerTooltip = "tool-tip[for][data-view-component='true'], [data-component='Tooltip']";
   const anchoredTooltip = primerTooltip + ", [role='tooltip'][popover][id]";
   const quickControlTrigger = "a[href], button, summary, [role='button']";
@@ -739,8 +742,10 @@
         selectors: ["main article span.d-inline-block.float-sm-right"]
       },
       {
-        test: /^\/topics\/[^/]+(?:\/|$)/i,
-        selectors: ["main h2.h4.mb-2", "svg.octicon-people[aria-label]"]
+        test: topicPage,
+        selectors: ["main h2.h4.mb-2", "svg.octicon-people[aria-label]",
+          topicRepositoryCard + " ul.color-fg-muted > li:has(> relative-time)",
+          topicRepositoryCard + " :is(.starring-container, .BtnGroup) :is(summary, button[aria-haspopup])"]
       },
       {
         test: /^\/marketplace(?:\/|$)/i,
@@ -775,6 +780,13 @@
         test: publicProfile,
         selectors: [
           profileCounter,
+          ":is(.h-card, .user-profile-sticky-bar) .user-following-container :is(a.btn, button, input[type='submit'])",
+          ".h-card .vcard-detail:has(> svg.octicon-rocket) > span:has(> relative-time)",
+          "#user-profile-frame :is(#user-projects-list, .user-projects-list) .blankslate-heading",
+          "#user-profile-frame :is(#package-results, .package-results) .container-lg > .text-center > p.color-fg-muted",
+          "#user-profile-frame .package-grid .Box:has(a[href^='https://docs.github.com/packages/working-with-a-github-packages-registry/']) p.color-fg-muted",
+          "#user-starred-repos :is(.blankslate > h3, .f6.color-fg-muted:has(> relative-time))",
+          ":is(#user-repositories-list, #user-starred-repos) .starring-container :is(summary, button)",
           "[data-achievement-slug]",
           ".ContributionCalendar-label",
           ".d-flex:has(> [id^='contribution-graph-legend-level-']) > span",
@@ -1002,10 +1014,13 @@
         !trigger.closest(commentContent);
     }
 
-    function isProfileStarListControl(trigger) {
-      return publicProfile.test(location.pathname) && new URLSearchParams(location.search).get("tab") === "repositories" &&
-        trigger.matches("summary, button[aria-haspopup], .starring-container button") &&
-        !!trigger.closest("#user-repositories-list");
+    function isStarListControl(trigger) {
+      if (!trigger?.matches(starListTrigger) || trigger.closest(commentContent)) return false;
+      const path = location.pathname;
+      if (publicProfile.test(path)) return !!trigger.closest("#user-repositories-list, #user-starred-repos");
+      if (topicPage.test(path)) return !!trigger.closest(topicRepositoryCard) && !!trigger.closest(".starring-container, .BtnGroup");
+      return repositoryCode.test(path) && !!trigger.closest(repositoryActions) &&
+        (trigger.matches("[data-testid='star-dropdown-button']") || !!trigger.closest(".starring-container"));
     }
 
     function isDashboardFeedOptionsTrigger(trigger) {
@@ -1022,7 +1037,7 @@
     function isQuickControlTrigger(trigger) {
       return !!trigger?.matches(quickControlTrigger) && (isCommentReactionControl(trigger) ||
         (!isBlacklistedElement(trigger) && (isDashboardWorkControl(trigger) || isDashboardFeedOptionsTrigger(trigger) ||
-          isProfileStarListControl(trigger) || isWorkListViewTrigger(trigger) || isRepositoryFileEditTrigger(trigger) ||
+          isStarListControl(trigger) || isWorkListViewTrigger(trigger) || isRepositoryFileEditTrigger(trigger) ||
           isRepositoryCodespacesControl(trigger) || isReleaseActionTrigger(trigger) || !!trigger.closest(globalNavigation) ||
           (repositoryCode.test(location.pathname) && !!trigger.closest(repositoryActions)))));
     }
@@ -1051,7 +1066,7 @@
       if (!tooltip) return false;
       if (tooltip.matches(primerTooltip)) return hasTooltipTrigger(tooltip, isQuickControlTrigger);
       return hasTooltipTrigger(tooltip, (trigger) =>
-        isWorkListViewTrigger(trigger) || isCommentReactionControl(trigger) || isRepositoryFileEditTrigger(trigger));
+        isWorkListViewTrigger(trigger) || isCommentReactionControl(trigger) || isRepositoryFileEditTrigger(trigger) || isStarListControl(trigger));
     }
 
     function isWorkListViewControl(el) {

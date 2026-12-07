@@ -30,6 +30,23 @@ const pages = [
     protectedText: [["#authored", "Chat"]]
   },
   {
+    path: "/topics/localization",
+    html: `<article class="border rounded color-shadow-small">
+      <h3><a href="/example">example</a> / <a class="text-bold" href="/example/localization">localization</a></h3>
+      <div class="starring-container BtnGroup"><details><summary id="topic-star" title="Add this repository to a list" aria-describedby="topic-star-tooltip"></summary></details></div>
+      <span role="tooltip" popover="auto" id="topic-star-tooltip">Add this repository to a list</span>
+      <p id="authored" itemprop="description">Updated</p>
+      <ul class="color-fg-muted"><li id="updated">Updated <relative-time datetime="2026-12-06T18:00:00Z">час назад</relative-time></li></ul>
+    </article>
+    <button aria-describedby="unrelated-tooltip"></button><span role="tooltip" popover="auto" id="unrelated-tooltip">Add this repository to a list</span>`,
+    translations: [
+      ["#updated", "Обновлено час назад"],
+      ["#topic-star", "Добавить этот репозиторий в список", "title"],
+      ["#topic-star-tooltip", "Добавить этот репозиторий в список"]
+    ],
+    protectedText: [["#authored", "Updated"], ["#unrelated-tooltip", "Add this repository to a list"]]
+  },
+  {
     path: "/marketplace?type=actions",
     html: `<aside id="sidebar" aria-label="Marketplace categories" class="sidebar__fixture">
       <nav id="sidebar-nav" data-component="Sidebar.Main" aria-label="Marketplace navigation">
