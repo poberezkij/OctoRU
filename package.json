@@ -43,6 +43,6 @@
     "release:prepare": "node scripts/release-prepare.js"
   },
   "devDependencies": {
-    "playwright": "^1.65.2"
+    "playwright": "^1.66.0"
   }
 }
