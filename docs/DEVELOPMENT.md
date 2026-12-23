@@ -67,7 +67,7 @@ node scripts/benchmark-background.js ../OctoRU-v2-baseline
 
 ## Подготовка релиза
 
-1. Заполните `RELEASE_NOTES_v<версия>.md` и внесите запись в [`CHANGELOG.md`](../CHANGELOG.md).
+1. Заполните `docs/releases/v<версия>.md` и внесите запись в [`CHANGELOG.md`](../CHANGELOG.md).
 2. Выполните `npm run release:prepare -- <версия>`. Команда синхронизирует манифест, пакет и lockfile, запускает тесты и готовит ZIP.
 3. Проверьте изменения и содержимое `dist/OctoRU-v<версия>.zip`.
 4. Опубликуйте тег `v<версия>` на принятом в основную ветку коммите. [Релизный workflow](../.github/workflows/release.yml) сверит тег и версию, протестирует ZIP и опубликует архив, файл SHA‑256 и копию `OctoRU.zip` для прямого скачивания.

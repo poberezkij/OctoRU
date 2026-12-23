@@ -94,7 +94,9 @@ function runNpm(args, cwd) {
 }
 
 function ensureReleaseNotes(rootDir, version) {
-  const notesPath = path.resolve(rootDir, `RELEASE_NOTES_v${version}.md`);
+  const notesDir = path.join(rootDir, "docs", "releases");
+  fs.mkdirSync(notesDir, { recursive: true });
+  const notesPath = path.join(notesDir, `v${version}.md`);
   if (fs.existsSync(notesPath)) return;
   const body = [
     `# OctoRU v${version}`,
@@ -111,7 +113,7 @@ function ensureReleaseNotes(rootDir, version) {
     ""
   ].join("\n");
   fs.writeFileSync(notesPath, body, "utf8");
-  info(`Created release notes: RELEASE_NOTES_v${version}.md`);
+  info(`Created release notes: docs/releases/v${version}.md`);
 }
 
 function main() {
