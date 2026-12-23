@@ -8,6 +8,7 @@ import {
 } from './constants.mjs';
 import { normalizeTranslationsDict, prepareDictionaryUpdate } from './dictionary.mjs';
 import { broadcastToGitHubTabs, setBadge } from './github.mjs';
+import { HISTORY_KEY, historyAfter } from './history.mjs';
 import { storageGet, storageRemove, storageSet } from './storage.mjs';
 import { isRecord } from './validation.mjs';
 
@@ -68,10 +69,13 @@ export async function migrateSettings() {
   });
 }
 
-export async function saveSettings(patch, customTranslations) {
+export async function saveSettings(patch, customTranslations, discardHistory = false) {
   const existing = await readSettings();
   const next = { ...existing, ...patch };
   const dictionary = customTranslations === undefined ? null : await prepareDictionaryUpdate(customTranslations);
+  if (dictionary) {
+    dictionary[HISTORY_KEY] = discardHistory ? [] : await historyAfter(dictionary[LOCAL_USER_CUSTOM_DICT_KEY]);
+  }
   const settingsChanged = SETTING_KEYS.some((key) => existing[key] !== next[key]);
   if (settingsChanged) await storageSet('sync', { [SYNC_SETTINGS_KEY]: next });
   try {

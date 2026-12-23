@@ -329,8 +329,8 @@ test('inline editor requires a menu gesture on the right tab and accepts only on
   assert.equal(await beginEdit('Sign in', { ...content, url: 'https://other.invalid' }), undefined);
   assert.equal(await beginEdit('__proto__'), undefined);
   assert.equal(await beginEdit('constructor'), undefined);
-  const { token, canReset } = await beginEdit('Sign in');
-  assert.equal(canReset, false);
+  const { token, general } = await beginEdit('Sign in');
+  assert.equal(general, null);
   const command = { token, action: 'save', value: ' Войти в профиль ' };
   assert.equal((await send('ghruInlineEdit', command, ui)).error, 'forbidden_message');
   assert.equal((await send('ghruInlineEdit', command, { ...content, tab: { id: 2 } })).status, 'expired');
@@ -356,7 +356,7 @@ test('inline edits merge different keys, reject stale writes, and cancel without
   assert.deepEqual(result.map((r) => r.status), ['saved', 'saved']);
   const c = await beginEdit('Profile');
   const d = await beginEdit('Profile', other);
-  assert.equal(c.canReset, true);
+  assert.equal(c.general, 'Мой профиль');
   assert.equal((await save(c, content, 'Учётная запись')).status, 'saved');
   assert.equal((await save(d, other, 'Устаревший текст')).status, 'conflict');
   assert.equal((await send('ghruSaveSettings', { previousTranslations: {}, customTranslations: {} })).ok, false);
@@ -365,4 +365,66 @@ test('inline edits merge different keys, reject stale writes, and cancel without
   Object.values(mock.records.session)[0].expires = 0;
   assert.equal((await save(e, content, 'Просрочено')).status, 'expired');
   assert.deepEqual((await send('ghruGetSettings')).customTranslations, { Profile: 'Учётная запись', 'Sign in': 'Вход' });
+});
+
+test('scoped overrides follow the active route and cannot change unrelated sections', async () => {
+  const cases = {
+    'github.com/a/b/issues/10': 'issues', 'github.com/a/b/pull/42/files': 'pr',
+    'github.com/a/b/actions/runs/99': 'actions', 'github.com/a/b/settings': 'settings',
+    'github.com/settings/profile': 'settings', 'github.com/a/b': 'repo',
+    'github.com/a/b/releases/tag/test': 'releases', 'github.com/orgs/a/projects/2': 'projects',
+    'github.com/notifications': 'notifications', 'gist.github.com/a/abc': 'gist'
+  };
+  for (const [address, expected] of Object.entries(cases)) {
+    assert.equal(globalThis.OctoRUScopes.section(new URL('https://' + address)), expected);
+  }
+  await send('ghruSaveSettings', { customTranslations: { Profile: 'Профиль' } });
+  const a = await beginEdit('Profile');
+  const action = { token: a.token, action: 'save', scope: 'section', value: 'Мои данные' };
+  const moved = { ...content, tab: { id: 1, url: 'https://github.com/team/project/issues' } };
+  assert.equal((await send('ghruInlineEdit', action, moved)).status, 'expired');
+  const b = await beginEdit('Profile');
+  action.token = b.token;
+  assert.equal((await send('ghruInlineEdit', { ...action, scope: 'pr' }, content)).error, 'invalid_message');
+  assert.equal((await send('ghruInlineEdit', action, content)).status, 'saved');
+  assert.deepEqual((await send('ghruGetSettings')).customTranslations, {
+    Profile: 'Профиль', '[settings] Profile': 'Мои данные'
+  });
+  const c = await beginEdit('Profile');
+  assert.equal(c.local, 'Мои данные');
+  assert.equal((await send('ghruInlineEdit', { action: 'reset', token: c.token, scope: 'section' }, content)).status, 'saved');
+  assert.deepEqual((await send('ghruGetSettings')).customTranslations, { Profile: 'Профиль' });
+});
+
+test('history is local to the UI, atomic, bounded, and reversible without overwriting other entries', async () => {
+  for (const command of ['ghruGetHistory', 'ghruRestoreTranslation', 'ghruClearHistory']) {
+    assert.equal((await send(command, {}, content)).error, 'forbidden_message');
+  }
+  const save = (customTranslations) => send('ghruSaveSettings', { customTranslations });
+  await save({ Profile: 'Первый' });
+  await save({ Profile: 'Второй' });
+  const { entries } = await send('ghruGetHistory');
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].before, 'Первый');
+  assert.equal(entries[0].after, 'Второй');
+  await save({ Profile: 'Второй' });
+  assert.equal((await send('ghruGetHistory')).entries.length, 2);
+  mock.failures.push('local.set');
+  assert.equal((await save({ Profile: 'Ошибка' })).ok, false);
+  assert.deepEqual((await send('ghruGetHistory')).entries, entries);
+  const { id, current } = entries[0];
+  await save({ Profile: 'Третий', Other: 'Другое' });
+  assert.equal((await send('ghruRestoreTranslation', { id, current })).ok, false);
+  assert.equal((await send('ghruRestoreTranslation', { id, current: 'Третий' })).ok, true);
+  assert.deepEqual((await send('ghruGetSettings')).customTranslations, { Profile: 'Первый', Other: 'Другое' });
+  const latest = (await send('ghruGetHistory')).entries[0];
+  assert.equal(latest.before, 'Третий');
+  assert.equal(latest.after, 'Первый');
+  await save(Object.fromEntries(Array.from({ length: 120 }, (_, i) => ['Key ' + i, 'Запись ' + i])));
+  assert.equal((await send('ghruGetHistory')).entries.length, 100);
+  await send('ghruClearHistory');
+  assert.deepEqual((await send('ghruGetHistory')).entries, []);
+  assert.equal(Object.keys((await send('ghruGetSettings')).customTranslations).length, 120);
+  await send('ghruSaveSettings', { customTranslations: {}, discardHistory: true });
+  assert.deepEqual((await send('ghruGetHistory')).entries, []);
 });

@@ -134,6 +134,15 @@
             <button class="button" id="persistBundled" type="button" data-advanced hidden>Обновить локальную копию</button>
           </div>
         </section>
+        <section class="card" aria-labelledby="historyTitle">
+          <div class="section-bar">
+            <h2 tabindex="-1" id="historyTitle">История правок</h2>
+            <button type="button" class="button danger" id="clearEdits" hidden>Очистить историю</button>
+          </div>
+          <p class="muted small" id="historyInfo" role="status">Загрузка…</p>
+          <ol id="editHistory" class="edit-history" hidden></ol>
+          <button type="button" class="button" id="moreEdits" hidden>Показать ещё</button>
+        </section>
       </section>
 
       <section class="stack" data-page="custom" aria-labelledby="customTitle" hidden>
@@ -144,7 +153,7 @@
             <legend class="visually-hidden">Пользовательский словарь</legend>
             <div class="field">
               <label for="customTranslations">Пары переводов</label>
-              <p class="muted small" id="customExample">Пример записи <code>{ "Compare": "Сравнить" }</code></p>
+              <p class="muted small" id="customExample">Пример записи <code>{ "Compare": "Сравнить", "[issues] Open": "Открытые" }</code></p>
               <textarea class="control" aria-describedby="customExample customDraftStatus" id="customTranslations" spellcheck="false"></textarea>
               <p class="muted small" role="status" id="customDraftStatus"></p>
             </div>

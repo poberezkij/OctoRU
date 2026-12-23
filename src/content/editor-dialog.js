@@ -2,29 +2,26 @@
   "use strict";
 
   const styles = `
-    :host { all: initial; }
     dialog {
-      color-scheme: light dark;
-      --panel: #fff; --text: #20212b; --muted: #606372; --line: #e1e2e8; --border: #858795;
-      --accent: #4947c7; --on-accent: white; --hover: #3a38ae; --danger: #ac2d38; --inset: #f0f1f5;
       box-sizing: border-box; inline-size: min(440px, 100vw - 24px); max-inline-size: none;
       max-block-size: calc(100dvh - 24px); padding: clamp(16px, 5vw, 24px); margin: auto;
-      background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px;
-      font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-      overflow-wrap: anywhere; text-align: left;
     }
-    @media (prefers-color-scheme: dark) {
-      dialog {
-        --panel: #222328; --text: #f4f4f8; --muted: #b2b4c1; --line: #373941; --border: #858998;
-        --accent: #b0afff; --on-accent: #1c1c50; --hover: #c8c8ff; --danger: #ffabb1; --inset: #2e3037;
-      }
+    .scope { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+    select {
+      flex: 1; min-width: 0; font: inherit; font-size: .875em; color: inherit;
+      padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
+    }
+    @media (max-width: 380px) {
+      .scope { display: grid; gap: 4px; }
+      select { width: 100%; }
     }
     dialog::backdrop { background: rgb(10 13 24 / 46%); }
     h2 { font-size: 1.25em; line-height: 1.3; margin: 0 0 20px; font-weight: 650; }
     p { margin: 0; }
     .caption, .hint, .error, label, button { font-size: .875em; }
     .caption, .hint { color: var(--muted); }
-    .source { margin: 4px 0 16px; max-height: 24vh; overflow: auto; }
+    .original { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; }
+    .source { max-height: 20vh; overflow: auto; }
     label { display: block; font-weight: 600; }
     textarea {
       display: block; box-sizing: border-box; width: 100%; margin: 8px 0; resize: vertical;
@@ -50,11 +47,21 @@
       .reset { flex-basis: 100%; }
       button { flex: 1 1 auto; }
     }
+    @media (max-height: 520px) {
+      dialog { padding: 12px 16px; }
+      h2, .original, .scope { margin-bottom: 8px; }
+      .actions { margin-top: 12px; }
+      .hint { font-size: .8125em; }
+    }
     @media (max-height: 410px) {
       dialog { padding: 12px 16px; }
-      h2, .source { margin-bottom: 8px; }
+      h2, .original { margin-bottom: 4px; }
+      textarea { height: 56px; }
       textarea { margin-block: 4px; min-height: 56px; padding-block: 4px; }
-      .actions { margin-top: 12px; }
+      .actions { margin-top: 8px; }
+      .scope { margin-bottom: 4px; }
+      .hint { font-size: .8125em; }
+      .hint + .hint { margin-top: 0; }
     }
     @media (forced-colors: active) {
       dialog, button, .primary, .reset { border-color: ButtonText; }
@@ -63,24 +70,7 @@
   `;
 
   function showEditorDialog({ entry, notice, submit, onClose }) {
-    const host = document.createElement("div");
-    host.setAttribute("data-no-translate", "");
-    host.translate = false;
-    host.lang = "ru";
-    host.dir = "ltr";
-    const shadow = host.attachShadow({ mode: "closed" });
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(styles);
-    shadow.adoptedStyleSheets = [sheet];
-
-    function add(parent, name, text, className) {
-      const node = document.createElement(name);
-      if (text) node.textContent = text;
-      if (className) node.className = className;
-      parent.append(node);
-      return node;
-    }
-
+    const { host, shadow, add } = root.OctoRUContent.createOverlay(styles);
     const dialog = add(shadow, "dialog");
     add(dialog, "h2", entry ? "Изменить перевод" : "Перевод недоступен").id = "heading";
     dialog.setAttribute("aria-labelledby", "heading");
@@ -95,35 +85,64 @@
     }
 
     if (entry) {
-      add(dialog, "p", "Оригинал", "caption");
-      const source = add(dialog, "p", entry.key, "source");
+      const original = add(dialog, "div", "", "original");
+      add(original, "span", "Оригинал", "caption");
+      const source = add(original, "p", entry.key, "source");
       source.id = "source";
       source.lang = "en";
+      const scopeRow = add(dialog, "div", "", "scope");
+      add(scopeRow, "label", "Применять").htmlFor = "scope";
+      const scope = add(scopeRow, "select");
+      scope.id = "scope";
+      add(scope, "option", "Во всех разделах").value = "global";
+      add(scope, "option", "Раздел · " + entry.sectionName).value = "section";
+      const drafts = {
+        global: entry.general ?? (entry.local === null ? entry.translation : ""),
+        section: entry.local ?? entry.translation
+      };
+      let active = entry.local === null ? "global" : "section";
+      scope.value = active;
       add(dialog, "label", "Ваш перевод").htmlFor = "translation";
       input = add(dialog, "textarea");
       input.id = "translation";
-      input.value = entry.translation;
+      input.value = drafts[active];
       input.rows = 2;
       input.spellcheck = false;
       input.autofocus = true;
       input.setAttribute("aria-describedby", "source format hint error");
       add(dialog, "p", "Одна строка до 500 знаков. Ctrl+Enter — сохранить.", "hint").id = "format";
-      add(dialog, "p", "Для всех таких надписей на GitHub и Gist в этом браузере.", "hint").id = "hint";
+      const hint = add(dialog, "p", "", "hint");
+      hint.id = "hint";
       const error = add(dialog, "p", "", "error");
       error.id = "error";
       error.setAttribute("role", "alert");
       const feedback = add(dialog, "p", "", "hint");
       feedback.setAttribute("role", "status");
       const actions = add(dialog, "div", "", "actions");
-      if (entry.canReset) {
-        const reset = add(actions, "button", "Сбросить", "reset");
+      const reset = add(actions, "button", "Сбросить", "reset");
+      function showScope() {
+        const local = active === "section";
+        reset.hidden = (local ? entry.local : entry.general) === null;
+        hint.textContent = local ? "Только в разделе «" + entry.sectionName + "»." :
+          "Вариант для раздела важнее общего перевода.";
+      }
+      showScope();
+      scope.onchange = () => {
+        drafts[active] = input.value;
+        active = scope.value;
+        input.value = drafts[active];
+        error.textContent = "";
+        input.removeAttribute("aria-invalid");
+        showScope();
+      };
+      if (entry.general !== null || entry.local !== null) {
         reset.title = "Удалить свой перевод этой надписи";
         confirmation = add(shadow, "dialog");
         confirmation.setAttribute("aria-labelledby", "reset-heading");
         confirmation.setAttribute("aria-describedby", "reset-info");
         add(confirmation, "h2", "Сбросить перевод?").id = "reset-heading";
-        add(confirmation, "p", "Ваш перевод надписи «" + entry.key +
-          "» исчезнет из личного словаря. OctoRU вернёт обычный вариант на GitHub и Gist.").id = "reset-info";
+        const resetInfo = add(confirmation, "p");
+        resetInfo.id = "reset-info";
         const buttons = add(confirmation, "div", "", "actions");
         const cancel = add(buttons, "button", "Отмена");
         cancel.autofocus = true;
@@ -133,6 +152,8 @@
           void apply("reset");
         };
         reset.onclick = () => {
+          const where = active === "section" ? "для раздела «" + entry.sectionName + "»" : "для всех разделов";
+          resetInfo.textContent = "Удалить перевод «" + entry.key + "» " + where + "? Остальные записи сохранятся.";
           if (!busy) confirmation.showModal();
         };
       }
@@ -151,10 +172,12 @@
           return;
         }
         busy = true;
+        scope.disabled = true;
         input.readOnly = true;
         for (const button of actions.children) button.setAttribute("aria-disabled", "true");
         feedback.textContent = action === "reset" ? "Сбрасываем перевод…" : "Сохраняем перевод…";
-        const status = await submit(action, value);
+        const status = await submit(action, value, active);
+        scope.disabled = false;
         busy = false;
         input.readOnly = false;
         for (const button of actions.children) button.removeAttribute("aria-disabled");

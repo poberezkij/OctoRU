@@ -73,8 +73,11 @@
   }
 
   const editor = api.createInlineEditor({ dom, getSettings, protection, bgSend });
+  const lookup = api.createPageLookup({
+    dom, protection, enabled: () => settings.enabled && !editor.isOpen() && !original.active()
+  });
   const original = api.createOriginalPreview({
-    enabled: () => settings.enabled && !editor.isOpen(),
+    enabled: () => settings.enabled && !editor.isOpen() && !lookup.searching(),
     show() {
       scheduler.stop();
       relativeTime.stop();
@@ -92,7 +95,10 @@
   }
 
   function refreshPage() {
-    if (currentPath !== location.pathname) editor.dismiss();
+    if (currentPath !== location.pathname) {
+      editor.dismiss();
+      lookup.dismiss();
+    }
     if (!settings.enabled || original.active()) return;
     if (currentPath !== location.pathname) {
       currentPath = location.pathname;
@@ -112,6 +118,7 @@
     collector.clear();
     dom.revertSubtree(getBody());
     settings = getSettingsFromResponse(response);
+    lookup.dismiss();
     if (!settings.enabled) editor.dismiss();
     engine.configure(settings);
     start();
@@ -167,10 +174,12 @@
     chrome.runtime.onMessage.addListener(dispatch);
     editor.listen();
     original.listen();
+    lookup.listen();
     api.attachSpaHooks(refreshPage);
     window.addEventListener("pagehide", () => {
       editor.dismiss();
       original.clear();
+      lookup.dismiss();
       scheduler.stop();
       relativeTime.stop();
       collector.clear();

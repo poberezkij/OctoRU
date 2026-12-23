@@ -3,6 +3,7 @@ import {
   byId, callBackground, copyText, disableUntilReady, downloadFile, formatDate, formatNumber,
   prettyJson, readJsonFile, renderEnabled, text, validateBackup, validateDictionary, writeStatus
 } from "./client.mjs";
+import { createHistory } from "./history.mjs";
 import { createNavigation } from "./navigation.mjs";
 import {
   formatCoverageReport, formatUntranslatedReport, renderAuditHistory, renderCollectorDebug,
@@ -178,10 +179,16 @@ async function updateAudit() {
   }
 }
 
+const historyPanel = createHistory({
+  confirmAction, notify, notifyError,
+  hasDraft: () => dictionaryInput.value !== savedDraft
+});
+
 const navigation = createNavigation((page) => {
   clearTimeout(auditPoll);
   clearTimeout(statusTimer);
   writeStatus(status, "");
+  if (page === "dictionary") void historyPanel.refresh();
   if (page === "coverage") void loadCoverage().catch(notifyError);
   if (page === "audit") void Promise.all([updateAudit(), loadUntranslated()]).catch(notifyError);
   if (page === "diagnostics" && storedSettings?.adminMode) void loadCollectorDebug().catch(notifyError);
@@ -313,7 +320,7 @@ bindFile("importDictionary", "dictionaryFile", async (data) => {
 });
 bindAction("exportDictionary", () => downloadFile("OctoRU-translations.json", prettyJson(parseDictionary())));
 bindAction("clearDictionary", async () => {
-  if (!await confirmAction("Удалить все сохранённые пользовательские переводы и очистить редактор?", "Очистить")) return;
+  if (!await confirmAction("Удалить все свои переводы и очистить редактор? Последние правки останутся в истории словаря.", "Очистить")) return;
   await saveDictionary({});
   notify("Пользовательский словарь очищен");
 });
@@ -399,9 +406,9 @@ bindFile("restoreBackup", "backupFile", async (data) => {
   notify("Резервная копия восстановлена");
 });
 bindAction("reset", async () => {
-  if (!await confirmAction("Вернуть настройки перевода к исходным значениям и удалить пользовательские переводы?", "Сбросить")) return;
+  if (!await confirmAction("Вернуть настройки перевода к исходным значениям и удалить пользовательские переводы вместе с историей правок?", "Сбросить")) return;
   const { enabled, ...settings } = DEFAULT_SETTINGS;
-  await callBackground("ghruSaveSettings", { settings, customTranslations: {} });
+  await callBackground("ghruSaveSettings", { settings, customTranslations: {}, discardHistory: true });
   await Promise.all([loadSettings(), refreshDashboard()]);
   notify("Настройки сброшены");
 });

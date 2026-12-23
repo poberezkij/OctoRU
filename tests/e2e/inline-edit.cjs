@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { testLookup, testScopes } = require("./lookup.cjs");
 
 const fixture = `<!doctype html><html lang="en"><title>OctoRU</title>
 <style>
@@ -54,7 +55,7 @@ async function testInlineEdit({ context, worker, options, capture, verifyText, s
       const { menuId, openEditor } = await import("./src/background/inline-edit.mjs");
       const [tab] = await chrome.tabs.query({ url });
       await openEditor({ menuItemId: menuId, frameId: 0, pageUrl: url }, tab);
-    }, url);
+    }, page.url());
     await page.locator(marker).waitFor({ state: "attached" });
     assert.ok(await page.evaluate(() => document.activeElement.hasAttribute("data-no-translate")));
   };
@@ -62,6 +63,7 @@ async function testInlineEdit({ context, worker, options, capture, verifyText, s
   await verifyText(page, "#pulls", "Запросы на слияние");
   assert.ok(await worker.evaluate(() => chrome.contextMenus.onClicked.hasListeners()));
   await worker.evaluate(() => chrome.contextMenus.update("octoru-edit-translation", { enabled: true }));
+  await testLookup({ page, control, marker, waitClosed, capture, accessible, verifyText });
   await capture(page, "before-editor-light");
   await page.setViewportSize({ width: 320, height: 480 });
   await capture(page, "before-editor-light-narrow");
@@ -161,6 +163,7 @@ async function testInlineEdit({ context, worker, options, capture, verifyText, s
   assert.deepEqual((await send(options, "ghruGetSettings")).customTranslations, {});
   await verifyText(gist, "#pulls", "Запросы на слияние");
   await gist.close();
+  await testScopes({ page, options, open, control, capture, send, accessible, waitClosed, verifyText });
   for (const selector of ["#readme", "#code", "#comment"]) {
     await verifyText(page, selector, "Settings");
     await open(selector);
@@ -187,6 +190,8 @@ async function testInlineEdit({ context, worker, options, capture, verifyText, s
   await options.evaluate(() => chrome.runtime.sendMessage({ type: "ghruToggleEnabled", enabled: false }));
   await page.keyboard.up("Alt");
   await verifyText(page, "#pulls", "Pull requests");
+  await control("Alt+k");
+  assert.equal(await page.locator(marker).count(), 0, "Disabled translation also disables lookup");
   await page.close();
   console.log("OK: Alt preview, edits, reset, persistence, keyboard and protected content");
 }

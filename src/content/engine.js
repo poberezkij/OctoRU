@@ -182,6 +182,18 @@
       return value;
     }
 
+    let overridePath;
+    let scope;
+    function exactOverride(raw) {
+      if (!overrides.size) return;
+      if (overridePath !== root.location?.pathname) {
+        overridePath = root.location.pathname;
+        scope = root.OctoRUScopes.section(root.location);
+      }
+      const key = norm(raw);
+      return (scope && overrides.get(root.OctoRUScopes.scopedKey(scope, key))) || overrides.get(key);
+    }
+
     function lookupExact(key, section) {
       for (const candidate of buildContextLookupCandidates(key, section)) {
         const exact = translations.get(candidate) || translationsCI.get(candidate.toLowerCase()) || null;
@@ -236,7 +248,7 @@
       return { base, translation: `${leading}${rendered}${trailing}` };
     }
 
-    return { configure, analyzeText, lookupTranslation, exactOverride: (raw) => overrides.size ? overrides.get(norm(raw)) : undefined };
+    return { configure, analyzeText, lookupTranslation, exactOverride };
   }
 
   const content = root.OctoRUContent ||= {};
