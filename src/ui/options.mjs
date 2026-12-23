@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from "../shared/settings.mjs";
 import {
   byId, callBackground, copyText, disableUntilReady, downloadFile, formatDate, formatNumber,
   prettyJson, readJsonFile, renderEnabled, text, validateBackup, validateDictionary, writeStatus
@@ -8,16 +9,6 @@ import {
   renderCoverage, renderCoverageSummary, renderUntranslated
 } from "./analytics.mjs";
 
-const DEFAULTS = {
-  enabled: true,
-  translateAttributes: true,
-  glossaryMode: false,
-  collectUntranslated: false,
-  strictUiOnlyMode: true,
-  collectorRelaxedMode: false,
-  debugCollector: false,
-  adminMode: false
-};
 const translationFields = ["translateAttributes", "strictUiOnlyMode"];
 const collectorFields = ["collectUntranslated", "collectorRelaxedMode", "debugCollector"];
 const version = chrome.runtime.getManifest().version;
@@ -82,7 +73,7 @@ function showSettings() {
 }
 
 function fillSettings(settings, dictionary) {
-  storedSettings = { ...DEFAULTS, ...settings };
+  storedSettings = { ...DEFAULT_SETTINGS, ...settings };
   for (const key of [...translationFields, ...collectorFields]) byId(key).checked = storedSettings[key];
   savedDraft = prettyJson(dictionary || {});
   dictionaryInput.value = savedDraft;
@@ -398,7 +389,7 @@ bindFile("restoreBackup", "backupFile", async (data) => {
 });
 bindAction("reset", async () => {
   if (!await confirmAction("Вернуть настройки перевода к исходным значениям и удалить пользовательские переводы?", "Сбросить")) return;
-  const { enabled, ...settings } = DEFAULTS;
+  const { enabled, ...settings } = DEFAULT_SETTINGS;
   await callBackground("ghruSaveSettings", { settings, customTranslations: {} });
   await Promise.all([loadSettings(), refreshDashboard()]);
   notify("Настройки сброшены");

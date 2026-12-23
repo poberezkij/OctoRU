@@ -41,6 +41,8 @@
 | Настройки и безопасность | Секции `10-*`, `11-*`, `12-*`, `14-*` в [`dictionary/sections/`](../dictionary/sections/) |
 | Первая секция сборки, сейчас пустая | [`00-overrides.json`](../dictionary/sections/00-overrides.json) |
 
+Правьте файлы в [dictionary/sections](../dictionary/sections/). Команда `npm run dict:build` обновляет [dictionary/generated](../dictionary/generated/) и [журнал словаря](../dictionary/CHANGELOG.md). В ZIP входят только три сгенерированных файла словаря. [Эталонные данные](../dictionary/baselines/) нужны для контроля качества и покрытия.
+
 При совпадении ключей применяется значение из секции, которую сборщик обработал последней. [Сборщик словаря](../scripts/build-dictionary.js)
 
 ## Порядок добавления

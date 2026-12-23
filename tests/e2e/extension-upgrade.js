@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { setTimeout: delay } = require("node:timers/promises");
 const { chromium } = require("playwright");
 const { verifyReleaseZip } = require("../../scripts/test-release-zip");
 
@@ -29,8 +30,15 @@ async function setEnabled(context, id, enabled) {
     await manager.goto("chrome://extensions/");
     const toggle = manager.locator(`extensions-item#${id} #enableToggle`);
     await toggle.waitFor({ timeout: 15000 });
-    if (await toggle.evaluate((control) => control.checked) !== enabled) await toggle.click();
-    assert.equal(await toggle.evaluate((control) => control.checked), enabled);
+    const checked = () => toggle.evaluate((control) => control.checked);
+    if (await checked() === enabled) return;
+    await toggle.click();
+    // Chromium updates the manager asynchronously after enabling or disabling the extension.
+    const deadline = Date.now() + 10000;
+    while (await checked() !== enabled) {
+      if (Date.now() >= deadline) assert.fail(`Extension manager did not set enabled=${enabled}`);
+      await delay(50);
+    }
   } finally {
     await manager.close();
   }

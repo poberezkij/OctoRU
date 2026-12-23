@@ -16,17 +16,6 @@ export const UNTRANSLATED_LIST_MAX = 8000;
 export const UNTRANSLATED_REPORT_MAX_ENTRIES = 2500;
 export const UNTRANSLATED_REPORT_MAX_CONTEXT = 8;
 
-export const DEFAULT_SETTINGS = {
-  enabled: true,
-  translateAttributes: true,
-  glossaryMode: false,
-  collectUntranslated: false,
-  strictUiOnlyMode: true,
-  collectorRelaxedMode: false,
-  debugCollector: false,
-  adminMode: false
-};
-
 export const LOCAL_COVERAGE_HISTORY_KEY = 'ghru_coverage_history_v1';
 export const LOCAL_AUDIT_HISTORY_KEY = 'ghru_audit_history_v1';
 export const SESSION_ACTIVE_AUDIT_KEY = 'ghru_active_audit_v1';

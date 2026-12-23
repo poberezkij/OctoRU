@@ -3,14 +3,14 @@
 
 const paths = require("./lib/dictionary-paths");
 
-const args = process.argv.filter((arg) => !arg.startsWith("--"));
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
-const dictPathArg = args[2] || paths.dictionary;
-const outPathArg = args[3] || paths.metadata;
-const changelogPathArg = args[4] || paths.changelog;
+const args = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+const dictPathArg = args[0] || paths.dictionary;
+const outPathArg = args[1] || paths.metadata;
+const changelogPathArg = args[2] || paths.changelog;
 
 const dictPath = path.resolve(process.cwd(), dictPathArg);
 const outPath = path.resolve(process.cwd(), outPathArg);

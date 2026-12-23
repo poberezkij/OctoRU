@@ -3,14 +3,14 @@
 
 const paths = require("./lib/dictionary-paths");
 
-const args = process.argv.filter((arg) => !arg.startsWith("--"));
 const fs = require("fs");
 const path = require("path");
 const { findSectionDuplicates } = require("./lib/translation-audit");
 
-const basePathArg = args[2] || "__empty__";
-const overlaysDirArg = args[3] || paths.sections;
-const outPathArg = args[4] || paths.dictionary;
+const args = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+const basePathArg = args[0] || "__empty__";
+const overlaysDirArg = args[1] || paths.sections;
+const outPathArg = args[2] || paths.dictionary;
 
 const cwd = process.cwd();
 const basePath = basePathArg === "__empty__" ? null : path.resolve(cwd, basePathArg);

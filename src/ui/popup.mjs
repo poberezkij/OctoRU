@@ -1,7 +1,6 @@
 import {
   byId, callBackground, copyText, disableUntilReady, formatNumber, renderEnabled, renderMetrics, text, writeStatus
 } from "./client.mjs";
-
 import { buildUntranslatedIssue } from "./issue-report.mjs";
 
 const toggle = byId("toggle");
