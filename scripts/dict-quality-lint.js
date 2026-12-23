@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const path = require("path");
 const { auditTranslations } = require("./lib/translation-audit");
 
-const dictPathArg = process.argv[2] || "bundled-dictionary.json";
+const dictPathArg = process.argv[2] || paths.dictionary;
 const dictPath = path.resolve(process.cwd(), dictPathArg);
 const baselinePathArg = process.argv[3] || "";
 const baselinePath = baselinePathArg ? path.resolve(process.cwd(), baselinePathArg) : "";
@@ -172,7 +174,7 @@ if (baseline) {
   }
 }
 
-const whitelistPath = path.resolve(__dirname, "..", "dict-sections", "16-brand-tech-terms.json");
+const whitelistPath = path.resolve(__dirname, "..", paths.whitelist);
 const { stats: locale } = auditTranslations(dict, readJsonObject(whitelistPath, "brand and technical terms"));
 console.log("LOCALIZATION REVIEW: " + locale.reviewCandidates + " candidates. Use npm run dict:audit:ru for details.");
 

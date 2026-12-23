@@ -6,7 +6,7 @@ const path = require("path");
 const vm = require("vm");
 
 const rootDir = path.resolve(__dirname, "..");
-const rulesPath = path.resolve(rootDir, "content-dynamic-rules.js");
+const rulesPath = path.resolve(rootDir, "src/content/dynamic-rules.js");
 
 function fail(msg) {
   console.error(`ERROR: ${msg}`);
@@ -22,7 +22,7 @@ function loadDynamicRules() {
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(rulesPath, "utf8"), context, { filename: rulesPath });
   if (typeof context.window.ghruApplyDynamicRules !== "function") {
-    fail("content-dynamic-rules.js did not expose window.ghruApplyDynamicRules");
+    fail("src/content/dynamic-rules.js did not expose window.ghruApplyDynamicRules");
   }
   return context.window.ghruApplyDynamicRules;
 }

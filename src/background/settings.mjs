@@ -1,5 +1,5 @@
+import { DEFAULT_SETTINGS, SETTING_KEYS } from '../shared/settings.mjs';
 import {
-  DEFAULT_SETTINGS,
   LOCAL_UNTRANSLATED_KEY,
   LOCAL_USER_CUSTOM_DICT_KEY,
   SYNC_MIGRATED_KEY,
@@ -10,8 +10,6 @@ import { normalizeTranslationsDict, prepareDictionaryUpdate } from './dictionary
 import { broadcastToGitHubTabs, setBadge } from './github.mjs';
 import { storageGet, storageRemove, storageSet } from './storage.mjs';
 import { isRecord } from './validation.mjs';
-
-const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS);
 
 export function isSettingsPatch(value) {
   return isRecord(value) && Object.entries(value).every(([key, setting]) => (

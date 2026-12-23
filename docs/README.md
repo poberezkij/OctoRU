@@ -23,6 +23,8 @@
 
 ## 📖 Материалы о проекте
 
+[История изменений](../CHANGELOG.md) · [Описание выпусков](releases/) · [Сравнение интерфейса до и после 3.1.0](images/v3.1.0/)
+
 [<img src="buttons/report.svg" alt="Отчёт о V3">](V3_REPORT.md)
 [<img src="buttons/research.svg" alt="Обзор проектов — как другие русификаторы оформляют документацию">](PROJECT_RESEARCH.md)
 

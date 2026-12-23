@@ -1,6 +1,7 @@
 import {
   byId, callBackground, copyText, disableUntilReady, formatNumber, renderEnabled, renderMetrics, text, writeStatus
-} from "./src/ui/client.mjs";
+} from "./client.mjs";
+import { buildUntranslatedIssue } from "./issue-report.mjs";
 
 const toggle = byId("toggle");
 const reportButton = byId("reportUntranslated");
@@ -74,7 +75,7 @@ reportButton.addEventListener("click", async () => {
       writeStatus(status, "Выделите элемент интерфейса GitHub. README и другой авторский текст защищены.", "error");
       return;
     }
-    const issue = globalThis.OctoRUReport.buildUntranslatedIssue(
+    const issue = buildUntranslatedIssue(
       response?.selectedText,
       response?.pageUrl || tab.url,
       navigator.userAgent

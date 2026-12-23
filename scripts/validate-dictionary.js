@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const path = require("path");
 
-const dictPathArg = process.argv[2] || "bundled-dictionary.json";
+const dictPathArg = process.argv[2] || paths.dictionary;
 const dictPath = path.resolve(process.cwd(), dictPathArg);
 let warningCount = 0;
 
@@ -259,7 +261,7 @@ if (yearBoundKeys.length) {
   if (yearBoundKeys.length > 20) {
     warn(`...and ${yearBoundKeys.length - 20} more year-bound keys`);
   }
-  warn("Use dynamic rules in content-dynamic-rules.js for date/year patterns instead of static keys.");
+  warn("Use dynamic rules in src/content/dynamic-rules.js for date/year patterns instead of static keys.");
 }
 
 if (monthDayKeys.length) {
@@ -269,7 +271,7 @@ if (monthDayKeys.length) {
   if (monthDayKeys.length > 20) {
     warn(`...and ${monthDayKeys.length - 20} more month-day keys`);
   }
-  warn("Use dynamic rules in content-dynamic-rules.js for month/day patterns instead of static keys.");
+  warn("Use dynamic rules in src/content/dynamic-rules.js for month/day patterns instead of static keys.");
 }
 
 if (numericKeys.length) {
@@ -279,7 +281,7 @@ if (numericKeys.length) {
   if (numericKeys.length > 20) {
     warn(`...and ${numericKeys.length - 20} more numeric keys`);
   }
-  warn("Use a template or a rule in content-dynamic-rules.js instead of hardcoding user-visible counts.");
+  warn("Use a template or a rule in src/content/dynamic-rules.js instead of hardcoding user-visible counts.");
 }
 
 if (gmtKeys.length) {
@@ -295,7 +297,7 @@ if (gmtKeys.length) {
 if (veryLongKeys.length) {
   warn(
     `Very long keys: ${veryLongKeys.length}. ` +
-    "Run `node scripts/dict-quality-lint.js bundled-dictionary.json` for samples."
+    "Run `npm run dict:lint:quality` for samples."
   );
 }
 

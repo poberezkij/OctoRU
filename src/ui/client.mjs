@@ -1,7 +1,5 @@
-const settingFields = [
-  "enabled", "translateAttributes", "glossaryMode", "collectUntranslated",
-  "strictUiOnlyMode", "collectorRelaxedMode", "debugCollector", "adminMode"
-];
+import { SETTING_KEYS } from "../shared/settings.mjs";
+
 const numberFormat = new Intl.NumberFormat("ru");
 const dateFormat = new Intl.DateTimeFormat("ru", { dateStyle: "short", timeStyle: "short" });
 
@@ -102,7 +100,7 @@ export function validateBackup(data) {
   if (data?.format !== "octoru-settings" || data.schemaVersion !== 1 || !isRecord(data.settings)) {
     throw new Error("Файл не является резервной копией настроек OctoRU");
   }
-  const entries = settingFields.map((key) => {
+  const entries = SETTING_KEYS.map((key) => {
     if (typeof data.settings[key] !== "boolean") throw new Error(`В резервной копии отсутствует настройка «${key}»`);
     return [key, data.settings[key]];
   });

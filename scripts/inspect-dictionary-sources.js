@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson } = require("./lib/release-assets");
 const { findSectionDuplicates } = require("./lib/translation-audit");
 
-const dir = path.join(__dirname, "..", "dict-sections");
+const dir = path.join(__dirname, "..", paths.sections);
 const files = fs.readdirSync(dir).filter((name) => name.endsWith(".json")).sort((a, b) => a.localeCompare(b));
 const sources = new Map();
 const withinFileDuplicates = [];

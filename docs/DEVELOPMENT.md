@@ -36,7 +36,7 @@ npx playwright install chromium
 | --- | --- |
 | `npm run test:e2e:extension` | Перевод, границы защиты и работа скрипта страницы. |
 | `npm run test:e2e:ui` | Всплывающее окно и страница настроек установленного расширения. |
-| `npm run test:e2e:upgrade -- ../OctoRU-v2-baseline` | Обновление с v2.1.8 до V3 в одном профиле Chromium. |
+| `npm run test:e2e:upgrade -- ../OctoRU-v2-baseline` | Обновление с v2.1.8 или с предыдущей версии V3 в одном профиле Chromium. Укажите путь к исходникам базовой версии с `release-files.json`. |
 | `npm run test:e2e:packaged` | Тесты скрипта страницы и интерфейса с расширением, распакованным из релизного ZIP. |
 
 - GitHub CI запускает браузер под `xvfb-run` на Linux.
@@ -67,7 +67,9 @@ node scripts/benchmark-background.js ../OctoRU-v2-baseline
 
 ## Подготовка релиза
 
-1. Заполните `RELEASE_NOTES_v<версия>.md` и внесите запись в [`CHANGELOG.md`](../CHANGELOG.md).
+[Описания выпусков](releases/) хранятся по одному файлу на версию. Для тега `vX.Y.Z` сценарий публикации читает `docs/releases/vX.Y.Z.md`.
+
+1. Заполните `docs/releases/v<версия>.md` и внесите запись в [`CHANGELOG.md`](../CHANGELOG.md).
 2. Выполните `npm run release:prepare -- <версия>`. Команда синхронизирует манифест, пакет и lockfile, запускает тесты и готовит ZIP.
 3. Проверьте изменения и содержимое `dist/OctoRU-v<версия>.zip`.
 4. Опубликуйте тег `v<версия>` на принятом в основную ветку коммите. [Релизный workflow](../.github/workflows/release.yml) сверит тег и версию, протестирует ZIP и опубликует архив, файл SHA‑256 и копию `OctoRU.zip` для прямого скачивания.

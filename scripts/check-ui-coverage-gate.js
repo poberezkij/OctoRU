@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const dictPathArg = process.argv[2] || "bundled-dictionary.json";
-const baselinePathArg = process.argv[3] || "coverage-baseline.json";
+const dictPathArg = process.argv[2] || paths.dictionary;
+const baselinePathArg = process.argv[3] || paths.coverage;
 const thresholdArg = process.argv[4] || "90";
 const minCorpusArg = process.argv[5] || "200";
-const defaultTranslationsPathArg = process.argv[6] || "default-translations.js";
+const defaultTranslationsPathArg = process.argv[6] || paths.bootstrap;
 
 const dictPath = path.resolve(process.cwd(), dictPathArg);
 const baselinePath = path.resolve(process.cwd(), baselinePathArg);

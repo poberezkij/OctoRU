@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
-const dictPathArg = process.argv[2] || "bundled-dictionary.json";
-const outPathArg = process.argv[3] || "dict-version.json";
-const changelogPathArg = process.argv[4] || "dict-changelog.md";
+const args = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+const dictPathArg = args[0] || paths.dictionary;
+const outPathArg = args[1] || paths.metadata;
+const changelogPathArg = args[2] || paths.changelog;
 
 const dictPath = path.resolve(process.cwd(), dictPathArg);
 const outPath = path.resolve(process.cwd(), outPathArg);

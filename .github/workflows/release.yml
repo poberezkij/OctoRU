@@ -43,7 +43,7 @@ jobs:
         run: |
           version="$(node -p "require('./package.json').version")"
           test "$GITHUB_REF_NAME" = "v$version"
-          test -s "RELEASE_NOTES_${GITHUB_REF_NAME}.md"
+          test -s "docs/releases/${GITHUB_REF_NAME}.md"
           cd dist
           sha256sum "OctoRU-${GITHUB_REF_NAME}.zip" > "OctoRU-${GITHUB_REF_NAME}.zip.sha256"
           cp "OctoRU-${GITHUB_REF_NAME}.zip" OctoRU.zip
@@ -52,7 +52,7 @@ jobs:
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           name: "OctoRU ${{ github.ref_name }}"
-          body_path: RELEASE_NOTES_${{ github.ref_name }}.md
+          body_path: docs/releases/${{ github.ref_name }}.md
           fail_on_unmatched_files: true
           files: |
             dist/OctoRU-${{ github.ref_name }}.zip

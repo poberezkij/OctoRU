@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const path = require("path");
 const { findSectionDuplicates } = require("./lib/translation-audit");
 
-const basePathArg = process.argv[2] || "__empty__";
-const overlaysDirArg = process.argv[3] || "dict-sections";
-const outPathArg = process.argv[4] || "bundled-dictionary.json";
+const args = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+const basePathArg = args[0] || "__empty__";
+const overlaysDirArg = args[1] || paths.sections;
+const outPathArg = args[2] || paths.dictionary;
 
 const cwd = process.cwd();
 const basePath = basePathArg === "__empty__" ? null : path.resolve(cwd, basePathArg);
@@ -90,6 +93,7 @@ try {
   if (check) {
     if (fs.readFileSync(outPath, "utf8") !== payload) fail(`${outPathArg} is stale. Run npm run dict:build.`);
   } else {
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
     fs.writeFileSync(outPath, payload, "utf8");
   }
 } catch (e) {

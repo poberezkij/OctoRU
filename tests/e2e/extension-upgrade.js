@@ -5,11 +5,12 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { setTimeout: delay } = require("node:timers/promises");
 const { chromium } = require("playwright");
 const { verifyReleaseZip } = require("../../scripts/test-release-zip");
 
 const source = process.argv[2];
-if (!source) throw new Error("Usage: npm run test:e2e:upgrade -- <OctoRU-v2.1.8-checkout>");
+if (!source) throw new Error("Usage: npm run test:e2e:upgrade -- <baseline-checkout>");
 
 const baseline = path.resolve(source);
 const textKey = "Temporary UI phrase for upgrade";
@@ -29,8 +30,15 @@ async function setEnabled(context, id, enabled) {
     await manager.goto("chrome://extensions/");
     const toggle = manager.locator(`extensions-item#${id} #enableToggle`);
     await toggle.waitFor({ timeout: 15000 });
-    if (await toggle.evaluate((control) => control.checked) !== enabled) await toggle.click();
-    assert.equal(await toggle.evaluate((control) => control.checked), enabled);
+    const checked = () => toggle.evaluate((control) => control.checked);
+    if (await checked() === enabled) return;
+    await toggle.click();
+    // Chromium updates the manager asynchronously after enabling or disabling the extension.
+    const deadline = Date.now() + 10000;
+    while (await checked() !== enabled) {
+      if (Date.now() >= deadline) assert.fail(`Extension manager did not set enabled=${enabled}`);
+      await delay(50);
+    }
   } finally {
     await manager.close();
   }
@@ -70,6 +78,9 @@ async function send(page, type, payload = {}) {
 }
 
 async function main() {
+  const initialVersion = JSON.parse(fs.readFileSync(path.join(baseline, "manifest.json"), "utf8")).version;
+  const targetVersion = require("../../manifest.json").version;
+  assert.ok(initialVersion === "2.1.8" || initialVersion.startsWith("3."), "Use v2.1.8 or a V3 checkout");
   const originalFiles = JSON.parse(fs.readFileSync(path.join(baseline, "release-files.json"), "utf8"));
   const before = originalFiles.map((file) => ({ file, bytes: fs.readFileSync(path.join(baseline, file)) }));
   const after = verifyReleaseZip();
@@ -81,19 +92,27 @@ async function main() {
     writeExtension(extension, before);
     await withExtension(extension, profile, async ({ id, page, version, context }) => {
       originalId = id;
-      assert.equal(version, "2.1.8");
+      assert.equal(version, initialVersion);
       const initial = await send(page, "ghruGetSettings");
       await send(page, "ghruSaveSettings", {
         settings: { ...initial.settings, enabled: false, strictUiOnlyMode: false },
         customTranslations: custom
       });
-      await send(page, "ghruReportUntranslated", {
-        rows: [{ key: textKey, section: "settings", source: "text", url: "https://github.com/settings/profile", count: 3 }]
-      });
-      await send(page, "ghruReportCoverage", {
-        translated: [{ key: "Save", section: "settings" }],
-        untranslated: [{ key: textKey, section: "settings" }]
-      });
+      if (initialVersion === "2.1.8") {
+        await send(page, "ghruReportUntranslated", {
+          rows: [{ key: textKey, section: "settings", source: "text", url: "https://github.com/settings/profile", count: 3 }]
+        });
+        await send(page, "ghruReportCoverage", {
+          translated: [{ key: "Save", section: "settings" }],
+          untranslated: [{ key: textKey, section: "settings" }]
+        });
+      } else {
+        // In V3 only content scripts can submit reports. Seed the persisted V3 data directly.
+        await page.evaluate((key) => chrome.storage.local.set({
+          ghru_untranslated_v2: [key],
+          ghru_coverage_v1: { sections: { settings: { translated: ["Save"], untranslated: [key] } } }
+        }), textKey);
+      }
       await page.close();
       await setEnabled(context, id, false);
     });
@@ -102,7 +121,7 @@ async function main() {
     writeExtension(extension, after);
     await withExtension(extension, profile, async ({ id, page, version }) => {
       assert.equal(id, originalId);
-      assert.equal(version, "3.0.0");
+      assert.equal(version, targetVersion);
       const { settings, customTranslations } = await send(page, "ghruGetSettings");
       assert.equal(settings.enabled, false);
       assert.equal(settings.strictUiOnlyMode, false);
@@ -113,7 +132,7 @@ async function main() {
       assert.equal(coverage.totals.translatedCount, 1);
       assert.equal(coverage.totals.untranslatedCount, 1);
     }, originalId);
-    console.log("OK: upgrade from v2.1.8 preserves Chrome extension ID, settings, custom dictionary, reports and coverage");
+    console.log("OK: upgrade", initialVersion, "->", targetVersion, "preserves extension ID, settings, dictionary, reports and coverage");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   }

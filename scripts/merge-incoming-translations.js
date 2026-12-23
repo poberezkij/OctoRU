@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const path = require("path");
 
 const sourcePathArg = process.argv[2] || "incoming-translations.json";
-const targetPathArg = process.argv[3] || "dict-sections/13-repo-issues-pr.json";
-const changelogPathArg = process.argv[4] || "dict-changelog.md";
+const targetPathArg = process.argv[3] || paths.importTarget;
+const changelogPathArg = process.argv[4] || paths.changelog;
 
 const flags = new Set(process.argv.slice(5));
 const shouldClearSource = flags.has("--clear-source");

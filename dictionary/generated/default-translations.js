@@ -1,4 +1,4 @@
-// Generated from dict-sections/05-bootstrap.json. Do not edit manually.
+// Generated from dictionary/sections/05-bootstrap.json. Do not edit manually.
 // This small dictionary keeps critical UI translations available during startup.
 
 window.GHRU_DEFAULT_TRANSLATIONS = {

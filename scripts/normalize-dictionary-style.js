@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const path = require("path");
 
-const dirArg = process.argv[2] || "dict-sections";
+const dirArg = process.argv[2] || paths.sections;
 const writeMode = process.argv.includes("--write");
 
 const dir = path.resolve(process.cwd(), dirArg);

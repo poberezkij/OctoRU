@@ -107,7 +107,7 @@ test("template matching distinguishes display counts from years and preserves id
 
 test("new grammatical counters preserve distinct user and route templates", () => {
   const sandbox = { window: {} };
-  const rules = path.resolve(__dirname, "../content-dynamic-rules.js");
+  const rules = path.resolve(__dirname, "../src/content/dynamic-rules.js");
   vm.runInNewContext(fs.readFileSync(rules, "utf8"), sandbox, { filename: rules });
   const engine = globalThis.OctoRUContent.createTranslationEngine({
     defaults: { "{N} Commits": "{N} коммитов", "{N} tags": "{N} тегов", "{N} labels": "{N} меток" },
@@ -131,7 +131,7 @@ test("new grammatical counters preserve distinct user and route templates", () =
 
 test("star tooltips accept a repository name ending like a filename", () => {
   const sandbox = { window: {} };
-  const rules = path.resolve(__dirname, "../content-dynamic-rules.js");
+  const rules = path.resolve(__dirname, "../src/content/dynamic-rules.js");
   vm.runInNewContext(fs.readFileSync(rules, "utf8"), sandbox, { filename: rules });
   const engine = globalThis.OctoRUContent.createTranslationEngine({
     defaults: { "docs/Example File.js": "Не должно переводиться" },

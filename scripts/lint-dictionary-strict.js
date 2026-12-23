@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const path = require("path");
 
-const dictPathArg = process.argv[2] || "bundled-dictionary.json";
+const dictPathArg = process.argv[2] || paths.dictionary;
 const dictPath = path.resolve(process.cwd(), dictPathArg);
 
 function fail(msg) {

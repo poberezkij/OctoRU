@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -55,11 +57,11 @@ function fail(msg) {
 }
 
 function loadTranslations() {
-  const scriptPath = path.resolve(extensionPath, "default-translations.js");
+  const scriptPath = path.resolve(extensionPath, paths.bootstrap);
   const source = fs.readFileSync(scriptPath, "utf8");
   const context = { window: {} };
   vm.runInNewContext(source, context, { filename: scriptPath });
-  const bundledPath = path.resolve(extensionPath, "bundled-dictionary.json");
+  const bundledPath = path.resolve(extensionPath, paths.dictionary);
   const bundled = JSON.parse(fs.readFileSync(bundledPath, "utf8"));
   return {
     ...(context.window.GHRU_DEFAULT_TRANSLATIONS || {}),

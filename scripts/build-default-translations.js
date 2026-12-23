@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("fs");
 const path = require("path");
 
 const positionalArgs = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
-const sourceArg = positionalArgs[0] || "dict-sections/05-bootstrap.json";
-const outputArg = positionalArgs[1] || "default-translations.js";
+const sourceArg = positionalArgs[0] || paths.sections + "/05-bootstrap.json";
+const outputArg = positionalArgs[1] || paths.bootstrap;
 const checkOnly = process.argv.includes("--check");
 const sourcePath = path.resolve(process.cwd(), sourceArg);
 const outputPath = path.resolve(process.cwd(), outputArg);
@@ -36,7 +38,7 @@ for (const key of Object.keys(source).sort((a, b) => a.localeCompare(b))) {
 }
 
 const generated = [
-  "// Generated from dict-sections/05-bootstrap.json. Do not edit manually.",
+  "// Generated from dictionary/sections/05-bootstrap.json. Do not edit manually.",
   "// This small dictionary keeps critical UI translations available during startup.",
   "",
   `window.GHRU_DEFAULT_TRANSLATIONS = ${JSON.stringify(translations, null, 2)};`,
@@ -53,5 +55,6 @@ if (checkOnly) {
   process.exit(0);
 }
 
+fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, generated, "utf8");
 console.log(`OK: generated ${outputArg} from ${sourceArg} (${Object.keys(translations).length} keys)`);
