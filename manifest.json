@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OctoRU — GitHub на русском",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "description": "Русификация UI GitHub без перевода кода, диффов, README и комментариев. MV3, локальный словарь, динамические правила и сбор непереведённых UI-строк.",
   "icons": {
     "16": "assets/icons/icon16.png",
@@ -10,6 +10,7 @@
     "128": "assets/icons/icon128.png"
   },
   "permissions": [
+    "contextMenus",
     "storage",
     "unlimitedStorage"
   ],
@@ -35,6 +36,9 @@
         "src/content/scheduler.js",
         "src/content/localizers.js",
         "src/content/dom.js",
+        "src/content/original.js",
+        "src/content/editor-dialog.js",
+        "src/content/editor.js",
         "src/content/index.js"
       ],
       "run_at": "document_idle"

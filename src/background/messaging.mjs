@@ -12,6 +12,7 @@ import {
   recordCollectorDebug,
   recordUntranslated
 } from './reports.mjs';
+import { commitEdit, validEdit } from './inline-edit.mjs';
 import { isSettingsPatch, readSettings, saveSettings } from './settings.mjs';
 import { isRecord } from './validation.mjs';
 
@@ -21,12 +22,13 @@ const MAX_BATCH_CHARS = 2_000_000;
 
 async function getSettings(sender, role) {
   const [settings, dictionaries] = await Promise.all([
-    readSettings(), readDictionaries({ includeUserTranslations: role === 'ui' })
+    readSettings(), readDictionaries()
   ]);
   if (role === 'content') {
     return {
       settings: getAuditSettings(sender.tab.id, settings),
-      effectiveTranslations: dictionaries.effectiveTranslations
+      effectiveTranslations: dictionaries.effectiveTranslations,
+      overrideKeys: Object.keys(dictionaries.customTranslations)
     };
   }
   return { settings, ...dictionaries };
@@ -79,11 +81,13 @@ const untranslatedRows = optional((value) => validateRows(value, (row) => (
 const legacyRows = optional((value) => validateRows(value, keyText, (key) => key.length));
 
 const validators = {
+  ghruInlineEdit: validEdit,
   ghruToggleEnabled: (req) => typeof req.enabled === 'boolean',
   ghruSaveSettings: (req) => (
     (req.settings !== undefined || req.customTranslations !== undefined)
     && optional(isSettingsPatch)(req.settings)
     && optional(isValidDictionaryImport)(req.customTranslations)
+    && optional(isValidDictionaryImport)(req.previousTranslations)
   ),
   ghruSetAdminMode: (req) => typeof req.adminMode === 'boolean',
   ghruGetUntranslatedReport: (req) => optional(numeric)(req.limit) && optional((filters) => (
@@ -101,6 +105,7 @@ const validators = {
 };
 
 const handlers = {
+  ghruInlineEdit: commitEdit,
   ghruGetSettings: (req, sender, role) => getSettings(sender, role),
   ghruGetState: getState,
   ghruGetDashboard: getDashboard,
@@ -108,7 +113,17 @@ const handlers = {
     await saveSettings({ enabled });
     return { enabled };
   },
-  ghruSaveSettings: ({ settings, customTranslations }) => saveSettings(settings, customTranslations).then(() => ({})),
+  ghruSaveSettings: async ({ settings, customTranslations, previousTranslations }) => {
+    if (previousTranslations) {
+      const current = (await readDictionaries()).customTranslations;
+      if (Object.keys(current).length !== Object.keys(previousTranslations).length ||
+          Object.keys(current).some((key) => current[key] !== previousTranslations[key])) {
+        throw new Error('Словарь изменён в другой вкладке. Скопируйте свои правки и обновите страницу настроек.');
+      }
+    }
+    await saveSettings(settings, customTranslations);
+    return {};
+  },
   ghruSetAdminMode: async ({ adminMode }) => {
     await saveSettings({ adminMode });
     return { adminMode };
@@ -135,9 +150,9 @@ const handlers = {
 };
 
 const CONTENT_MESSAGES = new Set([
-  'ghruGetSettings', 'ghruReportUntranslated', 'ghruReportCoverage', 'ghruReportCollectorDebug'
+  'ghruGetSettings', 'ghruInlineEdit', 'ghruReportUntranslated', 'ghruReportCoverage', 'ghruReportCollectorDebug'
 ]);
-const UI_MESSAGES = new Set(Object.keys(handlers).filter((type) => !type.startsWith('ghruReport')));
+const UI_MESSAGES = new Set(Object.keys(handlers).filter((type) => type !== 'ghruInlineEdit' && !type.startsWith('ghruReport')));
 
 function getSenderRole(sender, extensionId) {
   if (sender?.id !== extensionId || typeof sender.url !== 'string') return null;

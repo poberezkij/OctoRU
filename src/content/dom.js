@@ -328,6 +328,9 @@
           if (action) translation = raw.replace(base, () => action);
         }
       }
+      // Exact personal labels win over page-specific wording and the glossary.
+      const override = isUi && !prefix && engine.exactOverride(raw);
+      if (override) translation = raw.replace(/\S(?:.*\S)?/s, () => override);
       if (translation) {
         if (!isUi && !protection.canTranslateOutsideUi(base, el)) return null;
         if (prefix) {
@@ -338,7 +341,7 @@
         }
         collector.trackCoverageCandidate(base, el, true);
         // GitHub renders "View all " and "branches"/"tags" as separate text nodes here.
-        if (source === "text" && /^(branches|tags)$/i.test(base) && el.closest(refPickerFooterText)) {
+        if (!override && source === "text" && /^(branches|tags)$/i.test(base) && el.closest(refPickerFooterText)) {
           return translation.replace(/^(\s*)(\p{Lu})/u, (_, space, first) => space + first.toLowerCase());
         }
         return translation;
@@ -566,7 +569,14 @@
       }
     }
 
-    return { translatableAttributes, translateSubtree, revertSubtree, isOwnText, isOwnAttribute };
+    function originalFor(node, attr) {
+      if (attr) return isOwnAttribute(node, attr) ? attributeChanges.get(node).get(attr).original : null;
+      if (!isOwnText(node)) return null;
+      const change = textChanges.get(node);
+      return change.count ? null : change.original;
+    }
+
+    return { originalFor, translatableAttributes, translateSubtree, revertSubtree, isOwnText, isOwnAttribute };
   }
 
   const content = root.OctoRUContent ||= {};

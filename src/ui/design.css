@@ -188,6 +188,8 @@ dd, .history-list { font-variant-numeric: tabular-nums; }
 .translate-switch { background: var(--tint); padding: 16px; border-radius: 12px; gap: 8px; }
 .translate-switch strong { font-size: 1.0625rem; letter-spacing: -.02em; }
 .translate-switch .state-line { font-size: .8125rem; gap: 2px 8px; }
+.popup-tips { margin: 12px 0 0; }
+.popup-tips strong { color: var(--text); }
 .popup-stats { padding: 18px 0; display: grid; gap: 12px; }
 .popup h2 { font-size: .9375rem; }
 .popup .metrics { gap: 8px; }

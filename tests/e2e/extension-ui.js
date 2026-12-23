@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { testInlineEdit } = require("./inline-edit.cjs");
 const { assertOptionsLayout } = require("./options-layout.cjs");
 
 const projectDir = path.resolve(__dirname, "../..");
@@ -257,6 +258,7 @@ async function smoke() {
       assert.ok(layout.stacked && !layout.scroll, "Summary panels reflow at reduced available width");
     }
     await capture(options, "options-home-magnified");
+    await testInlineEdit({ context, worker, options, capture, verifyText, send });
     console.log("OK: extension UI (theme, settings, search, dictionary, coverage, filters, diagnostics, backups)");
   } finally {
     await context?.close();

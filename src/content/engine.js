@@ -43,6 +43,7 @@
     let translations = new Map();
     let translationsCI = new Map();
     const lookups = new Map();
+    const overrides = new Map();
     const lookupLimit = 2048;
     let cachedSection;
 
@@ -50,6 +51,11 @@
       translations = new Map();
       translationsCI = new Map();
       lookups.clear();
+      overrides.clear();
+      for (const key of settings.overrideKeys || []) {
+        const value = settings.customTranslations[key];
+        if (typeof value === "string" && !isBrokenTranslationValue(value)) overrides.set(norm(key), value);
+      }
 
       // Сначала загружаем встроенный словарь.
       for (const [k, v] of Object.entries(defaults || {})) {
@@ -230,9 +236,9 @@
       return { base, translation: `${leading}${rendered}${trailing}` };
     }
 
-    return { configure, analyzeText, lookupTranslation };
+    return { configure, analyzeText, lookupTranslation, exactOverride: (raw) => overrides.size ? overrides.get(norm(raw)) : undefined };
   }
 
   const content = root.OctoRUContent ||= {};
-  Object.assign(content, { createTranslationEngine, norm, isLikelyTechnicalText });
+  Object.assign(content, { createTranslationEngine, norm, isLikelyTechnicalText, isBrokenTranslationValue });
 })(globalThis);
