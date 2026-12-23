@@ -4,10 +4,10 @@
   "version": "3.1.0",
   "description": "Русификация UI GitHub без перевода кода, диффов, README и комментариев. MV3, локальный словарь, динамические правила и сбор непереведённых UI-строк.",
   "icons": {
-    "16": "icon16.png",
-    "32": "icon32.png",
-    "48": "icon48.png",
-    "128": "icon128.png"
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
   },
   "permissions": [
     "storage",
@@ -24,8 +24,8 @@
         "https://gist.github.com/*"
       ],
       "js": [
-        "default-translations.js",
-        "content-dynamic-rules.js",
+        "dictionary/generated/default-translations.js",
+        "src/content/dynamic-rules.js",
         "src/content/engine.js",
         "src/content/navigation.js",
         "src/content/protection.js",
@@ -33,7 +33,7 @@
         "src/content/relative-time.js",
         "src/content/scheduler.js",
         "src/content/dom.js",
-        "content.js"
+        "src/content/index.js"
       ],
       "run_at": "document_idle"
     }
@@ -41,15 +41,15 @@
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
-      "16": "icon16.png",
-      "32": "icon32.png",
-      "48": "icon48.png",
-      "128": "icon128.png"
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
     }
   },
   "options_page": "options.html",
   "background": {
-    "service_worker": "background.js",
+    "service_worker": "src/background/index.mjs",
     "type": "module"
   }
 }

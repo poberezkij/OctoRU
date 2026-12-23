@@ -8,8 +8,8 @@ export const LOCAL_COLLECTOR_DEBUG_KEY = 'ghru_collector_debug_v1';
 export const SYNC_MIGRATED_KEY = 'ghru_migrated_v2';
 export const LOCAL_BUNDLED_DICT_VERSION_KEY = 'ghru_bundled_dict_version_v1';
 export const LOCAL_BUNDLED_DICT_SNAPSHOT_KEY = 'ghru_bundled_dict_snapshot_v1';
-export const BUNDLED_DICT_FILE = 'bundled-dictionary.json';
-export const BUNDLED_DICT_META_FILE = 'dict-version.json';
+export const BUNDLED_DICT_FILE = 'dictionary/generated/bundled-dictionary.json';
+export const BUNDLED_DICT_META_FILE = 'dictionary/generated/dict-version.json';
 
 export const COVERAGE_SECTION_KEYS = ['repo_home', 'issues', 'pr', 'settings', 'other'];
 export const UNTRANSLATED_LIST_MAX = 8000;

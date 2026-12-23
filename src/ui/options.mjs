@@ -1,12 +1,12 @@
 import {
   byId, callBackground, copyText, disableUntilReady, downloadFile, formatDate, formatNumber,
   prettyJson, readJsonFile, renderEnabled, text, validateBackup, validateDictionary, writeStatus
-} from "./src/ui/client.mjs";
-import { createNavigation } from "./src/ui/navigation.mjs";
+} from "./client.mjs";
+import { createNavigation } from "./navigation.mjs";
 import {
   formatCoverageReport, formatUntranslatedReport, renderAuditHistory, renderCollectorDebug,
   renderCoverage, renderCoverageSummary, renderUntranslated
-} from "./src/ui/analytics.mjs";
+} from "./analytics.mjs";
 
 const DEFAULTS = {
   enabled: true,

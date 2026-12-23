@@ -23,10 +23,10 @@ flowchart LR
 
 | Точка входа | Модули | Что делает |
 | --- | --- | --- |
-| [`content.js`](../content.js) | [`src/content/`](../src/content/) | Получает настройки, загружает словарь в движок и применяет переводы. |
-| [`background.js`](../background.js) | [`src/background/`](../src/background/) | Синхронно регистрирует слушатели, инициализирует данные при первом запросе после запуска и обрабатывает команды. |
-| [`popup.html`](../popup.html), [`popup.js`](../popup.js) | [`src/ui/`](../src/ui/) | Отправляет команды переключения и показывает состояние по ответу фонового процесса. |
-| [`options.html`](../options.html), [`options.js`](../options.js) | [`src/ui/`](../src/ui/) | Показывает настройки, словарь, аналитику и диагностику. Управляет аудитом и локальными данными. |
+| [`src/content/index.js`](../src/content/index.js) | [`src/content/`](../src/content/) | Получает настройки, загружает словарь в движок и применяет переводы. |
+| [`src/background/index.mjs`](../src/background/index.mjs) | [`src/background/`](../src/background/) | Синхронно регистрирует слушатели, инициализирует данные при первом запросе после запуска и обрабатывает команды. |
+| [`popup.html`](../popup.html), [`src/ui/popup.mjs`](../src/ui/popup.mjs) | [`src/ui/`](../src/ui/) | Отправляет команды переключения и показывает состояние по ответу фонового процесса. |
+| [`options.html`](../options.html), [`src/ui/options.mjs`](../src/ui/options.mjs) | [`src/ui/`](../src/ui/) | Показывает настройки, словарь, аналитику и диагностику. Управляет аудитом и локальными данными. |
 
 [`manifest.json`](../manifest.json) задаёт порядок загрузки классических content scripts в изолированной среде расширения. Фоновый процесс использует статический `import` и `background.type: module` в Manifest V3. [Content scripts](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts) · [Extension service workers](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/basics)
 

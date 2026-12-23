@@ -1,10 +1,10 @@
-import { recoverInterruptedAudit } from './src/background/audit.mjs';
-import { ensureBundledCustomDict } from './src/background/dictionary.mjs';
-import { broadcastToGitHubTabs, setBadge } from './src/background/github.mjs';
-import { registerMessages } from './src/background/messaging.mjs';
-import { removeLegacyDiagnosticSamples } from './src/background/reports.mjs';
-import { migrateSettings, readSettings } from './src/background/settings.mjs';
-import { createOperationQueue } from './src/background/storage.mjs';
+import { recoverInterruptedAudit } from './audit.mjs';
+import { ensureBundledCustomDict } from './dictionary.mjs';
+import { broadcastToGitHubTabs, setBadge } from './github.mjs';
+import { registerMessages } from './messaging.mjs';
+import { removeLegacyDiagnosticSamples } from './reports.mjs';
+import { migrateSettings, readSettings } from './settings.mjs';
+import { createOperationQueue } from './storage.mjs';
 
 const enqueue = createOperationQueue();
 let initialized = false;

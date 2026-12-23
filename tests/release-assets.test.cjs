@@ -21,11 +21,11 @@ function fixture(t) {
     background: { service_worker: "worker.js", type: "module" },
     action: { default_popup: "popup.html" }
   };
-  const files = ["manifest.json", "dict-version.json", "bundled-dictionary.json", "LICENSE", "NOTICE.md", "worker.js",
+  const files = ["manifest.json", "dictionary/generated/dict-version.json", "dictionary/generated/bundled-dictionary.json", "LICENSE", "NOTICE.md", "worker.js",
     "src/worker.mjs", "popup.html", "src/design.css", "src/icons/logo.png", "src/ui.mjs"];
   write("manifest.json", manifest);
-  write("dict-version.json", {});
-  write("bundled-dictionary.json", {});
+  write("dictionary/generated/dict-version.json", {});
+  write("dictionary/generated/bundled-dictionary.json", {});
   write("LICENSE", "Test license");
   write("NOTICE.md", "Test attribution");
   write("package.json", { version: manifest.version });

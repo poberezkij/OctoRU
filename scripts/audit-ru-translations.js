@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 "use strict";
 
+const paths = require("./lib/dictionary-paths");
+
 const fs = require("node:fs");
 const { readJson } = require("./lib/release-assets");
 const { auditTranslations } = require("./lib/translation-audit");
 
 const args = process.argv.slice(2);
 const checkOnly = args.includes("--check");
-const [dictPath = "bundled-dictionary.json", outPath = "translation-audit-report.json",
-  whitelistPath = "dict-sections/16-brand-tech-terms.json"] = args.filter((arg) => !arg.startsWith("--"));
+const [dictPath = paths.dictionary, outPath = "translation-audit-report.json",
+  whitelistPath = paths.whitelist] = args.filter((arg) => !arg.startsWith("--"));
 
 function main() {
   const dictionary = readJson(dictPath);

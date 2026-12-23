@@ -1,5 +1,7 @@
 "use strict";
 
+const paths = require("./dictionary-paths");
+
 const fs = require("node:fs");
 const path = require("node:path");
 const DISTRIBUTION_DOCS = ["LICENSE", "NOTICE.md"];
@@ -48,7 +50,7 @@ function localReference(from, ref) {
 function discoverRuntimeFiles(root, manifest) {
   if (manifest.manifest_version !== 3) throw new Error("Expected manifest_version=3");
   const pending = [
-    "manifest.json", "bundled-dictionary.json", "dict-version.json",
+    "manifest.json", paths.dictionary, paths.metadata,
     ...Object.values(manifest.icons || {}),
     ...Object.values(manifest.action?.default_icon || {}),
     manifest.background?.service_worker, manifest.action?.default_popup, manifest.options_page,

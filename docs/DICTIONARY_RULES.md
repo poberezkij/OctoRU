@@ -33,13 +33,13 @@
 
 | Где встречается строка | Секция |
 | --- | --- |
-| Общие и короткие надписи | [`19-ui-common.json`](../dict-sections/19-ui-common.json) |
-| Репозитории, задачи и запросы на слияние | [`13-repo-issues-pr.json`](../dict-sections/13-repo-issues-pr.json) |
-| Действия, рабочие процессы и Dependabot | [`15-actions-workflows.json`](../dict-sections/15-actions-workflows.json) |
-| Проекты, вики, активность и статистика репозитория | [`17-repository-tools.json`](../dict-sections/17-repository-tools.json) |
-| Названия брендов и технические термины, которые сохраняются | [`16-brand-tech-terms.json`](../dict-sections/16-brand-tech-terms.json) |
-| Настройки и безопасность | Секции `10-*`, `11-*`, `12-*`, `14-*` в [`dict-sections/`](../dict-sections/) |
-| Первая секция сборки, сейчас пустая | [`00-overrides.json`](../dict-sections/00-overrides.json) |
+| Общие и короткие надписи | [`19-ui-common.json`](../dictionary/sections/19-ui-common.json) |
+| Репозитории, задачи и запросы на слияние | [`13-repo-issues-pr.json`](../dictionary/sections/13-repo-issues-pr.json) |
+| Действия, рабочие процессы и Dependabot | [`15-actions-workflows.json`](../dictionary/sections/15-actions-workflows.json) |
+| Проекты, вики, активность и статистика репозитория | [`17-repository-tools.json`](../dictionary/sections/17-repository-tools.json) |
+| Названия брендов и технические термины, которые сохраняются | [`16-brand-tech-terms.json`](../dictionary/sections/16-brand-tech-terms.json) |
+| Настройки и безопасность | Секции `10-*`, `11-*`, `12-*`, `14-*` в [`dictionary/sections/`](../dictionary/sections/) |
+| Первая секция сборки, сейчас пустая | [`00-overrides.json`](../dictionary/sections/00-overrides.json) |
 
 При совпадении ключей применяется значение из секции, которую сборщик обработал последней. [Сборщик словаря](../scripts/build-dictionary.js)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-const { buildUntranslatedIssue } = require("../report-utils.js");
+import { buildUntranslatedIssue } from "../src/ui/issue-report.mjs";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
