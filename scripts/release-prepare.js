@@ -81,7 +81,12 @@ function resolveTargetVersion(currentVersion, arg) {
 
 function runNpm(args, cwd) {
   const npmExecPath = process.env.npm_execpath;
-  if (npmExecPath) {
+  if (
+    npmExecPath &&
+    path.basename(npmExecPath) === "npm-cli.js" &&
+    fs.existsSync(npmExecPath) &&
+    fs.statSync(npmExecPath).isFile()
+  ) {
     execFileSync(process.execPath, [npmExecPath, ...args], { cwd, stdio: "inherit" });
     return;
   }
