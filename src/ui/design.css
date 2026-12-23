@@ -291,6 +291,21 @@ progress { width: min(8rem,100%); height: .6rem; accent-color: var(--accent); }
 dialog { width: min(28rem, calc(100% - 2rem)); border-radius: var(--panel); padding: 24px; background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: 0 12px 40px #10121e2e; }
 dialog::backdrop { background: #10121e75; }
 dialog .actions { justify-content: flex-end; }
+#confirmText { overflow-wrap: anywhere; max-height: 48vh; overflow-y: auto; }
+[data-page="dictionary"] .details-list > div:first-child dt { flex-shrink: 0; }
+.edit-history { padding: 0; margin: 0; list-style: none; }
+.edit-history li {
+  border-top: 1px solid var(--line); padding-block: 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.edit-history li > div { min-width: 0; overflow-wrap: anywhere; }
+.edit-history .button { flex-shrink: 0; }
+.edit-values { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; }
+.edit-values span { min-width: 0; }
+#moreEdits { justify-self: start; }
+@media (max-width: 640px) {
+  .edit-history li { flex-direction: column; align-items: flex-start; gap: 12px; }
+}
 .toast { position: fixed; z-index: 2; right: 16px; bottom: 16px; max-width: min(30rem, calc(100% - 32px)); max-height: 30vh; overflow: auto; box-shadow: var(--shadow); border: 1px solid var(--line); }
 @container options (max-width: 62.5rem) {
   .workspace { grid-template-columns: 13.5rem minmax(0,1fr); }

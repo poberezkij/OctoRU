@@ -181,6 +181,10 @@
       document.addEventListener(event, onNavigate, true);
     }
     window.addEventListener("popstate", onNavigate);
+    // React routes may keep the same DOM without emitting a Turbo event.
+    window.navigation?.addEventListener("currententrychange", (event) => {
+      if (event.from?.url && new URL(event.from.url).pathname !== location.pathname) onNavigate();
+    });
   }
 
   const content = root.OctoRUContent ||= {};

@@ -12,6 +12,7 @@ import {
   recordCollectorDebug,
   recordUntranslated
 } from './reports.mjs';
+import { clearHistory, getHistory, restoreTranslation } from './history.mjs';
 import { commitEdit, validEdit } from './inline-edit.mjs';
 import { isSettingsPatch, readSettings, saveSettings } from './settings.mjs';
 import { isRecord } from './validation.mjs';
@@ -82,10 +83,12 @@ const legacyRows = optional((value) => validateRows(value, keyText, (key) => key
 
 const validators = {
   ghruInlineEdit: validEdit,
+  ghruRestoreTranslation: ({ id, current }) => boundedString(36)(id) && (current === null || boundedString(2_000_000)(current)),
   ghruToggleEnabled: (req) => typeof req.enabled === 'boolean',
   ghruSaveSettings: (req) => (
     (req.settings !== undefined || req.customTranslations !== undefined)
     && optional(isSettingsPatch)(req.settings)
+    && optional((flag) => typeof flag === 'boolean')(req.discardHistory)
     && optional(isValidDictionaryImport)(req.customTranslations)
     && optional(isValidDictionaryImport)(req.previousTranslations)
   ),
@@ -106,6 +109,11 @@ const validators = {
 
 const handlers = {
   ghruInlineEdit: commitEdit,
+  ghruGetHistory: getHistory,
+  ghruClearHistory: clearHistory,
+  ghruRestoreTranslation: async (req) => {
+    await saveSettings(undefined, await restoreTranslation(req));
+  },
   ghruGetSettings: (req, sender, role) => getSettings(sender, role),
   ghruGetState: getState,
   ghruGetDashboard: getDashboard,
@@ -113,7 +121,7 @@ const handlers = {
     await saveSettings({ enabled });
     return { enabled };
   },
-  ghruSaveSettings: async ({ settings, customTranslations, previousTranslations }) => {
+  ghruSaveSettings: async ({ settings, customTranslations, previousTranslations, discardHistory }) => {
     if (previousTranslations) {
       const current = (await readDictionaries()).customTranslations;
       if (Object.keys(current).length !== Object.keys(previousTranslations).length ||
@@ -121,7 +129,7 @@ const handlers = {
         throw new Error('Словарь изменён в другой вкладке. Скопируйте свои правки и обновите страницу настроек.');
       }
     }
-    await saveSettings(settings, customTranslations);
+    await saveSettings(settings, customTranslations, discardHistory);
     return {};
   },
   ghruSetAdminMode: async ({ adminMode }) => {

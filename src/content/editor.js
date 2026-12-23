@@ -92,16 +92,16 @@
       return {};
     }
 
-    function open({ key, token, canReset }) {
+    function open({ key, token, scope, general, local }) {
       const entry = current();
       clear();
-      if (!entry || entry.key !== key) return { ok: false };
-      const submit = async (action, value) => {
-        const result = await bgSend({ type: "ghruInlineEdit", token, action, value });
+      if (!entry || entry.key !== key || scope !== root.OctoRUScopes.section(location)) return { ok: false };
+      const submit = async (action, value, scope) => {
+        const result = await bgSend({ type: "ghruInlineEdit", token, action, value, scope });
         return result?.status;
       };
       close = showEditorDialog({
-        entry: { ...entry, canReset },
+        entry: { ...entry, general, local, sectionName: root.OctoRUScopes.names[scope] },
         submit,
         onClose(saved) {
           close = null;
@@ -120,5 +120,5 @@
     };
   }
 
-  root.OctoRUContent.createInlineEditor = createInlineEditor;
+  Object.assign(root.OctoRUContent, { createInlineEditor, findLabel, readLabel });
 })(globalThis);

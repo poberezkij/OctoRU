@@ -32,7 +32,10 @@ async function setEnabled(context, id, enabled) {
     await toggle.waitFor({ timeout: 15000 });
     const checked = () => toggle.evaluate((control) => control.checked);
     if (await checked() === enabled) return;
-    await toggle.click();
+    // The extension list can shift during the manager's first paint.
+    // Activate the focused control instead of relying on pointer coordinates.
+    await toggle.focus();
+    await toggle.press("Space");
     // Chromium updates the manager asynchronously after enabling or disabling the extension.
     const deadline = Date.now() + 10000;
     while (await checked() !== enabled) {
