@@ -49,6 +49,7 @@
     return {
       ...SETTINGS_DEFAULTS,
       ...response.settings,
+      overrideKeys: response.overrideKeys || [],
       customTranslations: response.effectiveTranslations || response.customTranslations || {}
     };
   }
@@ -71,15 +72,28 @@
     }
   }
 
+  const editor = api.createInlineEditor({ dom, getSettings, protection, bgSend });
+  const original = api.createOriginalPreview({
+    enabled: () => settings.enabled && !editor.isOpen(),
+    show() {
+      scheduler.stop();
+      relativeTime.stop();
+      dom.revertSubtree(getBody());
+    },
+    restore: start
+  });
+
   function start() {
-    if (!settings.enabled) return;
+    if (!settings.enabled || original.active()) return;
+    currentPath = location.pathname;
     scheduler.start();
     protection.clearContextCaches();
     dom.translateSubtree(getBody());
   }
 
   function refreshPage() {
-    if (!settings.enabled) return;
+    if (currentPath !== location.pathname) editor.dismiss();
+    if (!settings.enabled || original.active()) return;
     if (currentPath !== location.pathname) {
       currentPath = location.pathname;
       scheduler.stop();
@@ -98,6 +112,7 @@
     collector.clear();
     dom.revertSubtree(getBody());
     settings = getSettingsFromResponse(response);
+    if (!settings.enabled) editor.dismiss();
     engine.configure(settings);
     start();
   }
@@ -131,6 +146,10 @@
     if (sender?.id !== chrome.runtime.id) return false;
     if (message?.type === "ghruReload") {
       void reload();
+    } else if (message?.type === "ghruEditTarget") {
+      reply(editor.target());
+    } else if (message?.type === "ghruOpenEditor") {
+      reply(editor.open(message));
     } else if (message?.type === "ghruForceScan") {
       refreshPage();
       reply({ ok: settings.enabled });
@@ -146,8 +165,12 @@
     settings = await loadSettings();
     engine.configure(settings);
     chrome.runtime.onMessage.addListener(dispatch);
+    editor.listen();
+    original.listen();
     api.attachSpaHooks(refreshPage);
     window.addEventListener("pagehide", () => {
+      editor.dismiss();
+      original.clear();
       scheduler.stop();
       relativeTime.stop();
       collector.clear();

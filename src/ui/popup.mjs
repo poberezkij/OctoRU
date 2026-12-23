@@ -13,6 +13,7 @@ function applySettings(settings) {
   renderEnabled(enabled);
   toggle.checked = enabled;
   toggle.disabled = false;
+  byId("pageTips").hidden = !enabled;
   const strict = byId("strictState");
   strict.textContent = settings.strictUiOnlyMode !== false ? "Только интерфейс" : "Строгий режим выключен";
   strict.hidden = false;
@@ -50,6 +51,7 @@ toggle.addEventListener("change", async () => {
   } finally {
     renderEnabled(enabled);
     toggle.checked = enabled;
+    byId("pageTips").hidden = !enabled;
     restore();
   }
 });

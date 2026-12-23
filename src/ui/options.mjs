@@ -232,7 +232,7 @@ function parseDictionary() {
 
 async function saveDictionary(dictionary) {
   const submitted = dictionaryInput.value;
-  await callBackground("ghruSaveSettings", { customTranslations: dictionary });
+  await callBackground("ghruSaveSettings", { customTranslations: dictionary, previousTranslations: JSON.parse(savedDraft) });
   savedDraft = prettyJson(dictionary);
   if (dictionaryInput.value === submitted) {
     dictionaryInput.value = savedDraft;
@@ -284,6 +284,17 @@ switchSetting("enabled", "ghruToggleEnabled", "enabled");
 switchSetting("adminMode", "ghruSetAdminMode", "adminMode");
 saveFields("save", translationFields);
 saveFields("saveCollector", collectorFields);
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  const update = changes.ghru_user_custom_dict_v1;
+  if (area !== "local" || !update || !savedDraft) return;
+  if (dictionaryInput.value === savedDraft) {
+    savedDraft = prettyJson(update.newValue || {});
+    dictionaryInput.value = savedDraft;
+    text("customDraftStatus", "Словарь обновлён.");
+  }
+  void refreshDashboard().catch(notifyError);
+});
 
 dictionaryInput.addEventListener("input", updateDraftStatus);
 bindAction("saveDictionary", async () => {

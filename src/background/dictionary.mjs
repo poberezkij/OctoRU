@@ -118,13 +118,12 @@ export async function prepareDictionaryUpdate(input) {
   return buildDictionaryUpdate(normalizeTranslationsDict(input), bundled, version);
 }
 
-export async function readDictionaries({ includeUserTranslations = true } = {}) {
-  const defaults = { [LOCAL_CUSTOM_DICT_KEY]: {} };
-  if (includeUserTranslations) defaults[LOCAL_USER_CUSTOM_DICT_KEY] = {};
-  const local = await storageGet('local', defaults);
-  const values = { effectiveTranslations: normalizeTranslationsDict(local[LOCAL_CUSTOM_DICT_KEY]) };
-  if (includeUserTranslations) values.customTranslations = normalizeTranslationsDict(local[LOCAL_USER_CUSTOM_DICT_KEY]);
-  return values;
+export async function readDictionaries() {
+  const local = await storageGet('local', { [LOCAL_CUSTOM_DICT_KEY]: {}, [LOCAL_USER_CUSTOM_DICT_KEY]: {} });
+  return {
+    effectiveTranslations: normalizeTranslationsDict(local[LOCAL_CUSTOM_DICT_KEY]),
+    customTranslations: normalizeTranslationsDict(local[LOCAL_USER_CUSTOM_DICT_KEY])
+  };
 }
 
 export async function getDictionarySummary() {

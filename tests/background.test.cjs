@@ -301,3 +301,68 @@ test('a restarted worker records an interrupted audit and closes its stale sessi
   assert.equal(mock.tabs.size, 0);
   assert.equal(mock.records.session[constants.SESSION_ACTIVE_AUDIT_KEY], undefined);
 });
+
+async function beginEdit(key, sender = content) {
+  const { openEditor, menuId } = await import('../src/background/inline-edit.mjs');
+  let dialog;
+  const previous = chrome.tabs.sendMessage;
+  try {
+    chrome.tabs.sendMessage = async (id, message, { frameId }) => {
+      assert.equal(id, sender.tab.id);
+      assert.equal(frameId, 0);
+      if (message.type === 'ghruEditTarget') return { key };
+      assert.equal(message.type, 'ghruOpenEditor');
+      dialog = message;
+      return { ok: true };
+    };
+    await openEditor({ menuItemId: menuId, pageUrl: sender.url, frameId: sender.frameId },
+      { id: sender.tab.id, url: sender.url });
+  } finally {
+    chrome.tabs.sendMessage = previous;
+  }
+  return dialog;
+}
+
+test('inline editor requires a menu gesture on the right tab and accepts only one bounded edit', async () => {
+  await send('ghruSaveSettings', { customTranslations: { Profile: 'Профиль участника' } });
+  assert.equal(await beginEdit('Sign in', { ...content, frameId: 2 }), undefined);
+  assert.equal(await beginEdit('Sign in', { ...content, url: 'https://other.invalid' }), undefined);
+  assert.equal(await beginEdit('__proto__'), undefined);
+  assert.equal(await beginEdit('constructor'), undefined);
+  const { token, canReset } = await beginEdit('Sign in');
+  assert.equal(canReset, false);
+  const command = { token, action: 'save', value: ' Войти в профиль ' };
+  assert.equal((await send('ghruInlineEdit', command, ui)).error, 'forbidden_message');
+  assert.equal((await send('ghruInlineEdit', command, { ...content, tab: { id: 2 } })).status, 'expired');
+  assert.equal((await send('ghruInlineEdit', { ...command, token: 'x'.repeat(36) }, content)).status, 'expired');
+  for (const value of ['', ' ', 'a'.repeat(501), 'line\nbreak', 1]) {
+    assert.equal((await send('ghruInlineEdit', { ...command, value }, content)).error, 'invalid_message');
+  }
+  assert.equal((await send('ghruInlineEdit', { ...command, key: 'Profile' }, content)).status, 'saved');
+  assert.equal((await send('ghruInlineEdit', command, content)).status, 'expired');
+  assert.deepEqual((await send('ghruGetSettings')).customTranslations, {
+    Profile: 'Профиль участника', 'Sign in': 'Войти в профиль'
+  });
+  assert.deepEqual(mock.records.session, {});
+});
+
+test('inline edits merge different keys, reject stale writes, and cancel without saving', async () => {
+  await send('ghruSaveSettings', { customTranslations: {} });
+  const other = { ...content, tab: { id: 3 } };
+  const save = (edit, sender, value) => send('ghruInlineEdit', { action: 'save', token: edit.token, value }, sender);
+  const a = await beginEdit('Profile');
+  const b = await beginEdit('Sign in', other);
+  const result = await Promise.all([save(a, content, 'Мой профиль'), save(b, other, 'Вход')]);
+  assert.deepEqual(result.map((r) => r.status), ['saved', 'saved']);
+  const c = await beginEdit('Profile');
+  const d = await beginEdit('Profile', other);
+  assert.equal(c.canReset, true);
+  assert.equal((await save(c, content, 'Учётная запись')).status, 'saved');
+  assert.equal((await save(d, other, 'Устаревший текст')).status, 'conflict');
+  assert.equal((await send('ghruSaveSettings', { previousTranslations: {}, customTranslations: {} })).ok, false);
+  assert.equal((await send('ghruInlineEdit', { token: d.token, action: 'cancel' }, other)).status, 'cancelled');
+  const e = await beginEdit('Profile');
+  Object.values(mock.records.session)[0].expires = 0;
+  assert.equal((await save(e, content, 'Просрочено')).status, 'expired');
+  assert.deepEqual((await send('ghruGetSettings')).customTranslations, { Profile: 'Учётная запись', 'Sign in': 'Вход' });
+});

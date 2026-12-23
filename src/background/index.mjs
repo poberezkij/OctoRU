@@ -1,6 +1,7 @@
 import { recoverInterruptedAudit } from './audit.mjs';
 import { ensureBundledCustomDict } from './dictionary.mjs';
 import { broadcastToGitHubTabs, setBadge } from './github.mjs';
+import { registerEditor } from './inline-edit.mjs';
 import { registerMessages } from './messaging.mjs';
 import { removeLegacyDiagnosticSamples } from './reports.mjs';
 import { migrateSettings, readSettings } from './settings.mjs';
@@ -43,4 +44,5 @@ function initialize() {
 
 chrome.runtime.onInstalled.addListener(initialize);
 chrome.runtime.onStartup?.addListener(initialize);
+registerEditor(enqueue, ensureRuntime);
 registerMessages({ ensureReady: ensureRuntime, refreshDictionary, enqueue });
