@@ -1,5 +1,5 @@
 import {
-  byId, callBackground, copyText, formatNumber, renderEnabled, renderMetrics, text, writeStatus
+  byId, callBackground, copyText, disableUntilReady, formatNumber, renderEnabled, renderMetrics, text, writeStatus
 } from "./src/ui/client.mjs";
 
 const toggle = byId("toggle");
@@ -22,9 +22,9 @@ async function refresh() {
     const { settings, coverage, dictionary } = await callBackground("ghruGetDashboard");
     applySettings(settings);
     renderMetrics(coverage?.totals);
-    text("coverageInfo", coverage?.totals?.total > 0 ? "По замеченным строкам интерфейса" : "Данные о переводах ещё не собраны");
+    text("coverageInfo", coverage?.totals?.total > 0 ? "По строкам на посещённых страницах" : "Статистика появится при посещении GitHub с включённым переводом.");
     if (Number.isFinite(dictionary?.bundledCount)) {
-      text("dictionaryState", `Встроенный словарь · ${formatNumber(dictionary.bundledCount)} записей`);
+      text("dictionaryState", `Записей: ${formatNumber(dictionary.bundledCount)}`);
       byId("dictionaryState").hidden = false;
     }
   } catch (error) {
@@ -39,7 +39,7 @@ void refresh();
 
 toggle.addEventListener("change", async () => {
   const requested = toggle.checked;
-  toggle.disabled = true;
+  const restore = disableUntilReady(toggle);
   try {
     const response = await callBackground("ghruToggleEnabled", { enabled: requested });
     enabled = response.enabled === true;
@@ -49,7 +49,7 @@ toggle.addEventListener("change", async () => {
   } finally {
     renderEnabled(enabled);
     toggle.checked = enabled;
-    toggle.disabled = false;
+    restore();
   }
 });
 
@@ -62,7 +62,7 @@ byId("openOptions").addEventListener("click", async () => {
 });
 
 reportButton.addEventListener("click", async () => {
-  reportButton.disabled = true;
+  const restore = disableUntilReady(reportButton);
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id || !/^https:\/\/(?:gist\.)?github\.com\//.test(tab.url || "")) {
@@ -89,6 +89,6 @@ reportButton.addEventListener("click", async () => {
   } catch {
     writeStatus(status, "Не удалось прочитать вкладку GitHub. Обновите страницу и попробуйте ещё раз.", "error");
   } finally {
-    reportButton.disabled = false;
+    restore();
   }
 });

@@ -2,7 +2,7 @@
 
 OctoRU поддерживает один разработчик. Заметили английскую надпись, нашли ошибку или придумали улучшение? Выберите подходящую форму на GitHub.
 
-[<img src="docs/images/feedback-octoru.png" alt="Сообщить об ошибке или предложить перевод" width="320">](https://github.com/poberezkij/OctoRU/issues/new/choose)
+[<img src="docs/buttons/feedback.svg" alt="Отправить отзыв — сообщить об ошибке или предложить перевод">](https://github.com/poberezkij/OctoRU/issues/new/choose)
 
 - [Посмотреть открытые задачи](https://github.com/poberezkij/OctoRU/issues)
 - [Перейти к правке кода](#правка-кода)
@@ -24,9 +24,8 @@ OctoRU поддерживает один разработчик. Заметил�
 
 ## Правка кода
 
-[<img src="docs/images/development-octoru.png" alt="Разработка и тесты OctoRU" width="320">](docs/DEVELOPMENT.md)
-
-[<img src="docs/images/dictionary-guide-octoru.png" alt="Правила добавления переводов в словарь" width="320">](docs/DICTIONARY_RULES.md)
+[<img src="docs/buttons/development.svg" alt="Разработка и тесты OctoRU">](docs/DEVELOPMENT.md)
+[<img src="docs/buttons/dictionary-guide.svg" alt="Правила словаря OctoRU">](docs/DICTIONARY_RULES.md)
 
 ### Подготовьте проект
 

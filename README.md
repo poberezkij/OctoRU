@@ -2,15 +2,10 @@
 
 OctoRU — бесплатное расширение для браузеров на Chromium. Оно переводит меню, кнопки, вкладки и настройки сайта GitHub (Гитхаба) на русский. Код, описания проектов и комментарии остаются в оригинале.
 
-В словаре OctoRU v3.0.14 — **4 231 запись**. Русский текст есть в **4 135 записях**. Даты и счётчики также переводятся по отдельным правилам.
-
-[<img src="docs/images/download-octoru.png" alt="Скачать OctoRU — ZIP последней стабильной версии" width="320">](https://github.com/poberezkij/OctoRU/releases/latest/download/OctoRU.zip)
-
-[<img src="docs/images/install-octoru.png" alt="Как установить OctoRU" width="320">](#установка)
-
-[<img src="docs/images/check-octoru.png" alt="Как проверить перевод" width="320">](#проверка-перевода)
-
-- [⭐ Как поставить звезду](#звезда)
+[<img src="docs/buttons/download.svg" alt="Скачать OctoRU (ZIP) последней стабильной версии">](https://github.com/poberezkij/OctoRU/releases/latest/download/OctoRU.zip)
+[<img src="docs/buttons/install.svg" alt="Как установить OctoRU">](#установка)
+[<img src="docs/buttons/check.svg" alt="Как проверить перевод">](#проверка-перевода)
+[<img src="docs/buttons/star-guide.svg" alt="Звезда на GitHub — как поставить звезду">](#звезда)
 
 ## Установка
 
@@ -33,19 +28,19 @@ OctoRU — бесплатное расширение для браузеров �
 
 **OctoRU пригодился?**
 
-[<img src="docs/images/star-octoru.png" alt="Поставить звезду на GitHub" width="320">](https://github.com/poberezkij/OctoRU)
+[<img src="docs/buttons/star.svg" alt="Открыть на GitHub, чтобы поставить звезду">](https://github.com/poberezkij/OctoRU)
 
 Войди в аккаунт GitHub и нажми **Star** или **Звезда** вверху страницы.
 
-## 💬 Нужна помощь?
+## Нужна помощь?
 
-[<img src="docs/images/feedback-octoru.png" alt="Сообщить об ошибке или предложить перевод на GitHub" width="320">](https://github.com/poberezkij/OctoRU/issues/new/choose)
-
-[<img src="docs/images/faq-octoru.png" alt="Частые вопросы об OctoRU" width="320">](docs/FAQ.md)
-
-[<img src="docs/images/update-octoru.png" alt="Как обновить OctoRU — пошаговая инструкция" width="320">](docs/INSTALLATION.md#обновление)
+[<img src="docs/buttons/feedback.svg" alt="Отправить отзыв — сообщить об ошибке или предложить перевод на GitHub">](https://github.com/poberezkij/OctoRU/issues/new/choose)
+[<img src="docs/buttons/faq.svg" alt="Частые вопросы об OctoRU">](docs/FAQ.md)
+[<img src="docs/buttons/update.svg" alt="Как обновить OctoRU — пошаговая инструкция">](docs/INSTALLATION.md#обновление)
 
 ### О проекте
+
+В словаре OctoRU v3.1.0 — **4 231 запись**. Русский текст есть в **4 135 записях**. Даты и счётчики также переводятся по отдельным правилам.
 
 OctoRU поддерживает [один независимый разработчик](https://github.com/poberezkij). Спасибо за звёзды и отзывы!
 

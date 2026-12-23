@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50" viewBox="0 0 200 50">
+  <title>Скачать OctoRU (ZIP)</title>
+  <style>
+    rect{fill:#4947c7;stroke:#4947c7}text{fill:#fff}path{stroke:#fff}
+    @media (prefers-color-scheme: dark){rect{fill:#b0afff;stroke:#b0afff}text{fill:#1c1c50}path{stroke:#1c1c50}}
+    @media (forced-colors: active){rect{fill:Canvas;stroke:LinkText}text{fill:LinkText}path{stroke:LinkText}}
+  </style>
+  <rect x=".5" y="3.5" width="199" height="43" rx="8"/>
+  <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" transform="translate(14 15) scale(.833333)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="600">
+    <text x="42" y="30" font-size="15" textLength="109" lengthAdjust="spacingAndGlyphs">Скачать OctoRU</text>
+    <path d="M160 17v16" opacity=".55"/>
+    <text x="169" y="29.5" font-size="12">ZIP</text>
+  </g>
+</svg>

@@ -51,7 +51,7 @@ export function renderCoverageSummary(coverage = {}) {
   renderMetrics(coverage.totals);
   const info = coverage.totals?.total > 0
     ? `Обновлено ${formatDate(coverage.updatedAt)}`
-    : "Данные о переводах ещё не собраны";
+    : "Статистика появится при посещении GitHub с включённым переводом.";
   text("homeCoverageInfo", info);
   text("coverageInfo", info);
 }

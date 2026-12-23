@@ -26,6 +26,16 @@ export function writeStatus(element, message, state = "") {
   element.dataset.state = state;
 }
 
+// A disabled control loses keyboard focus while the worker is responding.
+export function disableUntilReady(element) {
+  const focused = document.activeElement === element;
+  element.disabled = true;
+  return () => {
+    element.disabled = false;
+    if (focused && document.activeElement === document.body) element.focus({ preventScroll: true });
+  };
+}
+
 export function renderEnabled(enabled, id = "enabledState") {
   const label = byId(id);
   label.dataset.state = enabled ? "on" : "off";
@@ -34,6 +44,12 @@ export function renderEnabled(enabled, id = "enabledState") {
 
 export function renderMetrics(totals = {}, ids = ["percent", "translatedCount", "untranslatedCount"]) {
   const hasSample = totals.total > 0;
+  const bar = byId(`${ids[0]}Bar`);
+  if (bar) {
+    const value = hasSample && Number.isFinite(totals.percent) ? Math.min(100, Math.max(0, totals.percent)) : 0;
+    if (bar.localName === "circle") bar.setAttribute("stroke-dasharray", `${value} 100`);
+    else bar.style.width = `${value}%`;
+  }
   text(ids[0], formatPercent(hasSample ? totals.percent : undefined));
   text(ids[1], formatNumber(hasSample ? totals.translatedCount : undefined));
   text(ids[2], formatNumber(hasSample ? totals.untranslatedCount : undefined));
