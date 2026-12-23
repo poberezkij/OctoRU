@@ -29,6 +29,7 @@
   "report-utils.js",
   "popup.js",
   "src/ui/design.css",
+  "src/ui/translation.svg",
   "src/ui/client.mjs",
   "src/ui/navigation.mjs",
   "src/ui/analytics.mjs",

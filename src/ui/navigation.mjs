@@ -18,7 +18,7 @@ export function createNavigation(onPage) {
     for (const page of pages) page.hidden = page !== active || terms.length > 0;
     for (const link of links) {
       link.hidden = !isAvailable(link);
-      if (link.hash === `#${key}`) link.setAttribute("aria-current", "page");
+      if (!terms.length && link.hash === `#${key}`) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
 
@@ -28,6 +28,8 @@ export function createNavigation(onPage) {
         const headings = Array.from(page.querySelectorAll("h1, h2, h3, label, header p"))
           .filter(isAvailable)
           .map((element) => element.textContent.trim());
+        const navLabel = links.find((link) => link.hash === `#${page.dataset.page}`)?.textContent.trim();
+        if (navLabel && !headings.includes(navLabel)) headings.push(navLabel);
         const matching = headings.filter((heading) => terms.every((term) => heading.toLocaleLowerCase("ru").includes(term)));
         const allText = headings.join(" ").toLocaleLowerCase("ru");
         if (!terms.every((term) => allText.includes(term))) continue;
@@ -43,10 +45,14 @@ export function createNavigation(onPage) {
           description.textContent = details.join(" · ");
           item.append(description);
         }
-        results.push(item);
+        const exactTitle = [navLabel, headings[0]].some((title) =>
+          title?.toLocaleLowerCase("ru") === terms.join(" ")
+        );
+        if (exactTitle) results.unshift(item);
+        else results.push(item);
       }
       byId("searchList").replaceChildren(...results);
-      text("searchCount", results.length ? `Разделов найдено: ${results.length}` : "Нет совпадений. Попробуйте другое слово.");
+      text("searchCount", results.length ? `Разделов найдено: ${results.length}. Enter откроет первый результат.` : "Нет совпадений. Попробуйте другое слово.");
     } else if (current !== key) {
       current = key;
       onPage(key);
@@ -86,6 +92,12 @@ export function createNavigation(onPage) {
   });
   search.addEventListener("input", render);
   search.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    if (event.key === "Enter" && !byId("searchResults").hidden) {
+      event.preventDefault();
+      byId("searchList").querySelector("a")?.click();
+      return;
+    }
     if (event.key !== "Escape") return;
     search.value = "";
     render();

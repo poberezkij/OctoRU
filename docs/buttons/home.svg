@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50" viewBox="0 0 200 50">
+  <title>К началу проекта</title>
+  <style>
+    rect{fill:#fcfcfd;stroke:#818394}text{fill:#20212b}path{stroke:#4947c7}
+    @media (prefers-color-scheme: dark){rect{fill:#222328;stroke:#777989}text{fill:#f4f4f8}path{stroke:#b0afff}}
+    @media (forced-colors: active){rect{fill:Canvas;stroke:LinkText}text{fill:LinkText}path{stroke:LinkText}}
+  </style>
+  <rect x=".5" y="3.5" width="199" height="43" rx="8"/>
+  <path d="M21 12H3m8-8-8 8 8 8" transform="translate(14 15) scale(.833333)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="600">
+    <text x="42" y="30" font-size="15">К началу проекта</text>
+  </g>
+</svg>

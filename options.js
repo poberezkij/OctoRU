@@ -1,5 +1,5 @@
 import {
-  byId, callBackground, copyText, downloadFile, formatDate, formatNumber,
+  byId, callBackground, copyText, disableUntilReady, downloadFile, formatDate, formatNumber,
   prettyJson, readJsonFile, renderEnabled, text, validateBackup, validateDictionary, writeStatus
 } from "./src/ui/client.mjs";
 import { createNavigation } from "./src/ui/navigation.mjs";
@@ -18,11 +18,12 @@ const DEFAULTS = {
   debugCollector: false,
   adminMode: false
 };
-const translationFields = ["translateAttributes", "strictUiOnlyMode", "glossaryMode"];
+const translationFields = ["translateAttributes", "strictUiOnlyMode"];
 const collectorFields = ["collectUntranslated", "collectorRelaxedMode", "debugCollector"];
 const version = chrome.runtime.getManifest().version;
 const status = byId("status");
 const dictionaryInput = byId("customTranslations");
+let savedDraft = "";
 const reportFilters = byId("reportFilters");
 let storedSettings = null;
 let lastAuditHistory = [];
@@ -56,13 +57,15 @@ function confirmAction(message, label) {
 function bindAction(id, task) {
   const button = byId(id);
   button.addEventListener("click", async () => {
-    button.disabled = true;
+    // Keep the dialog opener focusable so Escape can return to it.
+    if (button.getAttribute("aria-disabled") === "true") return;
+    button.setAttribute("aria-disabled", "true");
     try {
       await task();
     } catch (error) {
       notifyError(error);
     } finally {
-      button.disabled = false;
+      button.removeAttribute("aria-disabled");
     }
   });
 }
@@ -75,14 +78,14 @@ function showSettings() {
   text("strictState", strictUiOnlyMode ? "Только интерфейс" : "Строгий режим выключен");
   byId("strictState").hidden = false;
   byId("adminMode").checked = adminMode;
-  byId("modeHint").textContent = adminMode ? "Расширенные настройки" : "Основные настройки";
   navigation.setAdvanced(adminMode);
 }
 
 function fillSettings(settings, dictionary) {
   storedSettings = { ...DEFAULTS, ...settings };
   for (const key of [...translationFields, ...collectorFields]) byId(key).checked = storedSettings[key];
-  dictionaryInput.value = prettyJson(dictionary || {});
+  savedDraft = prettyJson(dictionary || {});
+  dictionaryInput.value = savedDraft;
   text("customDraftStatus", "");
   for (const id of ["enabled", "adminMode", "translationSettings", "collectorSettings", "customEditor"]) byId(id).disabled = false;
   showSettings();
@@ -97,6 +100,8 @@ async function loadDashboard() {
   const { dictionary, coverage, settings } = await callBackground("ghruGetDashboard");
   renderCoverageSummary(coverage);
   text("dictionaryVersion", dictionary.version || "—");
+  text("homeBundled", formatNumber(dictionary.bundledCount));
+  text("homeCustom", formatNumber(dictionary.customCount));
   for (const key of ["bundledCount", "customCount", "effectiveCount"]) text(key, formatNumber(dictionary[key]));
   text("workerStatus", "Доступен");
   text("diagnosticsDictionary", dictionary.version || "Данные о версии отсутствуют");
@@ -194,17 +199,18 @@ const navigation = createNavigation((page) => {
 function switchSetting(id, type, key) {
   const input = byId(id);
   input.addEventListener("change", async () => {
-    input.disabled = true;
+    const restore = disableUntilReady(input);
     try {
       const response = await callBackground(type, { [key]: input.checked });
       storedSettings[key] = response[key];
       showSettings();
-      notify("Настройка сохранена");
+      writeStatus(status, "");
+      text("switchStatus", `${input.getAttribute("aria-label")}: ${input.checked ? "включён" : "выключен"}`);
     } catch (error) {
       input.checked = storedSettings[key];
       notifyError(error);
     } finally {
-      input.disabled = false;
+      restore();
     }
   });
 }
@@ -234,10 +240,21 @@ function parseDictionary() {
 }
 
 async function saveDictionary(dictionary) {
+  const submitted = dictionaryInput.value;
   await callBackground("ghruSaveSettings", { customTranslations: dictionary });
-  dictionaryInput.value = prettyJson(dictionary);
-  text("customDraftStatus", "Переводы сохранены.");
+  savedDraft = prettyJson(dictionary);
+  if (dictionaryInput.value === submitted) {
+    dictionaryInput.value = savedDraft;
+    text("customDraftStatus", "Переводы сохранены.");
+  } else {
+    updateDraftStatus();
+  }
   await refreshDashboard();
+}
+
+function updateDraftStatus() {
+  const message = dictionaryInput.value === savedDraft ? "" : "Есть несохранённые изменения.";
+  if (byId("customDraftStatus").textContent !== message) text("customDraftStatus", message);
 }
 
 function bindFile(actionId, inputId, task) {
@@ -270,25 +287,31 @@ function bindClear(id, type, prompt, refresh) {
 }
 
 text("extensionVersion", `v${version}`);
+text("sideVersion", `v${version}`);
 text("diagnosticsVersion", `v${version}`);
 switchSetting("enabled", "ghruToggleEnabled", "enabled");
 switchSetting("adminMode", "ghruSetAdminMode", "adminMode");
 saveFields("save", translationFields);
 saveFields("saveCollector", collectorFields);
 
-dictionaryInput.addEventListener("input", () => text("customDraftStatus", "Есть несохранённые изменения."));
+dictionaryInput.addEventListener("input", updateDraftStatus);
 bindAction("saveDictionary", async () => {
-  await saveDictionary(parseDictionary());
-  notify("Переводы сохранены");
+  const dictionary = parseDictionary();
+  if (!Object.keys(dictionary).length && savedDraft !== "{}" &&
+      !await confirmAction("Пустой словарь удалит все сохранённые пользовательские переводы.", "Очистить")) return;
+  await saveDictionary(dictionary);
+  notify(dictionaryInput.value === savedDraft ? "Переводы сохранены" : "Предыдущая версия сохранена. Новые правки остались в редакторе.");
 });
-bindFile("importDictionary", "dictionaryFile", (data) => {
+bindFile("importDictionary", "dictionaryFile", async (data) => {
   const dictionary = validateDictionary(data);
+  if (dictionaryInput.value !== savedDraft &&
+      !await confirmAction("Заменить несохранённые правки переводами из файла?", "Заменить")) return;
   dictionaryInput.value = prettyJson(dictionary);
   text("customDraftStatus", `Загружено записей: ${formatNumber(Object.keys(dictionary).length)}. Нажмите «Сохранить переводы», чтобы применить.`);
 });
 bindAction("exportDictionary", () => downloadFile("OctoRU-translations.json", prettyJson(parseDictionary())));
 bindAction("clearDictionary", async () => {
-  if (!await confirmAction("Удалить все сохранённые пользовательские переводы?", "Очистить")) return;
+  if (!await confirmAction("Удалить все сохранённые пользовательские переводы и очистить редактор?", "Очистить")) return;
   await saveDictionary({});
   notify("Пользовательский словарь очищен");
 });

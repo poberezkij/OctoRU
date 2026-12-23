@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180" fill="none">
+  <title>С английского на русский</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(40 43) rotate(-11 52 46)">
+      <path d="M0 17Q0 3 14 3H90Q104 3 104 17V75Q104 89 90 89H41L20 105V89H14Q0 89 0 75Z" fill="#b9bdeb" stroke="#9198de" stroke-width="2"/>
+      <path d="M0 12Q0-2 14-2H90Q104-2 104 12V70Q104 84 90 84H41L20 100V84H14Q0 84 0 70Z" fill="#fff" stroke="#a8afeb" stroke-width="1.5"/>
+      <path d="M31 62 49 18H56L74 62H64L60 51H44L40 62ZM47 43H57L52 29Z" fill="#5a5dcc" fill-rule="evenodd"/>
+    </g>
+    <path d="M113 20Q144 7 172 26m-3-13 5 15-16 1" stroke="#8489d9" stroke-width="2.6"/>
+    <g transform="translate(141 51) rotate(9 52 46)">
+      <path d="M0 18Q0 2 16 2H94Q110 2 110 18V77Q110 93 94 93H88V109L65 93H16Q0 93 0 77Z" fill="#3433a4" stroke="#3433a4" stroke-width="2"/>
+      <path d="M0 12Q0-4 16-4H94Q110-4 110 12V71Q110 87 94 87H88V103L65 87H16Q0 87 0 71Z" fill="#5555d9" stroke="#4344c6" stroke-width="1.5"/>
+      <path d="M74 66H64V49H57L46 66H34L47 47Q37 43 37 33Q37 17 56 17H74ZM64 25H56Q47 25 47 33Q47 41 56 41H64Z" fill="#fff" fill-rule="evenodd"/>
+    </g>
+  </g>
+</svg>

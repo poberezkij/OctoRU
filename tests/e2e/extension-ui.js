@@ -86,6 +86,10 @@ async function smoke() {
     await verifyText(popup, "#percent", "—");
     await popup.locator("#dictionaryState").waitFor({ state: "visible" });
     await verifyPopupLayout(popup, 1);
+    await popup.getByRole("button", { name: "Открыть настройки" }).waitFor();
+    await popup.getByRole("button", { name: "Сообщить о непереведённом тексте" }).waitFor();
+    assert.equal(await popup.locator("#percentBar").evaluate((el) => el.offsetWidth), 0);
+    assert.equal(await popup.locator("#toggle").evaluate((el) => getComputedStyle(el, "::before").transitionDuration), "0s");
     const light = await popup.evaluate(() => getComputedStyle(document.body).backgroundColor);
     await capture(popup, "popup-light");
     await popup.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -93,6 +97,7 @@ async function smoke() {
     assert.notEqual(dark, light, "Popup follows the system color scheme");
     await popup.getByRole("switch", { name: "Перевод GitHub" }).press("Space");
     await verifyText(popup, "#enabledState", "Выключен");
+    assert.equal(await popup.evaluate(() => document.activeElement.id), "toggle", "Keyboard focus stays on the switch");
     await capture(popup, "popup-dark");
     await popup.setViewportSize({ width: 215, height: 420 });
     await verifyPopupLayout(popup, 3);
@@ -103,9 +108,23 @@ async function smoke() {
     await options.emulateMedia({ colorScheme: "light" });
     await options.goto(`${origin}/options.html`);
     await verifyText(options, "#enabledState", "Выключен");
+    await options.waitForFunction(() => document.querySelector("#homeBundled").textContent !== "—");
+    await verifyText(options, "#homePercent", "—");
+    await verifyText(options, "#homeCustom", "0");
+    assert.ok(await options.locator(".translation-art").evaluate(async (img) => {
+      await img.decode();
+      return img.naturalWidth > 0;
+    }));
     await capture(options, "options-home-light");
     const nav = options.getByRole("navigation", { name: "Разделы настроек" });
     await nav.getByRole("link", { name: "Аудит", exact: true }).waitFor({ state: "hidden" });
+    await options.getByRole("searchbox").fill("Автоматическая проверка");
+    await verifyText(options, "#searchCount", "Нет совпадений. Попробуйте другое слово.");
+    await options.getByRole("searchbox").press("Escape");
+    await options.locator(".translation-panel a").click();
+    await options.waitForFunction(() => document.activeElement.id === "translationTitle");
+    await options.goBack();
+    await options.locator("#homeTitle").waitFor();
     await options.getByRole("switch", { name: "Расширенный режим" }).press("Space");
     await nav.getByRole("link", { name: "Аудит", exact: true }).waitFor();
 
@@ -119,18 +138,34 @@ async function smoke() {
     assert.equal(state.settings.translateAttributes, false);
     assert.equal(state.settings.adminMode, true);
 
-    await nav.getByRole("link", { name: "Свои переводы" }).click();
+    await options.getByRole("searchbox").fill("Свои переводы");
+    await options.getByRole("searchbox").press("Enter");
+    await options.waitForFunction(() => document.activeElement.id === "customTitle");
     const customTranslations = { "Extra toolbar label": "Подпись панели" };
     await options.locator("#dictionaryFile").setInputFiles({
       name: "translations.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(customTranslations))
     });
     await options.waitForFunction(() => document.getElementById("customDraftStatus").textContent.includes("Загружено записей"));
     assert.deepEqual((await send(options, "ghruGetSettings")).customTranslations, {}, "Import stays in the editor until saved");
+    await options.locator("#dictionaryFile").setInputFiles({
+      name: "other.json", mimeType: "application/json", buffer: Buffer.from('{"New":"Другой"}')
+    });
+    await options.getByRole("dialog").getByRole("button", { name: "Отмена" }).click();
+    assert.deepEqual(JSON.parse(await options.locator("#customTranslations").inputValue()), customTranslations);
     await options.locator("#saveDictionary").click();
     await verifyText(options, "#status", "Переводы сохранены");
+    await verifyText(options, "#homeCustom", "1");
     assert.deepEqual((await send(options, "ghruGetSettings")).customTranslations, customTranslations);
     assert.deepEqual(await downloadJson(options, "#exportDictionary"), customTranslations);
+    await options.locator("#clearDictionary").press("Enter");
+    await options.getByRole("dialog").getByRole("button", { name: "Отмена" }).waitFor();
+    await options.keyboard.press("Escape");
+    await options.waitForFunction(() => document.activeElement.id === "clearDictionary");
     await options.locator("#clearDictionary").click();
+    await options.getByRole("dialog").getByRole("button", { name: "Отмена" }).click();
+    assert.deepEqual((await send(options, "ghruGetSettings")).customTranslations, customTranslations);
+    await options.locator("#customTranslations").fill("{}");
+    await options.locator("#saveDictionary").click();
     await options.getByRole("dialog").getByRole("button", { name: "Отмена" }).click();
     assert.deepEqual((await send(options, "ghruGetSettings")).customTranslations, customTranslations);
     await options.locator("#dictionaryFile").setInputFiles({
@@ -156,9 +191,21 @@ async function smoke() {
 
     await nav.getByRole("link", { name: "Покрытие", exact: true }).click();
     await verifyText(options, "#percent", "67%");
+    await verifyText(options, "#homePercent", "67%");
+    assert.equal(await options.locator("#homePercentBar").getAttribute("stroke-dasharray"), "67 100");
+    assert.equal(await options.locator("#percentBar").evaluate((el) => el.style.width), "67%");
     await options.locator("#coverageHistory progress").waitFor();
     assert.equal((await downloadJson(options, "#exportCoverage")).totals.total, 3);
     await capture(options, "options-coverage-light");
+    await popup.setViewportSize({ width: 360, height: 600 });
+    await popup.reload();
+    await verifyText(popup, "#percent", "67%");
+    await verifyPopupLayout(popup, 1);
+    await capture(popup, "popup-coverage-dark");
+    await popup.emulateMedia({ colorScheme: "light", forcedColors: "active", reducedMotion: "reduce" });
+    await popup.locator("#toggle").focus();
+    await verifyPopupLayout(popup, 1);
+    await capture(popup, "popup-contrast");
 
     await nav.getByRole("link", { name: "Аудит", exact: true }).click();
     await options.getByText("Extra settings label", { exact: true }).waitFor();
@@ -194,6 +241,22 @@ async function smoke() {
     assert.equal(await options.evaluate(() => getComputedStyle(document.body).backgroundColor), dark,
       "Options shares the popup theme");
     await capture(options, "options-home-dark-narrow");
+    await options.setViewportSize({ width: 1200, height: 820 });
+    for (const zoom of [1.25, 1.5, 2]) {
+      const layout = await options.evaluate((zoom) => {
+        document.documentElement.style.zoom = String(zoom);
+        const title = document.querySelector(".panel-copy strong");
+        const [first, second] = document.querySelectorAll(".overview-card");
+        return {
+          lines: title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight),
+          stacked: second.offsetTop >= first.offsetTop + first.offsetHeight,
+          scroll: document.documentElement.scrollWidth > document.documentElement.clientWidth
+        };
+      }, zoom);
+      assert.ok(layout.lines <= 2.1, "The translation switch label stays readable with magnification");
+      assert.ok(layout.stacked && !layout.scroll, "Summary panels reflow at reduced available width");
+    }
+    await capture(options, "options-home-magnified");
     console.log("OK: extension UI (theme, settings, search, dictionary, coverage, filters, diagnostics, backups)");
   } finally {
     await context?.close();
