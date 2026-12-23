@@ -11,8 +11,13 @@ OctoRU — бесплатное расширение для браузеров �
 
 1. **[Скачай OctoRU.zip](https://github.com/poberezkij/OctoRU/releases/latest/download/OctoRU.zip).** Файл обычно появится в папке **Загрузки**.
 2. **Распакуй ZIP.** В Windows щёлкни по архиву правой кнопкой мыши и выбери **Извлечь всё**. Оставь получившуюся папку на месте.
-3. **Открой список расширений.** Введи в адресную строку `chrome://extensions/` для Chrome или `edge://extensions/` для Edge. Нажми **Enter**.
+3. **Открой список расширений.** Введи адрес для своего браузера в адресную строку и нажми **Enter**.
+   - [Google Chrome](docs/INSTALLATION.md#google-chrome) — `chrome://extensions/`
+   - [Microsoft Edge](docs/INSTALLATION.md#microsoft-edge) — `edge://extensions/`
+   - [Яндекс Браузер](docs/INSTALLATION.md#яндекс-браузер) — `browser://extensions/`
 4. **Добавь OctoRU.** Включи **Режим разработчика**, нажми **Загрузить распакованное расширение** и выбери папку, где лежит файл `manifest.json`.
+
+**В Яндекс Браузере** загрузка из папки доступна не во всех сборках. После перезапуска браузер может отключить OctoRU. Если перевод пропал, открой `browser://extensions/` и проверь, включено ли расширение. [Подробнее об установке в Яндекс Браузере](docs/INSTALLATION.md#яндекс-браузер)
 
 Для установки и проверки на открытой странице аккаунт GitHub не нужен. [Инструкция с картинкой](docs/INSTALLATION.md) · [Другие браузеры](docs/BROWSER_COMPATIBILITY.md)
 
